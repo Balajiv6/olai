@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.olai.app',
+  appId: 'com.bal.olie.app',
   appName: 'Olai',
   webDir: 'dist',
   // No server needed - fully offline app

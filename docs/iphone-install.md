@@ -63,7 +63,7 @@ is not cached offline. Your PC must be on and the server running.
 
 ## B. Capacitor wrapper (needs a Mac with Xcode)
 
-Facts: appId `com.olai.app`, name Olai, `webDir: dist`. On a device the data lives in on-device SQLite.
+Facts: appId `com.bal.olie.app`, name Olai, `webDir: dist`. On a device the data lives in on-device SQLite.
 `client/capacitor.config.ts` sets `ios.contentInset: 'never'` and `backgroundColor: '#0b1220'`, so the web view draws
 edge to edge and safe areas come from CSS (`viewport-fit=cover`); there are no white bars.
 
@@ -97,7 +97,7 @@ In Xcode:
 
 ## C. Native SwiftUI app (needs a Mac, Xcode 15 or 16)
 
-Bundle id `com.olai.app`, iOS 17.0 minimum, iPhone only, portrait.
+Bundle id `com.bal.olie.app`, iOS 17.0 minimum, iPhone only, portrait.
 The bundle id must match the id registered in the Apple Developer portal. To change it, edit `PRODUCT_BUNDLE_IDENTIFIER` (and the `.tests` one) in `ios-native/project.yml`, `bundleIdPrefix` there, and `appId` in `client/capacitor.config.ts`.
 
 ```sh

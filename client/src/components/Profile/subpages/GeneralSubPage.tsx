@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import {
-  DeleteOutlined, DownloadOutlined, UploadOutlined, FilePdfOutlined, EyeInvisibleOutlined, ExperimentOutlined, UnorderedListOutlined, FileProtectOutlined, GlobalOutlined, IdcardOutlined, KeyOutlined, LockOutlined, SafetyOutlined, TeamOutlined, FieldTimeOutlined,
+  DeleteOutlined, DownloadOutlined, UploadOutlined, FilePdfOutlined, EyeInvisibleOutlined, ExperimentOutlined, UnorderedListOutlined, FileProtectOutlined, GlobalOutlined, IdcardOutlined, KeyOutlined, LockOutlined, SafetyOutlined, TeamOutlined, FieldTimeOutlined, BgColorsOutlined,
 } from '@ant-design/icons';
 import { Switch } from 'antd';
 import { useTranslation } from 'react-i18next';
@@ -12,12 +12,13 @@ import { Chip, ResponsiveModal, SegmentedTabs, SettingsRow, SettingsSection } fr
 import type { Account } from '../../Layout/useAccount';
 import AccountCard from '../AccountCard';
 import PhotoSheet from '../PhotoSheet';
+import { useTheme, type ThemeMode, type NavStyleId } from '../../../context/ThemeContext';
 import { resolveDueDay, resolveGroups } from '../../../utils/expenseGroups';
 import ExpenseGroupsEditor from '../ExpenseGroupsEditor';
 import { AboutSection, AppearanceSection, CurrencySection, FamilySection, ProfileDetailsSection, SecuritySection } from '../sections';
 
 type PinState = { current: string; new1: string; new2: string };
-type ModalKey = 'profile' | 'currency' | 'family' | 'groups' | 'security' | 'about';
+type ModalKey = 'appearance' | 'profile' | 'currency' | 'family' | 'groups' | 'security' | 'about';
 export type SubPageKey = 'personal' | 'credentials';
 
 type Props = {
@@ -64,7 +65,11 @@ export default function GeneralSubPage(props: Props) {
   const importInput = useRef<HTMLInputElement>(null);
   const { settings, regions, benefitTypes, familyMembers, account } = props;
 
+  const { config: theme, palette } = useTheme();
+  const modeName = (m: ThemeMode) => (m === 'dark' ? t('profile.themeDark') : m === 'light' ? t('profile.themeLight') : t('profile.themeAuto'));
+  const navName = (n: NavStyleId) => (n === 'glossy' ? t('profile.navGlossy') : n === 'focus' ? t('profile.navFocus') : t('profile.navClassic'));
   const titles: Record<ModalKey, string> = {
+    appearance: t('settingsUi.tileAppearance'),
     profile: t('settingsUi.tileProfile'),
     currency: t('settingsUi.tileCurrency'),
     family: t('settingsUi.tileFamily'),
@@ -88,6 +93,8 @@ export default function GeneralSubPage(props: Props) {
 
   const body = (key: ModalKey): ReactNode => {
     switch (key) {
+      case 'appearance':
+        return <AppearanceSection onChange={props.handleChangeSetting} />;
       case 'profile':
         return <ProfileDetailsSection settings={settings} onChange={props.handleChangeSetting} onShare={props.handleShareProfileDetails} />;
       case 'currency':
@@ -137,7 +144,7 @@ export default function GeneralSubPage(props: Props) {
       <AccountCard account={account} email={settings.email} onChangePhoto={() => setPhotoOpen(true)} onEdit={() => setOpen('profile')} />
 
       <SettingsSection title={t('home.sectionAppearance')} testId="section-appearance">
-        <div className="pp-ssec__body"><AppearanceSection onChange={props.handleChangeSetting} /></div>
+        {row('appearance', <BgColorsOutlined />, t('settingsUi.hintAppearance', { mode: modeName(theme.mode), palette: palette.name, nav: navName(theme.navStyle) }))}
       </SettingsSection>
 
       <SettingsSection title={t('home.sectionPrivacy')} testId="section-privacy">

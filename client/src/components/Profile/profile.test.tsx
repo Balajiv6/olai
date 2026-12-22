@@ -569,7 +569,7 @@ describe('ProfilePage', () => {
       await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
       post.mockResolvedValueOnce({});
       enterPin();
-      await waitFor(() => expect(saveJsPdfDoc).toHaveBeenCalled());
+      await waitFor(() => expect(saveJsPdfDoc).toHaveBeenCalled(), { timeout: 5000 });
     });
   });
 

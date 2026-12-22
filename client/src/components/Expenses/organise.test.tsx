@@ -378,4 +378,22 @@ describe('ExpenseGroupsEditor (Settings)', () => {
     renderEditor();
     expect(screen.queryByTestId('group-organise-open')).toBeNull();
   });
+
+  it('sets and clears a category default funding from the income benefits', () => {
+    setCtx(dataWith({ income: [{ name: 'Job', salary: 3000, benefits: [{ type: 'Food Card', amount: 150 }] }] } as never));
+    renderEditor();
+    fireEvent.click(screen.getByTestId('group-monthly-funding-benefit'));
+    expect(lastSettings().expenseGroups.find((g: ExpenseGroup) => g.id === 'monthly').funding).toEqual([{ benefit: 'Food Card', percent: 100 }]);
+    fireEvent.click(screen.getByTestId('group-monthly-funding-split'));
+    expect(lastSettings().expenseGroups.find((g: ExpenseGroup) => g.id === 'monthly').funding).toEqual([{ benefit: 'Food Card', percent: 50 }]);
+    fireEvent.click(screen.getByTestId('group-monthly-funding-salary'));
+    expect(lastSettings().expenseGroups.find((g: ExpenseGroup) => g.id === 'monthly').funding).toBeUndefined();
+  });
+
+  it('explains that funding needs a benefit when the income has none', () => {
+    setCtx(dataWith());
+    renderEditor();
+    expect(screen.queryByTestId('group-monthly-funding-benefit')).toBeNull();
+    expect(screen.getAllByText('Add a benefit to your income to pay from it.').length).toBeGreaterThan(0);
+  });
 });

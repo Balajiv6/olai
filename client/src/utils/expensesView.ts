@@ -152,52 +152,6 @@ export function coveredState(rows: MonthRow[]): 'all' | 'some' | 'none' {
   return rows.length > 0 && n === rows.length ? 'all' : n > 0 ? 'some' : 'none';
 }
 
-const round2 = (n: number): number => Math.round(n * 100) / 100;
-
-/**
- * Ticks or unticks "Paid as planned" for one expense in `monthKey`. Ticked: the actual is the plan and follows later plan
- * changes (see `syncCovered`). Unticked: back to not entered. Returns a new array.
- */
-export function setCovered(actuals: ActualExpense[], name: string, monthKey: string, covered: boolean, planned: number): ActualExpense[] {
-  const idx = actuals.findIndex((a) => a.name === name && a.month === monthKey);
-  if (covered) {
-    const entry: ActualExpense = { name, planned: round2(planned), actual: round2(planned), month: monthKey, coveredAsPlanned: true };
-    if (idx < 0) return [...actuals, entry];
-    return actuals.map((a, i) => (i === idx ? { ...a, ...entry } : a));
-  }
-  if (idx < 0 || !actuals[idx].coveredAsPlanned) return actuals;
-  return upsertActual(actuals, name, monthKey, null, planned);
-}
-
-/**
- * Group-level tick: covers every row that is not entered or already covered; a row with its own deviating actual is
- * left alone. Unticking clears only rows that are covered. Returns a new array.
- */
-export function setGroupCovered(actuals: ActualExpense[], rows: MonthRow[], monthKey: string, covered: boolean): ActualExpense[] {
-  let next = actuals;
-  for (const r of rows) {
-    const manual = r.actual !== null && !r.covered && r.actual !== r.planned;
-    if (covered && manual) continue;
-    next = setCovered(next, r.name, monthKey, covered, r.planned);
-  }
-  return next;
-}
-
-/** After a plan change: every covered entry (any month) takes the new plan as its actual. Unchanged entries keep their identity. */
-export function syncCovered(actuals: ActualExpense[], plannedByName: Record<string, number>): ActualExpense[] {
-  return actuals.map((a) => {
-    if (!a.coveredAsPlanned) return a;
-    const plan = round2(plannedByName[a.name] ?? 0);
-    return a.actual === plan && a.planned === plan ? a : { ...a, planned: plan, actual: plan };
-  });
-}
-
-/** Check state of a group's "Paid as planned" tick. */
-export function coveredState(rows: MonthRow[]): 'all' | 'some' | 'none' {
-  const n = rows.filter((r) => r.covered).length;
-  return rows.length > 0 && n === rows.length ? 'all' : n > 0 ? 'some' : 'none';
-}
-
 /** Drops every stored actual (all months) of the named expense, matching the name exactly. */
 export const removeExpenseActuals = (actuals: ActualExpense[], name: string): ActualExpense[] =>
   actuals.filter((a) => a.name !== name);

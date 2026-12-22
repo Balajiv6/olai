@@ -150,7 +150,7 @@ export function buildSharesLookup(
     const withDetail = [e1, e2].find((e) => e && e.funding !== undefined);
     const nonSalary = [e1, e2].find((e) => e && e.source !== 'salary');
     const own = withDetail ?? nonSalary ?? e1 ?? e2;
-    return resolveShares({ funding: own?.funding, source: own?.source }, groupFunding[nameToGroup[name]], benefitTypes);
+    return resolveShares({ funding: own?.funding, source: own?.source }, groupFunding[nameToGroup[name] ?? 'other'], benefitTypes);
   };
 }
 

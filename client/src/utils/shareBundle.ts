@@ -75,7 +75,7 @@ export function buildShareBundle(data: AppData, selected: ShareCategory[], from:
     items.savings = (data.savingsGoals ?? []).map((g) => ({ ...g }));
     if ((data.goals ?? []).length > 0) items.goals = (data.goals ?? []).map((g) => ({ ...g }));
   }
-  if (selected.includes('household')) items.household = { periods: (data.expensePeriods ?? []).map((p) => ({ ...p })), expenses: (data.expenses ?? []).map((e) => ({ ...e, amounts: { ...e.amounts } })) };
+  if (selected.includes('household')) items.household = { periods: (data.expensePeriods ?? []).map((p) => ({ ...p })), expenses: (data.expenses ?? []).map((e) => omit({ ...e, amounts: { ...e.amounts } }, 'funding')) };
   if (selected.includes('notes')) items.notes = (data.notes ?? []).map((n) => ({ ...n }));
   return { kind: SHARE_KIND, v: SHARE_VERSION, from: from.trim(), createdAt: now.toISOString(), items };
 }

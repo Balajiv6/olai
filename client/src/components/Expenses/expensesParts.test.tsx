@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import '../../i18n';
 import { SlimBar, GlassHeader } from '../ui';
@@ -112,6 +112,19 @@ describe('ExpensesHero', () => {
 });
 
 describe('IncomePanel', () => {
+  it('lists income minus funded per source, flagging an overspent one', () => {
+    const lines = [
+      { key: 'salary', income: 3000, funded: 1000, left: 2000 },
+      { key: 'benefit:food', benefit: 'Food', income: 200, funded: 250, left: -50 },
+      { key: 'benefit:unused', benefit: 'Unused', income: 0, funded: 0, left: 0 },
+    ];
+    render(<IncomePanel open income={[{ name: 'Job', salary: 3000, benefits: [{ type: 'Food', amount: 200 }] }]} format={fmt} onEdit={() => {}} onAdd={() => {}} sourceLines={lines} />);
+    expect(screen.getByTestId('source-left-salary')).toHaveTextContent('$2000');
+    expect(screen.getByTestId('source-line-benefit:food')).toHaveClass('is-over');
+    expect(screen.getByTestId('source-line-benefit:food')).toHaveTextContent('$250 used of $200');
+    expect(screen.queryByTestId('source-line-benefit:unused')).toBeNull();
+  });
+
   it('shows the empty line and the add row when there are no sources', () => {
     const onAdd = vi.fn();
     render(<IncomePanel open income={[]} format={fmt} onEdit={() => {}} onAdd={onAdd} />);
@@ -122,6 +135,7 @@ describe('IncomePanel', () => {
 });
 
 describe('CategoryList', () => {
+  beforeEach(() => { sessionStorage.clear(); });
   const allRows = buildMonthRows(expenses, [{ name: 'Temple', amount: 90, source: 'salary' }], actuals, 'December 2026', 90);
   const groups = resolveGroups(null);
   const nameToGroup = { Rent: 'monthly', Food: 'monthly', Temple: 'support' };
@@ -171,6 +185,61 @@ describe('CategoryList', () => {
     expect(screen.getByTestId('group-toggle-monthly')).toHaveAttribute('aria-expanded', 'false');
     rerender(<CategoryList {...props} rows={rows} totalRows={2} nameToGroup={{ Rent: 'monthly', Food: 'monthly' }} />);
     expect(screen.getByTestId('group-toggle-monthly')).toHaveAttribute('aria-expanded', 'true');
+  });
+  it('expand/collapse all flips every group, changes its label and is remembered for the session', () => {
+    const rows = buildMonthRows(expenses, [], [{ name: 'Rent', planned: 1000, actual: 900, month: 'December 2026' }, { name: 'Food', planned: 200, actual: 200, month: 'December 2026' }], 'December 2026', 90);
+    const p = { ...props, rows, totalRows: 2, nameToGroup: { Rent: 'monthly' } };
+    const { unmount } = render(<CategoryList {...p} />);
+    const toggle = screen.getByTestId('groups-toggle-all');
+    expect(toggle).toHaveTextContent('Expand all');
+    fireEvent.click(toggle);
+    expect(screen.getByTestId('group-toggle-monthly')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('group-toggle-other')).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveTextContent('Collapse all');
+    unmount();
+    render(<CategoryList {...p} />);
+    expect(screen.getByTestId('group-toggle-monthly')).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByTestId('groups-toggle-all'));
+    expect(screen.getByTestId('group-toggle-monthly')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('group-toggle-other')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('groups-toggle-all')).toHaveTextContent('Expand all');
+  });
+  it('shows no toggle-all for a single group', () => {
+    render(<CategoryList {...props} nameToGroup={{ Rent: 'monthly', Food: 'monthly', Temple: 'monthly' }} />);
+    expect(screen.queryByTestId('groups-toggle-all')).toBeNull();
+  });
+  it('paid-as-planned ticks: per row, per group (indeterminate when partial), outside the row button', () => {
+    const onToggleCovered = vi.fn();
+    const onToggleGroupCovered = vi.fn();
+    const rows = buildMonthRows(expenses, [], [{ name: 'Rent', planned: 1000, actual: 1000, month: 'December 2026', coveredAsPlanned: true }], 'December 2026', 90);
+    render(<CategoryList {...props} rows={rows} totalRows={2} nameToGroup={{ Rent: 'monthly', Food: 'monthly' }} onToggleCovered={onToggleCovered} onToggleGroupCovered={onToggleGroupCovered} />);
+    const rent = screen.getByTestId('expense-covered-Rent') as HTMLInputElement;
+    const food = screen.getByTestId('expense-covered-Food') as HTMLInputElement;
+    expect(rent.checked).toBe(true);
+    expect(food.checked).toBe(false);
+    expect(rent.closest('button')).toBeNull();
+    expect(screen.getByTestId('expense-card-Rent')).toHaveAttribute('data-status', 'onTrack');
+    fireEvent.click(food);
+    expect(onToggleCovered).toHaveBeenCalledWith('Food', true);
+    fireEvent.click(rent);
+    expect(onToggleCovered).toHaveBeenCalledWith('Rent', false);
+    const grp = screen.getByTestId('group-covered-monthly') as HTMLInputElement;
+    expect(grp.checked).toBe(false);
+    expect(grp.indeterminate).toBe(true);
+    expect(grp).toHaveAttribute('aria-checked', 'mixed');
+    fireEvent.click(grp);
+    expect(onToggleGroupCovered).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ name: 'Rent' }), expect.objectContaining({ name: 'Food' })]), true);
+  });
+  it('a fully covered group is checked and unticking asks to uncover', () => {
+    const onToggleGroupCovered = vi.fn();
+    const all = [{ name: 'Rent', planned: 1000, actual: 1000, month: 'December 2026', coveredAsPlanned: true }, { name: 'Food', planned: 200, actual: 200, month: 'December 2026', coveredAsPlanned: true }];
+    const rows = buildMonthRows(expenses, [], all, 'December 2026', 90);
+    render(<CategoryList {...props} rows={rows} totalRows={2} nameToGroup={{ Rent: 'monthly', Food: 'monthly' }} onToggleGroupCovered={onToggleGroupCovered} />);
+    const grp = screen.getByTestId('group-covered-monthly') as HTMLInputElement;
+    expect(grp.checked).toBe(true);
+    expect(grp.indeterminate).toBe(false);
+    fireEvent.click(grp);
+    expect(onToggleGroupCovered).toHaveBeenCalledWith(expect.any(Array), false);
   });
   it('the attention filter keeps only groups and rows that are over or overdue', () => {
     render(<CategoryList {...props} nameToGroup={{ Rent: 'monthly', Food: 'monthly', Temple: 'support' }} />);

@@ -97,6 +97,7 @@ const desktop = { isMobile: false, isTablet: false, isDesktop: true, width: 1024
 describe('ExpensesPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sessionStorage.clear();
     vi.mocked(useResponsive).mockReturnValue(desktop);
     // The Overdue status depends on today vs the due day (10): pin the clock to 20th so it is deterministic.
     vi.useFakeTimers({ toFake: ['Date'] });

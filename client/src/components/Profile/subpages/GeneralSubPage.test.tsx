@@ -76,7 +76,6 @@ describe('Settings tile menu', () => {
   it('has no duplicate Profile entry: the name appears once, in the account card', () => {
     setup();
     expect(screen.queryByTestId('settings-tile-profile')).toBeNull();
-    expect(screen.queryByTestId('settings-tile-appearance')).toBeNull();
     expect(screen.getAllByText('Asha Rao')).toHaveLength(1);
   });
 
@@ -113,8 +112,12 @@ describe('Settings tile menu', () => {
     expect(screen.getByTestId('settings-modal-security')).toBeInTheDocument();
   });
 
-  it('appearance sits inside Profile with System, Light, Dark', () => {
+  it('appearance is a row with a one-line value; tapping it opens a pop-up with System, Light, Dark', () => {
     setup();
+    expect(screen.queryByTestId('appearance-card')).toBeNull();
+    expect(screen.getByTestId('settings-tile-appearance')).toHaveTextContent('System, Ember, Glossy');
+    fireEvent.click(screen.getByTestId('settings-tile-appearance'));
+    expect(screen.getByTestId('settings-modal-appearance')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('mode-light'));
     fireEvent.click(screen.getByTestId('palette-sky'));
     expect(document.documentElement.dataset.theme).toBe('light');

@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { CheckCircleOutlined, ClockCircleOutlined, DownOutlined, ExclamationCircleOutlined, InfoCircleOutlined, RightOutlined, UpOutlined, UnorderedListOutlined, WalletOutlined, WarningOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import { brandSlug } from '../../brand/brand';
 import { useFlipList } from '../../hooks/useFlipList';
 import type { ExpenseGroup } from '../../types';
 import { coveredState } from '../../utils/expensesView';
@@ -44,7 +45,7 @@ export interface CategoryListProps {
   initialOpenId?: string;
 }
 
-const OPEN_KEY = 'olai.expenses.groupsOpen';
+const OPEN_KEY = `${brandSlug()}.expenses.groupsOpen`;
 /** Open/closed state of the groups, kept for the browser session only. */
 function readOpenState(): Record<string, boolean> {
   try {

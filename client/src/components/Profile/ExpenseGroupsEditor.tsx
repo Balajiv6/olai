@@ -10,6 +10,8 @@ import {
 import { newId } from '../../utils/id';
 import GroupStylePicker from '../Expenses/GroupStylePicker';
 import OrganiseSheet from '../Expenses/OrganiseSheet';
+import FundingEditor from '../Expenses/FundingEditor';
+import { benefitTypesOf, deriveSource } from '../../utils/expenseFunding';
 import { groupIcon, groupTone } from '../Expenses/groupVisuals';
 import { useOrganise } from '../Expenses/useOrganise';
 import '../Expenses/expenses.css';
@@ -30,6 +32,7 @@ export default function ExpenseGroupsEditor() {
   const groups = resolveGroups(settings);
   const counts = countByGroup(expenses, region2, groups);
   const defaultDay = resolveDueDay(settings);
+  const incomeBenefits = benefitTypesOf(data?.income || []);
 
   if (!settings) return null;
 
@@ -116,6 +119,15 @@ export default function ExpenseGroupsEditor() {
                     placeholder={String(defaultDay || DEFAULT_DUE_DAY)} value={g.dueDay ?? null}
                     onChange={(v) => patch(g.id, { dueDay: v === null ? undefined : v })} />
                 </label>
+              </div>
+              <div className="pp-exp-geditor__fund">
+                <span className="pp-exp__hint">{t('expensesPage.fundingDefaultFor')}</span>
+                {incomeBenefits.length === 0 ? (
+                  <span className="pp-exp__hint">{t('expensesPage.fundingNoBenefits')}</span>
+                ) : (
+                  <FundingEditor idPrefix={`group-${g.id}`} showModes mode={deriveSource(g.funding ?? [])} shares={g.funding ?? []} benefitTypes={incomeBenefits}
+                    onChange={(_mode, shares) => patch(g.id, { funding: shares.length > 0 ? shares : undefined })} />
+                )}
               </div>
               {styleOpen === g.id && (
                 <GroupStylePicker color={g.color} icon={g.icon} testPrefix={`group-${g.id}`}

@@ -48,6 +48,15 @@ describe('building a share', () => {
     expect(JSON.stringify(b)).not.toContain('"p"');
   });
 
+  it('household leaves out funding (it names the sender\'s own benefits)', () => {
+    const d = sender();
+    d.expenses = [{ name: 'rent', amounts: { p1: 700 }, source: 'foodCard', funding: [{ benefit: 'Food Card', percent: 100 }] }];
+    const b = buildShareBundle(d, ['household'], 'Priya', NOW);
+    expect(b.items.household?.expenses[0].funding).toBeUndefined();
+    expect(b.items.household?.expenses[0].source).toBe('foodCard');
+    expect(JSON.stringify(parseShareBundle(JSON.parse(JSON.stringify(b))))).not.toContain('funding');
+  });
+
   it('household carries its periods so amounts can be mapped', () => {
     const b = buildShareBundle(sender(), ['household'], 'Priya', NOW);
     expect(b.items.household?.periods).toHaveLength(2);

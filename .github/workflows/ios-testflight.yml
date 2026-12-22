@@ -57,9 +57,14 @@ jobs:
       - name: Generate the iOS project
         working-directory: client
         run: |
-          npx cap add ios
+          # CocoaPods, not Swift Package Manager: the SQLite, biometric, speech and HealthKit plugins have no
+          # Package.swift, and SPM builds the app without them.
+          npx cap add ios --packagemanager CocoaPods
           npx @capacitor/assets generate --ios
           npx cap sync ios
+          for p in CapacitorCommunitySqlite CapacitorNativeBiometric CapacitorCommunitySpeechRecognition; do
+            grep -q "$p" ios/App/Podfile || { echo "::error::Native plugin $p is missing from the iOS project"; exit 1; }
+          done
 
       - name: Add Info.plist entries
         working-directory: client/ios/App/App

@@ -12,7 +12,7 @@ React 19 + Vite + Ant Design + Capacitor. Part of the Olai monorepo; overview in
 - `src/services/` `DataService` adapters: `WebApiService` (Express API) and `SQLiteService` (on-device, Capacitor).
 - `src/i18n/locales/` `en`, `fr`, `nl`, `hi`. All UI text goes through i18n.
 - `src/config.ts` API base from `VITE_SERVER_URL` (default `http://localhost:3001`).
-- `capacitor.config.ts` appId `com.olai.app`, `webDir: dist`, offline SQLite on device.
+- `capacitor.config.ts` appId `com.bal.olie.app`, `webDir: dist`, offline SQLite on device.
 
 ## Commands
 ```sh

@@ -1,7 +1,7 @@
 name: Olai
 
 options:
-  bundleIdPrefix: com.olai
+  bundleIdPrefix: com.bal.olie
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
@@ -66,7 +66,7 @@ targets:
         UIUserInterfaceStyle: Automatic
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.olai.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.bal.olie.app
         PRODUCT_NAME: Olai
         TARGETED_DEVICE_FAMILY: "1"
         ENABLE_PREVIEWS: YES
@@ -94,7 +94,7 @@ targets:
         product: OlaiCore
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.olai.app.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.bal.olie.app.tests
         GENERATE_INFOPLIST_FILE: YES
 
 schemes:

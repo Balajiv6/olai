@@ -117,7 +117,7 @@ This is the current HEAD release. It involves a significant architectural simpli
 
 #### Changes
 
-- **Rebrand to Olai:** All earlier product names replaced with "Olai" across the UI, metadata, app manifest, and Capacitor configuration. Bundle ID updated to `com.olai.app`. Logo asset added.
+- **Rebrand to Olai:** All earlier product names replaced with "Olai" across the UI, metadata, app manifest, and Capacitor configuration. Bundle ID updated to `com.bal.olie.app`. Logo asset added.
 - **Single-user mode refactor:** Removed all multi-user account management code (user list management, user-switching, per-user data isolation logic). The app now assumes a single owner from first run. This simplifies the authentication flow, removes dead code paths, and makes the session model more transparent.
 - **Clear Data feature:** A destructive "Clear All Data" action added to the Settings module. This allows the user to wipe all persisted data (JSON files on web, SQLite tables on mobile) and return the app to its initial empty state. The action is guarded by a PIN confirmation prompt to prevent accidental data loss.
 - **`.gitignore` update:** `cypress/screenshots/` added to `.gitignore` to prevent test artifact images from being committed.

@@ -392,7 +392,7 @@ Clean reinstall: delete `node_modules` in `client/` and `server/` and run `npm i
 | CocoaPods | System-installed | iOS dependency manager; resolves and links native pod dependencies declared by Capacitor plugins (e.g., the SQLite pod) |
 | iOS Deployment Target | 15.0 (Capacitor wrapper), 17.0 (`ios-native` SwiftUI app) | Minimum supported iOS version for each target |
 | XcodeGen + SwiftPM | see `ios-native/README.md` | Generates the SwiftUI project from `project.yml`; core logic in the `OlaiCore` package (not yet compiled) |
-| App Bundle ID | com.olai.app | Unique identifier registered in Xcode for device signing and App Store Connect |
+| App Bundle ID | com.bal.olie.app | Unique identifier registered in Xcode for device signing and App Store Connect |
 
 ### Capacitor iOS Sync Workflow
 

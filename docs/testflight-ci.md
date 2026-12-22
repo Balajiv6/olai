@@ -14,7 +14,7 @@ Runs only when you start it by hand (Actions tab > iOS TestFlight > Run workflow
 
 ## One-time setup (you, in a browser)
 1. Enrol at https://developer.apple.com/programs/ and wait for approval.
-2. App Store Connect > Apps > New App: platform iOS, name Olai, bundle ID `com.olai.app` (register it under
+2. App Store Connect > Apps > New App: platform iOS, name Olai, bundle ID `com.bal.olie.app` (register it under
    Certificates, Identifiers & Profiles > Identifiers first if it is not in the list), pick any SKU.
 3. App Store Connect > Users and Access > Integrations > App Store Connect API > generate a key. Cloud signing needs a
    role that can manage certificates (Admin is the safe choice; if the first run reports a permission error, this is

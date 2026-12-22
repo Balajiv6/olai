@@ -1,5 +1,6 @@
 import { App } from 'antd';
-import { EyeInvisibleOutlined, EyeOutlined, LogoutOutlined } from '@ant-design/icons';
+import { EyeInvisibleOutlined, EyeOutlined, LogoutOutlined, MoonOutlined, SunOutlined } from '@ant-design/icons';
+import { useTheme } from '../../context/ThemeContext';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AccountAvatar } from './AccountAvatar';
@@ -32,6 +33,18 @@ export function LogoutButton({ account, testId = 'header-logout' }: { account: A
   return (
     <button type="button" className="pp-iconbtn pp-iconbtn--sm" aria-label={t('header.logout')} data-testid={testId} onClick={ask}>
       <LogoutOutlined />
+    </button>
+  );
+}
+
+/** Sun/moon toggle: flips between light and dark (the full choice, incl. System, lives in Profile > Appearance). */
+export function ThemeToggle({ testId = 'header-theme' }: { testId?: string }) {
+  const { t } = useTranslation();
+  const { isDark, update } = useTheme();
+  return (
+    <button type="button" className="pp-iconbtn" aria-label={isDark ? t('header.switchToLight') : t('header.switchToDark')}
+      data-testid={testId} onClick={() => update({ mode: isDark ? 'light' : 'dark' })}>
+      {isDark ? <SunOutlined /> : <MoonOutlined />}
     </button>
   );
 }

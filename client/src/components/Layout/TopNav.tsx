@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { DashboardOutlined, DownOutlined } from '@ant-design/icons';
-import { AmountsEye, LogoutButton, ProfileButton } from './HeaderParts';
+import { AmountsEye, ThemeToggle, LogoutButton, ProfileButton } from './HeaderParts';
 import NotificationBell from './NotificationBell';
 import type { Account } from './useAccount';
 import { groupForPath, navGroups, routeItem } from './navConfig';
@@ -97,6 +97,7 @@ export default function TopNav({ account }: { account: Account }) {
           </ul>
         </nav>
         <div className="pp-topnav__end">
+          <ThemeToggle testId="topnav-theme" />
           <AmountsEye testId="topnav-eye" />
           <NotificationBell testId="topnav-bell" />
         </div>

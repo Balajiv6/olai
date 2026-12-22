@@ -176,12 +176,13 @@ describe('AppLayout', () => {
     expect(screen.queryByTestId('avatar-menu')).not.toBeInTheDocument();
   });
 
-  it('header has logout, amounts eye and bell, and no theme toggle or calendar shortcut', () => {
+  it('header has logout, amounts eye, theme toggle and bell, and no calendar shortcut', () => {
     render(<Wrapper><Routes><Route path="/*" element={<AppLayout />} /></Routes></Wrapper>);
     expect(screen.getByTestId('topnav-logout')).toBeInTheDocument();
     expect(screen.getByTestId('topnav-eye')).toBeInTheDocument();
     expect(screen.getByTestId('topnav-bell')).toBeInTheDocument();
-    expect(document.querySelector('.anticon-sun, .anticon-moon, .anticon-calendar, [data-testid*="theme-toggle"]')).toBeNull();
+    expect(screen.getByTestId('topnav-theme')).toBeInTheDocument();
+    expect(document.querySelector('.anticon-calendar')).toBeNull();
   });
 
   it('logout asks for confirmation and only logs out on confirm', async () => {

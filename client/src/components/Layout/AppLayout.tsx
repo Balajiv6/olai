@@ -9,7 +9,7 @@ import ReminderHost from '../shared/ReminderHost';
 import TopNav from './TopNav';
 import NotificationBell from './NotificationBell';
 import RouteTransition from './RouteTransition';
-import { AmountsEye, LogoutButton, ProfileButton } from './HeaderParts';
+import { AmountsEye, ThemeToggle, LogoutButton, ProfileButton } from './HeaderParts';
 import { useAppData } from '../../context/AppContext';
 import { usePrivacy } from '../../context/PrivacyContext';
 import { useAccount } from './useAccount';
@@ -58,6 +58,7 @@ export default function AppLayout() {
           </div>
           <button type="button" className="pp-mheader__title" data-testid="mobile-title" onClick={() => navigate('/profile')}>{account.appName}</button>
           <div className="pp-mheader__side pp-mheader__side--end">
+            <ThemeToggle testId="mobile-theme" />
             <AmountsEye testId="mobile-eye" />
             <NotificationBell testId="mobile-bell" />
           </div>

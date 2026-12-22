@@ -54,6 +54,8 @@ const fr: TranslationKeys = {
     logoutTitle: 'Log out?',
     logoutBody: 'You will need your PIN or Face ID to open {{appName}} again. Your data stays on this device.',
     showAmounts: 'Show amounts',
+    switchToLight: 'Switch to light theme',
+    switchToDark: 'Switch to dark theme',
     hideAmounts: 'Hide amounts',
     demoBanner: 'Demo mode: sample data only. Your real data is not shown or changed.',
     demoExit: 'Exit demo',

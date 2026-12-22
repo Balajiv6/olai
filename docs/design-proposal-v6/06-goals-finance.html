@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Olai v6 proposal - 06 Finance &gt; Savings (goals)</title>
+<style>
+/* ===== TOKEN BLOCK (copied from client/src/index.css, scoped to [data-theme] so many frames can sit on one page) ===== */
+:root{--page:#dfe4ec;--page-ink:#0f172a;--page-muted:#475569;--page-line:#b8c2d1;--frame:#05080f;--frame-shadow:rgba(2,6,23,.45);--v6-white:#fff;--co:#1d4ed8;
+--pal1:#fb923c;--pal1b:#f43f5e;--pal2:#38bdf8;--pal2b:#818cf8;--pal3:#2dd4bf;--pal3b:#38bdf8;--pal4:#a78bfa;--pal4b:#f472b6;--pal5:#34d399;--pal5b:#22d3ee;--pal6:#fbbf24;--pal6b:#f97316;--pal7:#fb7185;--pal7b:#a78bfa;--pal8:#94a3b8;--pal8b:#64748b}
+[data-theme]{--pp-a:#fb923c;--pp-a2:#f43f5e;--pp-water-1:#38bdf8;--pp-water-2:#0284c7;
+--pp-bg:#eef2f7;--pp-ink:#0f172a;--pp-muted:#5b6b86;--pp-card:rgba(255,255,255,.78);--pp-line:rgba(15,23,42,.1);--pp-on-accent:#fff;
+--pp-surface-2:color-mix(in srgb,var(--pp-ink) 4%,var(--pp-bg));--pp-sheet:color-mix(in srgb,#fff 92%,var(--pp-bg));--pp-scrim:rgba(15,23,42,.35);
+--pp-ok:#15803d;--pp-warn:#b45309;--pp-bad:#b91c1c;--pp-info:#1d4ed8;
+--pp-ok-bg:color-mix(in srgb,var(--pp-ok) 14%,transparent);--pp-warn-bg:color-mix(in srgb,var(--pp-warn) 14%,transparent);--pp-bad-bg:color-mix(in srgb,var(--pp-bad) 14%,transparent);--pp-info-bg:color-mix(in srgb,var(--pp-info) 14%,transparent);
+--pp-ring:color-mix(in srgb,var(--pp-a) 55%,transparent);--pp-shadow-card:0 6px 24px color-mix(in srgb,var(--pp-ink) 8%,transparent);
+--pp-ambient:radial-gradient(60% 45% at 12% -5%,color-mix(in srgb,var(--pp-a) 22%,transparent),transparent 70%),radial-gradient(50% 40% at 95% 8%,color-mix(in srgb,var(--pp-a2) 16%,transparent),transparent 70%);
+--pp-glass-bg:color-mix(in srgb,var(--pp-sheet) 58%,transparent);--pp-glass-filter:blur(22px) saturate(1.7);--pp-spec:rgba(255,255,255,.95);--pp-sheen:rgba(255,255,255,.65);
+--pp-glow:color-mix(in srgb,var(--pp-a) 38%,transparent);--pp-shadow-nav:0 10px 30px rgba(15,23,42,.14),0 2px 6px rgba(15,23,42,.06);--pp-lit:linear-gradient(135deg,var(--pp-a),var(--pp-a2));
+--v6-link:#b45309;--v6-on-lit:#1a1206;--v6-on-bad:#fff}
+[data-theme=dark]{--pp-bg:#0b1220;--pp-ink:#e8eef9;--pp-muted:#8b9ab5;--pp-card:rgba(148,163,184,.08);--pp-line:rgba(148,163,184,.2);
+--pp-surface-2:color-mix(in srgb,var(--pp-ink) 7%,var(--pp-bg));--pp-sheet:color-mix(in srgb,var(--pp-bg) 86%,var(--pp-ink) 14%);--pp-scrim:rgba(0,0,0,.55);
+--pp-ok:#4ade80;--pp-warn:#fbbf24;--pp-bad:#fb7185;--pp-info:#7dd3fc;--pp-shadow-card:0 8px 28px rgba(0,0,0,.4);
+--pp-ambient:radial-gradient(60% 45% at 12% -5%,color-mix(in srgb,var(--pp-a) 16%,transparent),transparent 70%),radial-gradient(50% 40% at 95% 8%,color-mix(in srgb,var(--pp-a2) 12%,transparent),transparent 70%);
+--pp-glass-bg:color-mix(in srgb,var(--pp-sheet) 52%,transparent);--pp-glass-filter:blur(24px) saturate(1.4);--pp-spec:rgba(255,255,255,.22);--pp-sheen:rgba(255,255,255,.10);
+--pp-glow:color-mix(in srgb,var(--pp-a) 45%,transparent);--pp-shadow-nav:0 14px 36px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.35);
+--v6-link:#fb923c;--v6-on-lit:#1a1206;--v6-on-bad:#2a0a10}
+/* ===== END TOKEN BLOCK ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--page)}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:var(--page-ink);line-height:1.4;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+a{color:inherit;text-decoration:none}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{max-width:1320px;margin:0 auto;padding:28px 24px 0;display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.top h1{font-size:28px;letter-spacing:-.02em}.top p{color:var(--page-muted);max-width:760px;margin-top:6px;font-size:15px}.top .back{display:inline-block;font-size:14px;color:var(--page-muted);margin-bottom:8px;text-decoration:underline}
+.tg{min-height:44px;padding:0 18px;border-radius:999px;background:var(--page-ink);color:var(--page);font-weight:600;font-size:14px}
+.stage{display:flex;flex-wrap:wrap;gap:56px 40px;justify-content:center;padding:32px 24px 80px;max-width:1560px;margin:0 auto}
+.fig{width:413px;padding:0 10px;display:flex;flex-direction:column;gap:18px}
+.fig h2{font-size:16px;margin-top:8px}
+.lg{list-style:none;counter-reset:n;display:grid;gap:8px;font-size:14px}.lg li{counter-increment:n;display:flex;gap:10px;align-items:flex-start}
+.lg li::before{content:counter(n);flex:none;width:22px;height:22px;border-radius:50%;background:var(--co);color:var(--v6-white);font-size:12px;font-weight:800;display:grid;place-items:center}
+.ph{position:relative;width:393px;height:852px;border-radius:50px;overflow:hidden;background:var(--pp-ambient),var(--pp-bg);color:var(--pp-ink);box-shadow:0 0 0 10px var(--frame),0 0 0 11px var(--page-line),0 34px 70px var(--frame-shadow);isolation:isolate;flex:none}
+.ph::before{content:"";position:absolute;top:11px;left:50%;translate:-50% 0;width:120px;height:34px;border-radius:20px;background:var(--frame);z-index:40}
+.sb{height:47px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 32px 8px;font-size:15px;font-weight:600;position:relative;z-index:1}
+.bt{width:26px;height:12px;border:1.5px solid currentColor;border-radius:4px;position:relative}.bt::after{content:"";position:absolute;inset:1.5px 4px 1.5px 1.5px;background:currentColor;border-radius:2px}
+.pg{position:absolute;inset:47px 0 0;padding:4px 12px 0;overflow:hidden;display:flex;flex-direction:column;gap:12px}
+.tabs::after{content:"";position:absolute;left:0;right:0;bottom:0;height:140px;background:linear-gradient(transparent,var(--pp-bg) 75%);z-index:5;pointer-events:none}
+.hi{position:absolute;bottom:8px;left:50%;translate:-50% 0;width:134px;height:5px;border-radius:3px;background:var(--pp-ink);z-index:41;opacity:.85}
+.co{position:absolute;z-index:30;width:22px;height:22px;border-radius:50%;background:var(--co);color:var(--v6-white);font-size:12px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--v6-white)}
+.hd{display:grid;grid-template-columns:44px 1fr auto;align-items:center;min-height:56px;padding:0 4px;border-radius:22px;background:linear-gradient(180deg,var(--pp-sheen),transparent 70%),var(--pp-glass-bg);backdrop-filter:var(--pp-glass-filter);border:1px solid var(--pp-line);box-shadow:inset 0 1px 0 var(--pp-spec),var(--pp-shadow-card)}
+.hd .nm{text-align:center;font-weight:800;font-size:18px;letter-spacing:-.01em}.hd .rt{display:flex}
+.av{width:44px;height:44px;display:grid;place-items:center}.av b{width:36px;height:36px;border-radius:50%;background:var(--pp-lit);color:var(--v6-on-lit);display:grid;place-items:center;font-size:15px;font-weight:800}
+.ib{position:relative;width:44px;height:44px;display:grid;place-items:center}
+.ib::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--pp-surface-2);border:1px solid var(--pp-line)}.ib svg{position:relative;width:19px;height:19px}
+.bdg{position:absolute;top:3px;right:3px;min-width:17px;height:17px;border-radius:9px;background:var(--pp-bad);color:var(--v6-on-bad);font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 4px;z-index:2}
+.gc{border-radius:22px;padding:14px;background:linear-gradient(180deg,var(--pp-sheen),transparent 55%),var(--pp-card);border:1px solid var(--pp-line);box-shadow:inset 0 1px 0 var(--pp-spec),var(--pp-shadow-card);backdrop-filter:var(--pp-glass-filter)}
+.big{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}.sub{font-size:12px;color:var(--pp-muted)}.sm{font-size:13px;color:var(--pp-muted)}
+.mi{width:28px;height:28px;border-radius:10px;display:grid;place-items:center;background:var(--tone-bg);color:var(--tone);flex:none}.mi .i{width:16px;height:16px}
+.ok{--tone:var(--pp-ok);--tone-bg:var(--pp-ok-bg)}.warn{--tone:var(--pp-warn);--tone-bg:var(--pp-warn-bg)}.bad{--tone:var(--pp-bad);--tone-bg:var(--pp-bad-bg)}.info{--tone:var(--pp-info);--tone-bg:var(--pp-info-bg)}.acc{--tone:var(--v6-link);--tone-bg:color-mix(in srgb,var(--pp-a) 16%,transparent)}.neu{--tone:var(--pp-muted);--tone-bg:var(--pp-surface-2)}
+.chip{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0 10px;border-radius:999px;background:var(--tone-bg);color:var(--tone);font-size:12px;font-weight:700;white-space:nowrap}.chip .i{width:14px;height:14px}
+.bar{height:6px;border-radius:999px;background:var(--pp-line);overflow:hidden}.bar i{display:block;height:100%;width:var(--w);border-radius:inherit;background:var(--c,var(--pp-ok))}
+.mk{letter-spacing:.14em}
+.sh{display:flex;justify-content:space-between;align-items:center;margin:6px 4px 0;min-height:28px}.sh h3{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--pp-muted);font-weight:700}.sh a{font-size:13px;color:var(--v6-link);font-weight:600;min-height:44px;display:flex;align-items:center}
+.rw{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0}.rw+.rw{border-top:1px solid var(--pp-line)}
+.rw .tx{flex:1;min-width:0}.rw .tx b{display:block;font-size:15px;font-weight:600}.rw .tx span{display:block;font-size:13px;color:var(--pp-muted)}
+.ic{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:var(--tone-bg);color:var(--tone);flex:none}.chv{color:var(--pp-muted)}.chv.i{width:18px;height:18px}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--pp-line);background:var(--pp-surface-2);font-size:14px;font-weight:600;color:var(--pp-muted)}
+.pill.on{color:var(--pp-ink);border-color:var(--pp-a);background:color-mix(in srgb,var(--pp-a) 16%,transparent);font-weight:700}
+.btn{min-height:52px;border-radius:18px;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-align:center;border:1px solid transparent}
+.btn.p{background:var(--pp-lit);color:var(--v6-on-lit);box-shadow:0 8px 22px var(--pp-glow),inset 0 1px 0 var(--pp-spec)}.btn.g{background:var(--pp-surface-2);color:var(--pp-ink);border-color:var(--pp-line)}
+.tb{position:absolute;left:12px;right:12px;bottom:26px;height:64px;z-index:6;display:flex;padding:0 6px;border-radius:32px;background:linear-gradient(180deg,var(--pp-sheen),transparent 62%),var(--pp-glass-bg);backdrop-filter:var(--pp-glass-filter);border:1px solid color-mix(in srgb,var(--pp-line) 60%,transparent);box-shadow:inset 0 1px 0 var(--pp-spec),inset 0 0 24px color-mix(in srgb,var(--pp-a) 7%,transparent),var(--pp-shadow-nav)}
+.tb .ind{position:absolute;top:4px;bottom:6px;left:calc(6px + var(--i) * (100% - 12px) / 4);width:calc((100% - 12px) / 4);border-radius:26px;background:color-mix(in srgb,var(--pp-a) 16%,transparent);box-shadow:inset 0 1px 0 var(--pp-spec),0 0 0 1px color-mix(in srgb,var(--pp-a) 30%,transparent)}
+.ti{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px;font-size:11px;font-weight:500;color:var(--pp-muted)}.ti svg{width:22px;height:22px}.ti.on{color:var(--pp-ink);font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* ===== page specific ===== */
+.stp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.stp div{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--pp-muted)}.stp .bar{height:8px}.stp .cur{color:var(--pp-ink);font-weight:700}
+.jars{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.jc{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;text-align:center}.jc b{font-size:14px}.jc span{font-size:12px;color:var(--pp-muted)}
+.jar{width:50px;height:60px;border-radius:12px 12px 18px 18px;border:2px solid var(--pp-line);position:relative;overflow:hidden;background:var(--pp-surface-2)}.jar i{position:absolute;left:0;right:0;bottom:0;height:var(--h);background:linear-gradient(180deg,var(--pp-water-1),var(--pp-water-2))}
+.nv2{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;min-height:52px}.nv2 b{text-align:center;font-size:17px}
+.ms{display:flex;gap:12px;align-items:flex-start;padding:10px 0}.ms+.ms{border-top:1px solid var(--pp-line)}.ms .dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--pp-muted);display:grid;place-items:center;flex:none;margin-top:2px}
+.ms .dot.cur{border-color:var(--pp-a);background:color-mix(in srgb,var(--pp-a) 18%,transparent)}.ms .dot .i{width:14px;height:14px;stroke-width:3}.ms b{display:block;font-size:15px}.ms span.t{display:block;font-size:13px;color:var(--pp-muted)}
+.foot{position:absolute;left:12px;right:12px;bottom:30px;z-index:6}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v3"/><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="16.5" cy="13.5" r="1.2"/></symbol>
+<symbol id="pulse" viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></symbol>
+<symbol id="tasks" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="eyeoff" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7c2 0 3.8.7 5.3 1.7M22 12s-4 7-10 7c-2 0-3.8-.7-5.3-1.7M3 3l18 18M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.5v.01"/></symbol>
+</defs></svg>
+
+<header class="top"><div><a class="back" href="index.html">Back to gallery</a><h1>06 Finance &gt; Savings (goals)</h1>
+<p>A savings goal is the Finance goal, so there is no separate Goals section: Finance has Expenses, Savings and Loans only. Savings is the single place for money goals, in two groups: This year (month plan and jars) and Long term (House in Belgium, 3 years, yearly checkpoints, linked tasks). Goal detail is a push screen, so the tab bar steps aside and the one primary action sits at the bottom.</p>
+<p>See also <a href="14-savings-allocation-timeline.html" style="text-decoration:underline">14 Savings allocation and Timeline</a> (monthly "I can save" split, month x goal grid, List | Timeline) and <a href="15-goal-plan.html" style="text-decoration:underline">15 Goal plan builder</a> (plan steps, amount steps).</p></div>
+<button class="tg" id="tg">Flip all frames light/dark</button></header>
+
+<main class="stage">
+
+<figure class="fig">
+<div class="ph tabs" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="hd"><button class="av"><b>P</b></button><div class="nm">Olai</div><div class="rt"><button class="ib" aria-label="Open calendar"><svg class="i"><use href="#cal"/></svg></button><button class="ib" aria-label="Show amounts"><svg class="i"><use href="#eyeoff"/></svg></button><button class="ib" aria-label="Light mode"><svg class="i"><use href="#moon"/></svg></button><button class="ib" aria-label="Notifications"><span class="bdg">2</span><svg class="i"><use href="#bell"/></svg></button></div></div>
+  <div style="display:flex;gap:8px;overflow:hidden"><span class="pill">Expenses</span><span class="pill on">Savings</span><span class="pill">Loans</span></div>
+  <div class="sh" style="margin-top:0"><h3>This year</h3><a href="#">Add goal</a></div>
+  <div class="gc" style="display:flex;align-items:center;gap:12px;padding:12px 14px"><span class="mi acc"><svg class="i"><use href="#wallet"/></svg></span><div style="flex:1"><div class="sm">Month plan &middot; saved so far</div><div class="bar" style="margin-top:6px"><i style="--w:60%"></i></div></div><b class="mk" style="font-size:18px">••••</b></div>
+  <div class="jars">
+   <div class="gc jc"><div class="jar"><i style="--h:61%"></i></div><b>Holiday</b><span class="mk">••••</span><span>61%</span></div>
+   <div class="gc jc"><div class="jar"><i style="--h:40%"></i></div><b>Emergency</b><span class="mk">••••</span><span>40%</span></div>
+   <div class="gc jc"><div class="jar"><i style="--h:90%"></i></div><b>Laptop</b><span class="mk">••••</span><span>90%</span></div>
+  </div>
+  <div class="sh" style="margin-top:0"><h3>Long term</h3></div>
+  <div class="gc" style="display:flex;flex-direction:column;gap:10px">
+   <div style="display:flex;align-items:center;gap:10px"><span class="mi info"><svg class="i"><use href="#home"/></svg></span><b style="font-size:17px;flex:1">House in Belgium</b><span class="chip info"><svg class="i"><use href="#clock"/></svg>3 years</span><svg class="i chv"><use href="#chev"/></svg></div>
+   <div class="stp"><div class="cur"><span class="bar"><i style="--w:82%;--c:var(--pp-water-1)"></i></span>2026</div><div><span class="bar"><i style="--w:0%"></i></span>2027</div><div><span class="bar"><i style="--w:0%"></i></span>2028</div></div>
+   <div class="bar" style="height:8px"><i style="--w:27%;--c:var(--pp-water-1)"></i></div>
+   <div style="display:flex;align-items:center;gap:8px;font-size:13px"><svg class="i" style="width:16px;height:16px;color:var(--v6-link)"><use href="#link"/></svg>Linked tasks 2 of 5 done<span class="chip warn" style="margin-left:auto"><svg class="i"><use href="#clock"/></svg>Review in 10 days</span></div>
+  </div>
+ </div>
+ <span class="co" style="top:114px;left:344px">1</span><span class="co" style="top:356px;left:12px">2</span><span class="co" style="top:496px;left:300px">3</span>
+ <nav class="tb" aria-label="Main"><i class="ind" style="--i:1"></i><a class="ti" href="#"><svg class="i"><use href="#home"/></svg>Dashboard</a><a class="ti on" href="#"><svg class="i"><use href="#wallet"/></svg>Finance</a><a class="ti" href="#"><svg class="i"><use href="#pulse"/></svg>Fitness</a><a class="ti" href="#"><svg class="i"><use href="#tasks"/></svg>Planner</a></nav>
+ <i class="hi"></i>
+</div>
+<h2>A. Finance > Savings (goals), dark, amounts hidden</h2>
+<ol class="lg"><li>Finance has three pills only: Expenses, Savings, Loans. Savings is the single place for money goals; Add goal sits in the first group header.</li><li>Group 1, This year: the month plan and the goal jars (water look; hidden amounts leave the percentage visible).</li><li>Group 2, Long term: horizon chip, a 3-step yearly checkpoint track, an overall progress bar and a linked-tasks line (2 of 5 done).</li></ol>
+</figure>
+
+<figure class="fig" data-twin="B2. Goal detail, light mode">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="nv2"><button class="ib" aria-label="Back"><svg class="i" style="rotate:180deg"><use href="#chev"/></svg></button><b>House in Belgium</b><button class="ib" aria-label="Edit goal"><svg class="i"><use href="#more"/></svg></button></div>
+  <div class="gc" style="display:flex;flex-direction:column;gap:10px">
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip info"><svg class="i"><use href="#target"/></svg>Milestones</span><span class="chip neu">Long term &middot; Dec 2028</span></div>
+   <div class="big">Year 1 of 3</div>
+   <div class="stp"><div class="cur"><span class="bar" style="height:10px"><i style="--w:82%;--c:var(--pp-water-1)"></i></span>2026 &middot; 82%</div><div><span class="bar" style="height:10px"><i style="--w:0%"></i></span>2027</div><div><span class="bar" style="height:10px"><i style="--w:0%"></i></span>2028</div></div>
+   <div class="sm">Deposit saved: &euro; 16,400 of &euro; 20,000</div>
+   <div class="bar" style="height:8px"><i style="--w:27%;--c:var(--pp-water-1)"></i></div>
+  </div>
+  <div class="sh" style="margin-top:0"><h3>Yearly checkpoints</h3></div>
+  <div class="gc" style="padding:2px 14px">
+   <div class="ms"><span class="dot cur"><svg class="i"><use href="#clock"/></svg></span><div><b>Dec 2026 &middot; Save the deposit</b><span class="t">&euro; 20,000 target &middot; 10 days left</span></div></div>
+   <div class="ms"><span class="dot"></span><div><b>Dec 2027 &middot; Mortgage pre-approval</b><span class="t">Not started</span></div></div>
+   <div class="ms"><span class="dot"></span><div><b>Dec 2028 &middot; Sign and move in</b><span class="t">Not started</span></div></div>
+  </div>
+  <div class="sh" style="margin-top:0"><h3>Linked tasks</h3><span class="sm">2 of 5 done</span></div>
+  <div class="gc" style="padding:12px 14px"><div class="bar" style="height:8px"><i style="--w:40%"></i></div>
+   <div class="rw" style="min-height:48px;margin-top:6px"><span class="ic warn" style="width:32px;height:32px;border-radius:11px"><svg class="i" style="width:16px;height:16px"><use href="#clock"/></svg></span><div class="tx"><b>Pay house tax</b><span>Sat 2 Jan</span></div></div></div>
+ </div>
+ <span class="co" style="top:196px;left:20px">1</span><span class="co" style="top:318px;left:340px">2</span><span class="co" style="top:612px;left:340px">3</span>
+ <div class="foot"><button class="btn p">Update progress</button></div>
+ <i class="hi"></i>
+</div>
+<h2>B. Goal detail, milestone style (dark)</h2>
+<ol class="lg"><li>The chip names the progress style (Milestones; others are Measured and Habit, see 08).</li><li>Checkpoints are the progress: current one has a clock glyph and bold date, future ones are empty circles.</li><li>Linked tasks give a second, automatic progress line. One primary action: Update progress.</li></ol>
+</figure>
+
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div style="display:flex;gap:8px;overflow:hidden"><span class="pill">Expenses</span><span class="pill on">Savings</span><span class="pill">Loans</span></div>
+  <div class="gc"><div class="sm">Month plan &middot; saved so far</div><div class="bar" style="margin-top:6px"><i style="--w:60%"></i></div></div>
+ </div>
+ <div style="position:absolute;inset:0;background:var(--pp-scrim);z-index:10"></div>
+ <div style="position:absolute;left:0;right:0;bottom:0;z-index:20;border-radius:28px 28px 0 0;padding:10px 16px 34px;background:var(--pp-sheet);border-top:1px solid var(--pp-line);box-shadow:inset 0 1px 0 var(--pp-spec);display:flex;flex-direction:column;gap:14px">
+  <i style="align-self:center;width:40px;height:5px;border-radius:3px;background:var(--pp-line)"></i>
+  <b style="font-size:20px">Add savings goal</b>
+  <div><div class="sub" style="margin-bottom:6px">Name</div><div class="gc" style="padding:0 14px;min-height:48px;display:flex;align-items:center;border-radius:16px">House in Belgium</div></div>
+  <div><div class="sub" style="margin-bottom:6px">Target amount</div><div class="gc" style="padding:0 14px;min-height:48px;display:flex;align-items:center;border-radius:16px">&euro; 60,000</div></div>
+  <div><div class="sub" style="margin-bottom:6px">Horizon</div><div style="display:flex;gap:8px"><span class="pill">This year</span><span class="pill on"><svg class="i" style="width:16px;height:16px"><use href="#check"/></svg>Long term</span></div></div>
+  <div><div class="sub" style="margin-bottom:6px">Target date (long term only)</div><div class="gc" style="padding:0 14px;min-height:48px;display:flex;align-items:center;border-radius:16px">Dec 2028 &middot; 3 years</div></div>
+  <button class="btn p">Save goal</button>
+ </div>
+ <span class="co" style="top:566px;left:340px">1</span>
+ <i class="hi"></i>
+</div>
+<h2>C. Add goal (Finance)</h2>
+<ol class="lg"><li>The only extra choice is the horizon, This year or Long term (selected state has a tick). There is no area choice: in Finance a goal is always a money goal. Long term adds a target date and creates yearly checkpoints.</li></ol>
+</figure>
+
+</main>
+<script>
+document.getElementById('tg').onclick=function(){document.querySelectorAll('[data-theme]').forEach(function(p){p.dataset.theme=p.dataset.theme==='dark'?'light':'dark'})};
+document.querySelectorAll('[data-twin]').forEach(function(f){var c=f.cloneNode(true);c.removeAttribute('data-twin');c.querySelector('.ph').dataset.theme='light';c.querySelectorAll('.co,.lg').forEach(function(e){e.remove()});c.querySelector('h2').textContent=f.dataset.twin;f.after(c)});
+</script>
+</body></html>

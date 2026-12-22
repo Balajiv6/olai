@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  PrivacyInfo.xcprivacy: iOS Privacy Manifest for the native Olai app.
+
+  Placement: ios-native/Sources/Olai/Resources/PrivacyInfo.xcprivacy, bundled into the
+  Olai target by XcodeGen (project.yml).
+
+  Declared required-reason APIs (only what this SwiftUI app calls):
+  - UserDefaults (CA92.1): theme mode and palette (ThemeSettings) and small app flags, own domain only.
+  Face ID goes through LocalAuthentication, which has no required-reason category.
+  The app does not read file timestamps, boot time or disk space.
+  Revisit this list when adding a dependency or a new system API.
+-->
+<plist version="1.0">
+<dict>
+
+  <key>NSPrivacyAccessedAPITypes</key>
+  <array>
+    <dict>
+      <key>NSPrivacyAccessedAPIType</key>
+      <string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+      <key>NSPrivacyAccessedAPITypeReasons</key>
+      <array>
+        <string>CA92.1</string>
+      </array>
+    </dict>
+  </array>
+
+  <!-- No data leaves the device: records live in a local JSON file and the Keychain holds the PIN hash. -->
+  <key>NSPrivacyCollectedDataTypes</key>
+  <array/>
+
+  <key>NSPrivacyTracking</key>
+  <false/>
+
+  <key>NSPrivacyTrackingDomains</key>
+  <array/>
+
+</dict>
+</plist>

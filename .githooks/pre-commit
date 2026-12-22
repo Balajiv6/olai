@@ -1,0 +1,5 @@
+#!/bin/sh
+# Blocks the commit unless the latest quality-gate report is green and matches the current code.
+# Run the gate first:  /quality-gate  (or: node scripts/quality-report.mjs)
+# Emergency bypass (avoid): git commit --no-verify
+node scripts/quality-report.mjs --check

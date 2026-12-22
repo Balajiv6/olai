@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Olai v6 proposal - 02 Dashboard</title>
+<style>
+/* ===== TOKEN BLOCK (copied from client/src/index.css, scoped to [data-theme] so many frames can sit on one page) ===== */
+:root{--page:#dfe4ec;--page-ink:#0f172a;--page-muted:#475569;--page-line:#b8c2d1;--frame:#05080f;--frame-shadow:rgba(2,6,23,.45);--v6-white:#fff;--co:#1d4ed8;
+--pal1:#fb923c;--pal1b:#f43f5e;--pal2:#38bdf8;--pal2b:#818cf8;--pal3:#2dd4bf;--pal3b:#38bdf8;--pal4:#a78bfa;--pal4b:#f472b6;--pal5:#34d399;--pal5b:#22d3ee;--pal6:#fbbf24;--pal6b:#f97316;--pal7:#fb7185;--pal7b:#a78bfa;--pal8:#94a3b8;--pal8b:#64748b}
+[data-theme]{--pp-a:#fb923c;--pp-a2:#f43f5e;--pp-water-1:#38bdf8;--pp-water-2:#0284c7;
+--pp-bg:#eef2f7;--pp-ink:#0f172a;--pp-muted:#5b6b86;--pp-card:rgba(255,255,255,.78);--pp-line:rgba(15,23,42,.1);--pp-on-accent:#fff;
+--pp-surface-2:color-mix(in srgb,var(--pp-ink) 4%,var(--pp-bg));--pp-sheet:color-mix(in srgb,#fff 92%,var(--pp-bg));--pp-scrim:rgba(15,23,42,.35);
+--pp-ok:#15803d;--pp-warn:#b45309;--pp-bad:#b91c1c;--pp-info:#1d4ed8;
+--pp-ok-bg:color-mix(in srgb,var(--pp-ok) 14%,transparent);--pp-warn-bg:color-mix(in srgb,var(--pp-warn) 14%,transparent);--pp-bad-bg:color-mix(in srgb,var(--pp-bad) 14%,transparent);--pp-info-bg:color-mix(in srgb,var(--pp-info) 14%,transparent);
+--pp-ring:color-mix(in srgb,var(--pp-a) 55%,transparent);--pp-shadow-card:0 6px 24px color-mix(in srgb,var(--pp-ink) 8%,transparent);
+--pp-ambient:radial-gradient(60% 45% at 12% -5%,color-mix(in srgb,var(--pp-a) 22%,transparent),transparent 70%),radial-gradient(50% 40% at 95% 8%,color-mix(in srgb,var(--pp-a2) 16%,transparent),transparent 70%);
+--pp-glass-bg:color-mix(in srgb,var(--pp-sheet) 58%,transparent);--pp-glass-filter:blur(22px) saturate(1.7);--pp-spec:rgba(255,255,255,.95);--pp-sheen:rgba(255,255,255,.65);
+--pp-glow:color-mix(in srgb,var(--pp-a) 38%,transparent);--pp-shadow-nav:0 10px 30px rgba(15,23,42,.14),0 2px 6px rgba(15,23,42,.06);--pp-lit:linear-gradient(135deg,var(--pp-a),var(--pp-a2));
+--v6-link:#b45309;--v6-on-lit:#1a1206;--v6-on-bad:#fff}
+[data-theme=dark]{--pp-bg:#0b1220;--pp-ink:#e8eef9;--pp-muted:#8b9ab5;--pp-card:rgba(148,163,184,.08);--pp-line:rgba(148,163,184,.2);
+--pp-surface-2:color-mix(in srgb,var(--pp-ink) 7%,var(--pp-bg));--pp-sheet:color-mix(in srgb,var(--pp-bg) 86%,var(--pp-ink) 14%);--pp-scrim:rgba(0,0,0,.55);
+--pp-ok:#4ade80;--pp-warn:#fbbf24;--pp-bad:#fb7185;--pp-info:#7dd3fc;--pp-shadow-card:0 8px 28px rgba(0,0,0,.4);
+--pp-ambient:radial-gradient(60% 45% at 12% -5%,color-mix(in srgb,var(--pp-a) 16%,transparent),transparent 70%),radial-gradient(50% 40% at 95% 8%,color-mix(in srgb,var(--pp-a2) 12%,transparent),transparent 70%);
+--pp-glass-bg:color-mix(in srgb,var(--pp-sheet) 52%,transparent);--pp-glass-filter:blur(24px) saturate(1.4);--pp-spec:rgba(255,255,255,.22);--pp-sheen:rgba(255,255,255,.10);
+--pp-glow:color-mix(in srgb,var(--pp-a) 45%,transparent);--pp-shadow-nav:0 14px 36px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.35);
+--v6-link:#fb923c;--v6-on-lit:#1a1206;--v6-on-bad:#2a0a10}
+/* ===== END TOKEN BLOCK ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--page)}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:var(--page-ink);line-height:1.4;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+a{color:inherit;text-decoration:none}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{max-width:1320px;margin:0 auto;padding:28px 24px 0;display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.top h1{font-size:28px;letter-spacing:-.02em}.top p{color:var(--page-muted);max-width:760px;margin-top:6px;font-size:15px}.top .back{display:inline-block;font-size:14px;color:var(--page-muted);margin-bottom:8px;text-decoration:underline}
+.tg{min-height:44px;padding:0 18px;border-radius:999px;background:var(--page-ink);color:var(--page);font-weight:600;font-size:14px}
+.stage{display:flex;flex-wrap:wrap;gap:56px 40px;justify-content:center;padding:32px 24px 80px;max-width:1560px;margin:0 auto}
+.fig{width:413px;padding:0 10px;display:flex;flex-direction:column;gap:18px}.fig.wide{width:min(1300px,100%);overflow-x:auto;padding:10px}
+.fig h2{font-size:16px;margin-top:8px}.fig .cap{font-size:14px;color:var(--page-muted);margin-top:-12px}
+.lg{list-style:none;counter-reset:n;display:grid;gap:8px;font-size:14px}.lg li{counter-increment:n;display:flex;gap:10px;align-items:flex-start}
+.lg li::before{content:counter(n);flex:none;width:22px;height:22px;border-radius:50%;background:var(--co);color:var(--v6-white);font-size:12px;font-weight:800;display:grid;place-items:center}
+.ph{position:relative;width:393px;height:852px;border-radius:50px;overflow:hidden;background:var(--pp-ambient),var(--pp-bg);color:var(--pp-ink);box-shadow:0 0 0 10px var(--frame),0 0 0 11px var(--page-line),0 34px 70px var(--frame-shadow);isolation:isolate;flex:none}
+.ph::before{content:"";position:absolute;top:11px;left:50%;translate:-50% 0;width:120px;height:34px;border-radius:20px;background:var(--frame);z-index:40}
+.sb{height:47px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 32px 8px;font-size:15px;font-weight:600;position:relative;z-index:1}
+.bt{width:26px;height:12px;border:1.5px solid currentColor;border-radius:4px;position:relative}.bt::after{content:"";position:absolute;inset:1.5px 4px 1.5px 1.5px;background:currentColor;border-radius:2px}
+.pg{position:absolute;inset:47px 0 0;padding:4px 12px 0;overflow:hidden;display:flex;flex-direction:column;gap:12px}
+.tabs::after{content:"";position:absolute;left:0;right:0;bottom:0;height:140px;background:linear-gradient(transparent,var(--pp-bg) 75%);z-index:5;pointer-events:none}
+.hi{position:absolute;bottom:8px;left:50%;translate:-50% 0;width:134px;height:5px;border-radius:3px;background:var(--pp-ink);z-index:41;opacity:.85}
+.co{position:absolute;z-index:30;width:22px;height:22px;border-radius:50%;background:var(--co);color:var(--v6-white);font-size:12px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--v6-white)}
+.hd{display:grid;grid-template-columns:44px 1fr auto;align-items:center;min-height:56px;padding:0 4px;border-radius:22px;background:linear-gradient(180deg,var(--pp-sheen),transparent 70%),var(--pp-glass-bg);backdrop-filter:var(--pp-glass-filter);border:1px solid var(--pp-line);box-shadow:inset 0 1px 0 var(--pp-spec),var(--pp-shadow-card)}
+.hd .nm{text-align:center;font-weight:800;font-size:18px;letter-spacing:-.01em}.hd .rt{display:flex}
+.av{width:44px;height:44px;display:grid;place-items:center}.av b{width:36px;height:36px;border-radius:50%;background:var(--pp-lit);color:var(--v6-on-lit);display:grid;place-items:center;font-size:15px;font-weight:800}
+.ib{position:relative;width:44px;height:44px;display:grid;place-items:center}
+.ib::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--pp-surface-2);border:1px solid var(--pp-line)}.ib svg{position:relative;width:19px;height:19px}
+.ib.on::before{background:color-mix(in srgb,var(--pp-a) 22%,transparent);border-color:var(--pp-a)}
+.bdg{position:absolute;top:3px;right:3px;min-width:17px;height:17px;border-radius:9px;background:var(--pp-bad);color:var(--v6-on-bad);font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 4px;z-index:2}
+.gc{border-radius:22px;padding:14px;background:linear-gradient(180deg,var(--pp-sheen),transparent 55%),var(--pp-card);border:1px solid var(--pp-line);box-shadow:inset 0 1px 0 var(--pp-spec),var(--pp-shadow-card);backdrop-filter:var(--pp-glass-filter)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tl{min-height:128px;display:flex;flex-direction:column;gap:6px}.tl .l2{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--pp-muted)}
+.big{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}.sub{font-size:12px;color:var(--pp-muted)}.sm{font-size:13px;color:var(--pp-muted)}
+.mi{width:28px;height:28px;border-radius:10px;display:grid;place-items:center;background:var(--tone-bg);color:var(--tone);flex:none}.mi .i{width:16px;height:16px}
+.ok{--tone:var(--pp-ok);--tone-bg:var(--pp-ok-bg)}.warn{--tone:var(--pp-warn);--tone-bg:var(--pp-warn-bg)}.bad{--tone:var(--pp-bad);--tone-bg:var(--pp-bad-bg)}.info{--tone:var(--pp-info);--tone-bg:var(--pp-info-bg)}.acc{--tone:var(--v6-link);--tone-bg:color-mix(in srgb,var(--pp-a) 16%,transparent)}.neu{--tone:var(--pp-muted);--tone-bg:var(--pp-surface-2)}
+.chip{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0 10px;border-radius:999px;background:var(--tone-bg);color:var(--tone);font-size:12px;font-weight:700;white-space:nowrap}.chip .i{width:14px;height:14px}
+.bar{height:6px;border-radius:999px;background:var(--pp-line);overflow:hidden}.bar i{display:block;height:100%;width:var(--w);border-radius:inherit;background:var(--c,var(--pp-ok))}
+.mk{letter-spacing:.14em}
+.sh{display:flex;justify-content:space-between;align-items:center;margin:6px 4px 0;min-height:28px}.sh h3{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--pp-muted);font-weight:700}.sh a{font-size:13px;color:var(--v6-link);font-weight:600;min-height:44px;display:flex;align-items:center}
+.rw{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0}.rw+.rw{border-top:1px solid var(--pp-line)}
+.rw .tx{flex:1;min-width:0}.rw .tx b{display:block;font-size:15px;font-weight:600}.rw .tx span{display:block;font-size:13px;color:var(--pp-muted)}
+.ic{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:var(--tone-bg);color:var(--tone);flex:none}.chv{color:var(--pp-muted)}.chv .i,.chv.i{width:18px;height:18px}
+.seg{display:flex;padding:3px;border-radius:17px;background:var(--pp-surface-2);border:1px solid var(--pp-line)}
+.seg>*{flex:1;min-height:44px;display:grid;place-items:center;border-radius:14px;font-size:14px;font-weight:600;color:var(--pp-muted);text-align:center}
+.seg>.on{background:var(--pp-sheet);color:var(--pp-ink);font-weight:700;box-shadow:inset 0 1px 0 var(--pp-spec),0 2px 8px color-mix(in srgb,var(--pp-ink) 14%,transparent)}
+.btn{min-height:52px;border-radius:18px;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-align:center;border:1px solid transparent}
+.btn.p{background:var(--pp-lit);color:var(--v6-on-lit);box-shadow:0 8px 22px var(--pp-glow),inset 0 1px 0 var(--pp-spec)}.btn.g{background:var(--pp-surface-2);color:var(--pp-ink);border-color:var(--pp-line)}
+.tb{position:absolute;left:12px;right:12px;bottom:26px;height:64px;z-index:6;display:flex;padding:0 6px;border-radius:32px;background:linear-gradient(180deg,var(--pp-sheen),transparent 62%),var(--pp-glass-bg);backdrop-filter:var(--pp-glass-filter);border:1px solid color-mix(in srgb,var(--pp-line) 60%,transparent);box-shadow:inset 0 1px 0 var(--pp-spec),inset 0 0 24px color-mix(in srgb,var(--pp-a) 7%,transparent),var(--pp-shadow-nav)}
+.tb .ind{position:absolute;top:4px;bottom:6px;left:calc(6px + var(--i) * (100% - 12px) / 4);width:calc((100% - 12px) / 4);border-radius:26px;background:color-mix(in srgb,var(--pp-a) 16%,transparent);box-shadow:inset 0 1px 0 var(--pp-spec),0 0 0 1px color-mix(in srgb,var(--pp-a) 30%,transparent)}
+.ti{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px;font-size:11px;font-weight:500;color:var(--pp-muted)}.ti svg{width:22px;height:22px}.ti.on{color:var(--pp-ink);font-weight:700}
+.cd{align-self:center;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 6px 0 16px;border-radius:999px;background:var(--pp-glass-bg);backdrop-filter:var(--pp-glass-filter);border:1px solid var(--pp-line);box-shadow:inset 0 1px 0 var(--pp-spec);font-size:13px;font-weight:600}
+.cd button{min-height:36px;padding:0 14px;border-radius:999px;background:var(--pp-surface-2);border:1px solid var(--pp-line);font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* ===== page specific ===== */
+.ring{position:relative;width:48px;height:48px;border-radius:50%;background:conic-gradient(var(--c,var(--pp-ok)) calc(var(--p) * 1%),var(--pp-line) 0);display:grid;place-items:center;flex:none}
+.ring::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--pp-sheet)}.ring span{position:relative;font-size:12px;font-weight:800}
+.gr4{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gcell{border-radius:16px;background:var(--pp-surface-2);padding:10px 12px;min-height:72px;display:flex;flex-direction:column;gap:3px}
+.gcell b{display:flex;align-items:center;gap:6px;font-size:14px}.gcell b .i{width:16px;height:16px}.gcell span{font-size:12px;color:var(--pp-muted)}
+.demo{display:flex;align-items:center;gap:10px;min-height:52px;padding:4px 6px 4px 12px;border-radius:18px;background:var(--pp-info-bg);border:1px dashed var(--pp-info);font-size:13px}
+.demo b{display:block;font-size:14px}.demo button{min-height:44px;padding:0 14px;border-radius:14px;background:var(--pp-surface-2);border:1px solid var(--pp-line);font-weight:700;white-space:nowrap}
+.dsk{position:relative;width:1280px;height:800px;border-radius:18px;overflow:hidden;background:var(--pp-ambient),var(--pp-bg);color:var(--pp-ink);box-shadow:0 0 0 1px var(--page-line),0 30px 70px var(--frame-shadow);flex:none}
+.tn{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:76px;padding:0 24px;border-bottom:1px solid var(--pp-line);background:linear-gradient(180deg,var(--pp-sheen),transparent 80%),var(--pp-glass-bg);backdrop-filter:var(--pp-glass-filter)}
+.tn .l{display:flex;align-items:center;gap:8px}.tn .r{display:flex;justify-content:flex-end}.tn .nm{font-weight:800;font-size:20px}
+.tn .nv{display:flex;padding:4px;border-radius:999px;background:var(--pp-surface-2);border:1px solid var(--pp-line)}
+.tab2{min-height:44px;padding:0 22px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;color:var(--pp-muted);border-radius:999px}.tab2.on{color:var(--pp-ink);font-weight:700;background:color-mix(in srgb,var(--pp-a) 16%,transparent);box-shadow:inset 0 1px 0 var(--pp-spec),0 0 0 1px color-mix(in srgb,var(--pp-a) 30%,transparent)}
+.dc{padding:28px 40px;display:flex;flex-direction:column;gap:18px}.dc h1{font-size:30px;letter-spacing:-.02em}.dg{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.s2{grid-column:span 2}
+.dgoal{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px}.dgoal .bar{margin-top:6px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v3"/><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="16.5" cy="13.5" r="1.2"/></symbol>
+<symbol id="pulse" viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></symbol>
+<symbol id="tasks" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="eyeoff" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7c2 0 3.8.7 5.3 1.7M22 12s-4 7-10 7c-2 0-3.8-.7-5.3-1.7M3 3l18 18M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="gift" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M12 9v12M3 13h18M12 9c-2-4-6-3-5 0M12 9c2-4 6-3 5 0"/></symbol>
+<symbol id="walk" viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8"/><path d="M12 8l-3 4 3 3-1 6M12 8l4 3 3 1M9 12l-3 1"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15 12 20 12 20z"/></symbol>
+<symbol id="warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.5v.01"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+</defs></svg>
+
+<header class="top"><div><a class="back" href="index.html">Back to gallery</a><h1>02 Dashboard</h1>
+<p>Same four action tiles as today (Budget, Steps, To-Do, Savings goals) plus two glanceable summaries: Next 7 days and Goals by area. Simplified for 393px: the goals summary is a 2x2 grid of areas, not a list; everything below the fold scrolls under the floating tab bar.</p></div>
+<button class="tg" id="tg">Flip all frames light/dark</button></header>
+
+<main class="stage">
+
+<figure class="fig" data-twin="A2. Same screen, light mode">
+<div class="ph tabs" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="hd"><button class="av" aria-label="Open profile menu"><b>P</b></button><div class="nm">Olai</div><div class="rt"><button class="ib" aria-label="Open calendar"><svg class="i"><use href="#cal"/></svg></button><button class="ib" aria-label="Show amounts (hidden)"><svg class="i"><use href="#eyeoff"/></svg></button><button class="ib" aria-label="Switch to light mode"><svg class="i"><use href="#moon"/></svg></button><button class="ib" aria-label="Notifications, 2 unread"><span class="bdg">2</span><svg class="i"><use href="#bell"/></svg></button></div></div>
+  <div style="padding:0 4px"><div style="font-size:20px;font-weight:800;letter-spacing:-.02em">Good evening, Priya</div></div>
+  <div class="g2">
+   <div class="gc tl"><div class="l2"><span class="mi acc"><svg class="i"><use href="#wallet"/></svg></span>Budget</div><div class="big mk" aria-label="Amount hidden">••••</div><div class="bar"><i style="--w:60%"></i></div><div class="sub"><span class="mk">••••</span> left &middot; on track</div></div>
+   <div class="gc tl"><div class="l2"><span class="mi ok"><svg class="i"><use href="#walk"/></svg></span>Steps</div><div style="display:flex;align-items:center;justify-content:space-between"><div class="big">6,420</div><div class="ring" style="--p:80" role="img" aria-label="80 percent of daily step goal"><span>80%</span></div></div><div class="sub"><svg class="i" style="width:12px;height:12px;vertical-align:-1px"><use href="#heart"/></svg> Apple Health &middot; goal 8,000</div></div>
+   <div class="gc tl"><div class="l2"><span class="mi info"><svg class="i"><use href="#tasks"/></svg></span>To-Do</div><div class="big">3 <span style="font-size:15px;font-weight:600">due today</span></div><div class="sub">5 planned &middot; 2 in progress</div><span class="chip acc" style="align-self:flex-start"><svg class="i"><use href="#target"/></svg>1 linked to a goal</span></div>
+   <div class="gc tl"><div class="l2"><span class="mi info"><svg class="i"><use href="#target"/></svg></span>Savings goals</div><div class="big mk">••••</div><div class="bar"><i style="--w:61%;--c:var(--pp-water-1)"></i></div><div class="sub">3 goals &middot; Holiday 61%</div></div>
+  </div>
+  <div class="gc" style="padding:12px 14px 6px">
+   <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--pp-muted)"><span class="mi acc"><svg class="i"><use href="#cal"/></svg></span>Next 7 days<svg class="i chv" style="margin-left:auto"><use href="#chev"/></svg></div>
+   <div class="rw" style="min-height:52px"><span class="ic acc"><svg class="i"><use href="#gift"/></svg></span><div class="tx"><b>Sofie's birthday</b><span>Thu 24 Dec</span></div><span class="chip acc">In 3 days</span></div>
+   <div class="rw" style="min-height:52px"><span class="ic warn"><svg class="i"><use href="#home"/></svg></span><div class="tx"><b>House tax renewal</b><span>Sat 2 Jan &middot; reminder active</span></div><span class="chip warn"><svg class="i"><use href="#warn"/></svg>In 12 days</span></div>
+  </div>
+  <div class="gc" style="padding:12px 14px">
+   <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--pp-muted);margin-bottom:10px"><span class="mi acc"><svg class="i"><use href="#flag"/></svg></span>Goals 2026<svg class="i chv" style="margin-left:auto"><use href="#chev"/></svg></div>
+   <div class="gr4">
+    <div class="gcell"><b><svg class="i" style="color:var(--pp-ok)"><use href="#check"/></svg>Finance</b><span>2 of 3 on track</span></div>
+    <div class="gcell"><b><svg class="i" style="color:var(--pp-warn)"><use href="#warn"/></svg>Fitness</b><span>1 needs attention</span></div>
+    <div class="gcell"><b><svg class="i"><use href="#target"/></svg>Personal</b><span>3 of 5</span></div>
+    <div class="gcell"><b><svg class="i"><use href="#home"/></svg>House</b><span>Year 1 of 3</span></div>
+   </div>
+  </div>
+ </div>
+ <span class="co" style="top:212px;left:154px">1</span><span class="co" style="top:372px;left:150px">2</span><span class="co" style="top:468px;left:316px">3</span><span class="co" style="top:612px;left:168px">4</span>
+ <nav class="tb" aria-label="Main"><i class="ind" style="--i:0"></i><a class="ti on" href="#"><svg class="i"><use href="#home"/></svg>Dashboard</a><a class="ti" href="#"><svg class="i"><use href="#wallet"/></svg>Finance</a><a class="ti" href="#"><svg class="i"><use href="#pulse"/></svg>Fitness</a><a class="ti" href="#"><svg class="i"><use href="#tasks"/></svg>Planner</a></nav>
+ <i class="hi"></i>
+</div>
+<h2>A. Dark, amounts hidden (default)</h2>
+<ol class="lg"><li>Only money is masked (&bull;&bull;&bull;&bull;). Steps, tasks and goals percentages stay visible; the bar still shows how far along you are without a number.</li><li>Steps tile is fed by Apple Health (heart + source line); falls back to manual entry.</li><li>New: Next 7 days. House tax shows beyond 7 days because its 30-day reminder is active (open question in README).</li><li>New: Goals summary by area. A warning triangle plus words, never colour alone. Tap opens the goals of that area.</li></ol>
+</figure>
+
+<figure class="fig">
+<div class="ph tabs" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="hd"><button class="av" aria-label="Open profile menu"><b>P</b></button><div class="nm">Olai <span class="chip info" style="vertical-align:2px">Demo</span></div><div class="rt"><button class="ib"><svg class="i"><use href="#cal"/></svg></button><button class="ib on"><svg class="i"><use href="#eye"/></svg></button><button class="ib"><svg class="i"><use href="#moon"/></svg></button><button class="ib"><span class="bdg">2</span><svg class="i"><use href="#bell"/></svg></button></div></div>
+  <div class="demo" role="status"><svg class="i" style="color:var(--pp-info)"><use href="#flag"/></svg><div style="flex:1"><b>Demo data</b>Your real data is untouched.</div><button>Exit demo</button></div>
+  <div class="g2">
+   <div class="gc tl"><div class="l2"><span class="mi acc"><svg class="i"><use href="#wallet"/></svg></span>Budget</div><div class="big">&euro; 1,284</div><div class="bar"><i style="--w:60%"></i></div><div class="sub">left of &euro; 3,200</div></div>
+   <div class="gc tl"><div class="l2"><span class="mi ok"><svg class="i"><use href="#walk"/></svg></span>Steps</div><div style="display:flex;align-items:center;justify-content:space-between"><div class="big">6,420</div><div class="ring" style="--p:80"><span>80%</span></div></div><div class="sub">Sample data &middot; goal 8,000</div></div>
+   <div class="gc tl"><div class="l2"><span class="mi info"><svg class="i"><use href="#tasks"/></svg></span>To-Do</div><div class="big">3 <span style="font-size:15px;font-weight:600">due today</span></div><div class="sub">5 planned &middot; 2 in progress</div></div>
+   <div class="gc tl"><div class="l2"><span class="mi info"><svg class="i"><use href="#target"/></svg></span>Savings goals</div><div class="big">&euro; 4,850</div><div class="bar"><i style="--w:61%;--c:var(--pp-water-1)"></i></div><div class="sub">&#8377; 4,36,500 &middot; 3 goals</div></div>
+  </div>
+  <div class="gc" style="padding:12px 14px 6px"><div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--pp-muted)"><span class="mi acc"><svg class="i"><use href="#cal"/></svg></span>Next 7 days</div>
+   <div class="rw" style="min-height:52px"><span class="ic acc"><svg class="i"><use href="#gift"/></svg></span><div class="tx"><b>Sofie's birthday</b><span>Thu 24 Dec</span></div><span class="chip acc">In 3 days</span></div></div>
+ </div>
+ <span class="co" style="top:114px;left:8px">1</span>
+ <nav class="tb" aria-label="Main"><i class="ind" style="--i:0"></i><a class="ti on" href="#"><svg class="i"><use href="#home"/></svg>Dashboard</a><a class="ti" href="#"><svg class="i"><use href="#wallet"/></svg>Finance</a><a class="ti" href="#"><svg class="i"><use href="#pulse"/></svg>Fitness</a><a class="ti" href="#"><svg class="i"><use href="#tasks"/></svg>Planner</a></nav>
+ <i class="hi"></i>
+</div>
+<h2>B. Demo mode (amounts revealed)</h2>
+<ol class="lg"><li>Dashed info banner plus a Demo chip next to the name, so demo can never be mistaken for real data (text and shape, not only colour). Exit demo is a 44px button. Real data is never read or written while it shows.</li></ol>
+</figure>
+
+<figure class="fig wide">
+<div class="dsk" data-theme="dark">
+ <div class="tn"><div class="l"><button class="av" aria-label="Open profile menu"><b>P</b></button><span class="nm">Olai</span></div>
+  <nav class="nv" aria-label="Main"><a class="tab2 on" href="#"><svg class="i"><use href="#home"/></svg>Dashboard</a><a class="tab2" href="#"><svg class="i"><use href="#wallet"/></svg>Finance</a><a class="tab2" href="#"><svg class="i"><use href="#pulse"/></svg>Fitness</a><a class="tab2" href="#"><svg class="i"><use href="#tasks"/></svg>Planner</a></nav>
+  <div class="r"><button class="ib" aria-label="Open calendar"><svg class="i"><use href="#cal"/></svg></button><button class="ib on" aria-label="Hide amounts"><svg class="i"><use href="#eye"/></svg></button><button class="ib" aria-label="Switch to light mode"><svg class="i"><use href="#moon"/></svg></button><button class="ib" aria-label="Notifications"><span class="bdg">2</span><svg class="i"><use href="#bell"/></svg></button></div></div>
+ <div class="dc">
+  <div style="display:flex;align-items:baseline;justify-content:space-between"><h1>Good evening, Priya</h1><span class="sm">Monday 21 December</span></div>
+  <div class="dg">
+   <div class="gc tl"><div class="l2"><span class="mi acc"><svg class="i"><use href="#wallet"/></svg></span>Budget</div><div class="big">&euro; 1,284</div><div class="bar"><i style="--w:60%"></i></div><div class="sub">left of &euro; 3,200 &middot; on track</div></div>
+   <div class="gc tl"><div class="l2"><span class="mi ok"><svg class="i"><use href="#walk"/></svg></span>Steps</div><div style="display:flex;align-items:center;justify-content:space-between"><div class="big">6,420</div><div class="ring" style="--p:80"><span>80%</span></div></div><div class="sub">Apple Health &middot; goal 8,000</div></div>
+   <div class="gc tl"><div class="l2"><span class="mi info"><svg class="i"><use href="#tasks"/></svg></span>To-Do</div><div class="big">3 <span style="font-size:15px;font-weight:600">due today</span></div><div class="sub">5 planned &middot; 2 in progress</div></div>
+   <div class="gc tl"><div class="l2"><span class="mi info"><svg class="i"><use href="#target"/></svg></span>Savings goals</div><div class="big">&euro; 4,850</div><div class="bar"><i style="--w:61%;--c:var(--pp-water-1)"></i></div><div class="sub">&#8377; 4,36,500 &middot; Holiday 61%</div></div>
+   <div class="gc s2"><div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--pp-muted)"><span class="mi acc"><svg class="i"><use href="#cal"/></svg></span>Next 7 days<svg class="i chv" style="margin-left:auto"><use href="#chev"/></svg></div>
+    <div class="rw"><span class="ic acc"><svg class="i"><use href="#gift"/></svg></span><div class="tx"><b>Sofie's birthday</b><span>Thu 24 Dec</span></div><span class="chip acc">In 3 days</span></div>
+    <div class="rw"><span class="ic warn"><svg class="i"><use href="#home"/></svg></span><div class="tx"><b>House tax renewal</b><span>Sat 2 Jan &middot; reminder active</span></div><span class="chip warn"><svg class="i"><use href="#warn"/></svg>In 12 days &middot; needs action</span></div></div>
+   <div class="gc s2"><div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--pp-muted);margin-bottom:12px"><span class="mi acc"><svg class="i"><use href="#flag"/></svg></span>Goals 2026<svg class="i chv" style="margin-left:auto"><use href="#chev"/></svg></div>
+    <div class="dgoal">
+     <div><b style="font-size:15px">Finance</b> <span class="sm">2 of 3 on track</span><div class="bar"><i style="--w:66%"></i></div></div>
+     <div><b style="font-size:15px">Fitness</b> <span class="chip warn"><svg class="i"><use href="#warn"/></svg>1 needs attention</span><div class="bar"><i style="--w:50%;--c:var(--pp-warn)"></i></div></div>
+     <div><b style="font-size:15px">Personal</b> <span class="sm">3 of 5</span><div class="bar"><i style="--w:60%"></i></div></div>
+     <div><b style="font-size:15px">House</b> <span class="sm">Year 1 of 3</span><div class="bar"><i style="--w:33%;--c:var(--pp-water-1)"></i></div></div>
+    </div></div>
+  </div>
+ </div>
+</div>
+<h2>C. Desktop (1280), dark, amounts revealed</h2>
+<p class="cap">Same content, four tiles on one row; Next 7 days and Goals sit side by side. Tabs move to a top glass bar with the same icon order on the right.</p>
+</figure>
+
+</main>
+<script>
+document.getElementById('tg').onclick=function(){document.querySelectorAll('[data-theme]').forEach(function(p){p.dataset.theme=p.dataset.theme==='dark'?'light':'dark'})};
+document.querySelectorAll('[data-twin]').forEach(function(f){var c=f.cloneNode(true);c.removeAttribute('data-twin');c.querySelector('.ph').dataset.theme='light';c.querySelectorAll('.co,.lg').forEach(function(e){e.remove()});c.querySelector('h2').textContent=f.dataset.twin;f.after(c)});
+</script>
+</body></html>

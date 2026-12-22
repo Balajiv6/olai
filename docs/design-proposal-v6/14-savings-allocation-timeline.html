@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Olai v6 proposal - 14 Savings allocation and Timeline</title>
+<style>
+/* ===== TOKEN BLOCK (copied from client/src/index.css, scoped to [data-theme] so many frames can sit on one page) ===== */
+:root{--page:#dfe4ec;--page-ink:#0f172a;--page-muted:#475569;--page-line:#b8c2d1;--frame:#05080f;--frame-shadow:rgba(2,6,23,.45);--v6-white:#fff;--co:#1d4ed8;
+--pal1:#fb923c;--pal1b:#f43f5e;--pal2:#38bdf8;--pal2b:#818cf8;--pal3:#2dd4bf;--pal3b:#38bdf8;--pal4:#a78bfa;--pal4b:#f472b6;--pal5:#34d399;--pal5b:#22d3ee;--pal6:#fbbf24;--pal6b:#f97316;--pal7:#fb7185;--pal7b:#a78bfa;--pal8:#94a3b8;--pal8b:#64748b}
+[data-theme]{--pp-a:#fb923c;--pp-a2:#f43f5e;--pp-water-1:#38bdf8;--pp-water-2:#0284c7;
+--pp-bg:#eef2f7;--pp-ink:#0f172a;--pp-muted:#5b6b86;--pp-card:rgba(255,255,255,.78);--pp-line:rgba(15,23,42,.1);--pp-on-accent:#fff;
+--pp-surface-2:color-mix(in srgb,var(--pp-ink) 4%,var(--pp-bg));--pp-sheet:color-mix(in srgb,#fff 92%,var(--pp-bg));--pp-scrim:rgba(15,23,42,.35);
+--pp-ok:#15803d;--pp-warn:#b45309;--pp-bad:#b91c1c;--pp-info:#1d4ed8;
+--pp-ok-bg:color-mix(in srgb,var(--pp-ok) 14%,transparent);--pp-warn-bg:color-mix(in srgb,var(--pp-warn) 14%,transparent);--pp-bad-bg:color-mix(in srgb,var(--pp-bad) 14%,transparent);--pp-info-bg:color-mix(in srgb,var(--pp-info) 14%,transparent);
+--pp-ring:color-mix(in srgb,var(--pp-a) 55%,transparent);--pp-shadow-card:0 6px 24px color-mix(in srgb,var(--pp-ink) 8%,transparent);
+--pp-ambient:radial-gradient(60% 45% at 12% -5%,color-mix(in srgb,var(--pp-a) 22%,transparent),transparent 70%),radial-gradient(50% 40% at 95% 8%,color-mix(in srgb,var(--pp-a2) 16%,transparent),transparent 70%);
+--pp-glass-bg:color-mix(in srgb,var(--pp-sheet) 58%,transparent);--pp-glass-filter:blur(22px) saturate(1.7);--pp-spec:rgba(255,255,255,.95);--pp-sheen:rgba(255,255,255,.65);
+--pp-glow:color-mix(in srgb,var(--pp-a) 38%,transparent);--pp-shadow-nav:0 10px 30px rgba(15,23,42,.14),0 2px 6px rgba(15,23,42,.06);--pp-lit:linear-gradient(135deg,var(--pp-a),var(--pp-a2));
+--v6-link:#b45309;--v6-on-lit:#1a1206;--v6-on-bad:#fff}
+[data-theme=dark]{--pp-bg:#0b1220;--pp-ink:#e8eef9;--pp-muted:#8b9ab5;--pp-card:rgba(148,163,184,.08);--pp-line:rgba(148,163,184,.2);
+--pp-surface-2:color-mix(in srgb,var(--pp-ink) 7%,var(--pp-bg));--pp-sheet:color-mix(in srgb,var(--pp-bg) 86%,var(--pp-ink) 14%);--pp-scrim:rgba(0,0,0,.55);
+--pp-ok:#4ade80;--pp-warn:#fbbf24;--pp-bad:#fb7185;--pp-info:#7dd3fc;--pp-shadow-card:0 8px 28px rgba(0,0,0,.4);
+--pp-ambient:radial-gradient(60% 45% at 12% -5%,color-mix(in srgb,var(--pp-a) 16%,transparent),transparent 70%),radial-gradient(50% 40% at 95% 8%,color-mix(in srgb,var(--pp-a2) 12%,transparent),transparent 70%);
+--pp-glass-bg:color-mix(in srgb,var(--pp-sheet) 52%,transparent);--pp-glass-filter:blur(24px) saturate(1.4);--pp-spec:rgba(255,255,255,.22);--pp-sheen:rgba(255,255,255,.10);
+--pp-glow:color-mix(in srgb,var(--pp-a) 45%,transparent);--pp-shadow-nav:0 14px 36px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.35);
+--v6-link:#fb923c;--v6-on-lit:#1a1206;--v6-on-bad:#2a0a10}
+/* ===== END TOKEN BLOCK ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--page)}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:var(--page-ink);line-height:1.4;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+a{color:inherit;text-decoration:none}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{max-width:1320px;margin:0 auto;padding:28px 24px 0;display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.top h1{font-size:28px;letter-spacing:-.02em}.top p{color:var(--page-muted);max-width:760px;margin-top:6px;font-size:15px}.top .back{display:inline-block;font-size:14px;color:var(--page-muted);margin-bottom:8px;text-decoration:underline}
+.tg{min-height:44px;padding:0 18px;border-radius:999px;background:var(--page-ink);color:var(--page);font-weight:600;font-size:14px}
+.stage{display:flex;flex-wrap:wrap;gap:56px 40px;justify-content:center;padding:32px 24px 80px;max-width:1560px;margin:0 auto}
+.fig{width:413px;padding:0 10px;display:flex;flex-direction:column;gap:18px}.fig.wide{width:min(1300px,100%);overflow-x:auto;padding:10px}
+.fig h2{font-size:16px;margin-top:8px}.fig .cap{font-size:14px;color:var(--page-muted);margin-top:-12px}
+.lg{list-style:none;counter-reset:n;display:grid;gap:8px;font-size:14px}.lg li{counter-increment:n;display:flex;gap:10px;align-items:flex-start}
+.lg li::before{content:counter(n);flex:none;width:22px;height:22px;border-radius:50%;background:var(--co);color:var(--v6-white);font-size:12px;font-weight:800;display:grid;place-items:center}
+.ph{position:relative;width:393px;height:852px;border-radius:50px;overflow:hidden;background:var(--pp-ambient),var(--pp-bg);color:var(--pp-ink);box-shadow:0 0 0 10px var(--frame),0 0 0 11px var(--page-line),0 34px 70px var(--frame-shadow);isolation:isolate;flex:none}
+.ph::before{content:"";position:absolute;top:11px;left:50%;translate:-50% 0;width:120px;height:34px;border-radius:20px;background:var(--frame);z-index:40}
+.sb{height:47px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 32px 8px;font-size:15px;font-weight:600;position:relative;z-index:1}
+.bt{width:26px;height:12px;border:1.5px solid currentColor;border-radius:4px;position:relative}.bt::after{content:"";position:absolute;inset:1.5px 4px 1.5px 1.5px;background:currentColor;border-radius:2px}
+.pg{position:absolute;inset:47px 0 0;padding:4px 12px 0;overflow:hidden;display:flex;flex-direction:column;gap:12px}
+.tabs::after{content:"";position:absolute;left:0;right:0;bottom:0;height:140px;background:linear-gradient(transparent,var(--pp-bg) 75%);z-index:5;pointer-events:none}
+.hi{position:absolute;bottom:8px;left:50%;translate:-50% 0;width:134px;height:5px;border-radius:3px;background:var(--pp-ink);z-index:41;opacity:.85}
+.co{position:absolute;z-index:30;width:22px;height:22px;border-radius:50%;background:var(--co);color:var(--v6-white);font-size:12px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--v6-white)}
+.hd{display:grid;grid-template-columns:44px 1fr auto;align-items:center;min-height:56px;padding:0 4px;border-radius:22px;background:linear-gradient(180deg,var(--pp-sheen),transparent 70%),var(--pp-glass-bg);backdrop-filter:var(--pp-glass-filter);border:1px solid var(--pp-line);box-shadow:inset 0 1px 0 var(--pp-spec),var(--pp-shadow-card)}
+.hd .nm{text-align:center;font-weight:800;font-size:18px;letter-spacing:-.01em}.hd .rt{display:flex}
+.av{width:44px;height:44px;display:grid;place-items:center}.av b{width:36px;height:36px;border-radius:50%;background:var(--pp-lit);color:var(--v6-on-lit);display:grid;place-items:center;font-size:15px;font-weight:800}
+.ib{position:relative;width:44px;height:44px;display:grid;place-items:center}
+.ib::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--pp-surface-2);border:1px solid var(--pp-line)}.ib svg{position:relative;width:19px;height:19px}
+.bdg{position:absolute;top:3px;right:3px;min-width:17px;height:17px;border-radius:9px;background:var(--pp-bad);color:var(--v6-on-bad);font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 4px;z-index:2}
+.gc{border-radius:22px;padding:14px;background:linear-gradient(180deg,var(--pp-sheen),transparent 55%),var(--pp-card);border:1px solid var(--pp-line);box-shadow:inset 0 1px 0 var(--pp-spec),var(--pp-shadow-card);backdrop-filter:var(--pp-glass-filter)}
+.big{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}.sub{font-size:12px;color:var(--pp-muted)}.sm{font-size:13px;color:var(--pp-muted)}
+.mi{width:28px;height:28px;border-radius:10px;display:grid;place-items:center;background:var(--tone-bg);color:var(--tone);flex:none}.mi .i{width:16px;height:16px}
+.ok{--tone:var(--pp-ok);--tone-bg:var(--pp-ok-bg)}.warn{--tone:var(--pp-warn);--tone-bg:var(--pp-warn-bg)}.bad{--tone:var(--pp-bad);--tone-bg:var(--pp-bad-bg)}.info{--tone:var(--pp-info);--tone-bg:var(--pp-info-bg)}.acc{--tone:var(--v6-link);--tone-bg:color-mix(in srgb,var(--pp-a) 16%,transparent)}.neu{--tone:var(--pp-muted);--tone-bg:var(--pp-surface-2)}
+.chip{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0 10px;border-radius:999px;background:var(--tone-bg);color:var(--tone);font-size:12px;font-weight:700;white-space:nowrap}.chip .i{width:14px;height:14px}
+.bar{height:6px;border-radius:999px;background:var(--pp-line);overflow:hidden}.bar i{display:block;height:100%;width:var(--w);border-radius:inherit;background:var(--c,var(--pp-ok))}
+.sh{display:flex;justify-content:space-between;align-items:center;margin:6px 4px 0;min-height:28px}.sh h3{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--pp-muted);font-weight:700}.sh a{font-size:13px;color:var(--v6-link);font-weight:600;min-height:44px;display:flex;align-items:center}
+.rw{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0}.rw+.rw{border-top:1px solid var(--pp-line)}
+.rw .tx{flex:1;min-width:0}.rw .tx b{display:block;font-size:15px;font-weight:600}.rw .tx span{display:block;font-size:13px;color:var(--pp-muted)}
+.chv{color:var(--pp-muted)}.chv.i{width:18px;height:18px}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--pp-line);background:var(--pp-surface-2);font-size:14px;font-weight:600;color:var(--pp-muted)}
+.pill.on{color:var(--pp-ink);border-color:var(--pp-a);background:color-mix(in srgb,var(--pp-a) 16%,transparent);font-weight:700}
+.btn{min-height:52px;border-radius:18px;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-align:center;border:1px solid transparent}
+.btn.p{background:var(--pp-lit);color:var(--v6-on-lit);box-shadow:0 8px 22px var(--pp-glow),inset 0 1px 0 var(--pp-spec)}.btn.g{background:var(--pp-surface-2);color:var(--pp-ink);border-color:var(--pp-line)}
+.tb{position:absolute;left:12px;right:12px;bottom:26px;height:64px;z-index:6;display:flex;padding:0 6px;border-radius:32px;background:linear-gradient(180deg,var(--pp-sheen),transparent 62%),var(--pp-glass-bg);backdrop-filter:var(--pp-glass-filter);border:1px solid color-mix(in srgb,var(--pp-line) 60%,transparent);box-shadow:inset 0 1px 0 var(--pp-spec),inset 0 0 24px color-mix(in srgb,var(--pp-a) 7%,transparent),var(--pp-shadow-nav)}
+.tb .ind{position:absolute;top:4px;bottom:6px;left:calc(6px + var(--i) * (100% - 12px) / 4);width:calc((100% - 12px) / 4);border-radius:26px;background:color-mix(in srgb,var(--pp-a) 16%,transparent);box-shadow:inset 0 1px 0 var(--pp-spec),0 0 0 1px color-mix(in srgb,var(--pp-a) 30%,transparent)}
+.ti{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px;font-size:11px;font-weight:500;color:var(--pp-muted)}.ti svg{width:22px;height:22px}.ti.on{color:var(--pp-ink);font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* ===== page specific ===== */
+/* goal colours: names always sit next to the colour, so colour is never the only cue */
+.g1{--c:var(--pp-water-1)}.g2{--c:var(--pp-a)}.g3{--c:var(--pp-ok)}.g4{--c:var(--pal4)}.g5{--c:var(--pal3)}
+.dotc{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+/* SegmentedTabs: List | Timeline */
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:var(--pp-surface-2);border:1px solid var(--pp-line)}
+.seg button{min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font-weight:600;font-size:14px;color:var(--pp-muted);text-align:center}.seg .i{width:17px;height:17px}
+.seg .on{background:var(--pp-sheet);color:var(--pp-ink);font-weight:700;box-shadow:inset 0 1px 0 var(--pp-spec),0 2px 8px color-mix(in srgb,var(--pp-ink) 14%,transparent)}
+.nv2{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;min-height:44px}.nv2 b{text-align:center;font-size:17px}
+.fld{min-height:52px;padding:0 14px;display:flex;align-items:center;gap:8px;border-radius:16px;background:var(--pp-surface-2);border:1px solid var(--pp-line);font-weight:700}
+.fld.focus{border-color:var(--pp-a);box-shadow:0 0 0 3px var(--pp-ring)}.fld .i{color:var(--pp-muted);margin-left:auto}
+.fld.lg2{font-size:26px;letter-spacing:-.02em;min-height:56px}
+.hint{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--pp-muted)}.hint a{margin-left:auto;min-height:44px;display:flex;align-items:center;color:var(--v6-link);font-weight:700;white-space:nowrap}
+.stack{display:flex;height:10px;border-radius:999px;overflow:hidden;gap:2px;background:var(--pp-line)}.stack i{flex:var(--f);background:var(--c)}.stack i.free{background:transparent}
+.lgd{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:13px}.lgd span{display:flex;align-items:center;gap:6px}.lgd b{margin-left:auto;font-variant-numeric:tabular-nums}
+.sum{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}.sum b{font-variant-numeric:tabular-nums}
+/* sheet */
+.dim{position:absolute;inset:0;background:var(--pp-scrim);z-index:10}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:20;border-radius:28px 28px 0 0;padding:10px 16px 34px;background:var(--pp-sheet);border-top:1px solid var(--pp-line);box-shadow:inset 0 1px 0 var(--pp-spec);display:flex;flex-direction:column;gap:12px}
+.grab{align-self:center;width:40px;height:5px;border-radius:3px;background:var(--pp-line)}
+.sheet .ttl{display:flex;align-items:center;justify-content:space-between}.sheet .ttl b{font-size:20px}
+.arow{display:flex;align-items:center;gap:10px;min-height:64px}.arow+.arow{border-top:1px solid var(--pp-line)}
+.arow .tx{flex:1;min-width:0}.arow .tx b{display:flex;align-items:center;gap:8px;font-size:15px}.arow .tx span{display:block;font-size:12px;color:var(--pp-muted);margin-top:2px}
+.stpr{display:flex;align-items:center;border-radius:14px;background:var(--pp-surface-2);border:1px solid var(--pp-line)}
+.stpr button{width:44px;height:44px;display:grid;place-items:center}.stpr b{min-width:64px;text-align:center;font-size:16px;font-variant-numeric:tabular-nums}
+.act{display:flex;gap:8px}.act button{flex:1;min-height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:14px;background:var(--pp-surface-2);border:1px solid var(--pp-line);text-align:center}.act .i{width:17px;height:17px}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:16px;background:var(--tone-bg);color:var(--pp-ink);border:1px solid color-mix(in srgb,var(--tone) 45%,transparent);font-size:14px}.banner .i{color:var(--tone);margin-top:1px}.banner b{display:block;color:var(--tone)}
+/* month x goal grid */
+.gw{padding:0;overflow:hidden}.gs{overflow-x:auto;scrollbar-width:none}.gs::-webkit-scrollbar{display:none}
+table.mg{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+.mg th,.mg td{height:70px;padding:0 12px;text-align:right;border-top:1px solid var(--pp-line);white-space:nowrap}
+.mg thead th{height:48px;font-size:13px;font-weight:700;border-top:0;vertical-align:middle}.mg thead th span{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.mg .stk{position:sticky;left:0;z-index:2;background:var(--pp-sheet);text-align:left;width:84px;min-width:84px}
+.mg .tot{position:sticky;right:0;z-index:2;background:var(--pp-sheet);width:100px;min-width:100px;border-left:1px solid var(--pp-line)}
+.mg td.gcell{width:90px;min-width:90px}
+.mg .p{display:block;font-size:13px;color:var(--pp-muted)}.mg .s{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:15px;font-weight:700}.mg .s .i{width:14px;height:14px;stroke-width:2.6}
+.mg .s.ok{color:var(--pp-ok)}.mg .s.warn{color:var(--pp-warn)}.mg .s.fut{color:var(--pp-muted);font-weight:500}
+.mg .tot .chip{margin-top:3px}
+.mg tr.now td,.mg tr.now th{background:color-mix(in srgb,var(--pp-a) 13%,transparent)}
+.mg tr.now .stk,.mg tr.now .tot{background:color-mix(in srgb,var(--pp-a) 13%,var(--pp-sheet))}
+.mg tr.now .stk{box-shadow:inset 3px 0 0 var(--pp-a)}
+.mg .stk b{display:block;font-size:15px}.mg .stk span{font-size:12px;color:var(--pp-muted)}.mg tr.now .stk span{color:var(--v6-link);font-weight:700}
+/* timeline (Gantt) */
+.tlc{padding:0;overflow:hidden;position:relative}
+.tlc::after{content:"";position:absolute;top:0;right:0;bottom:0;width:26px;background:linear-gradient(90deg,transparent,var(--pp-sheet));pointer-events:none;z-index:5}
+.tls{overflow-x:auto;scrollbar-width:none}.tls::-webkit-scrollbar{display:none}
+.tli{position:relative;width:calc(var(--n) * var(--mw))}
+.yrs,.mos{display:flex;height:28px}.yrs div{flex:none;width:calc(var(--c) * var(--mw));border-left:1px solid var(--pp-line);font-size:12px;font-weight:800;padding-top:7px}
+.yrs div:first-child{border-left:0}.yrs b{position:sticky;left:10px;display:inline-block;margin-left:10px}
+.mos div{flex:none;width:var(--mw);text-align:center;font-size:12px;color:var(--pp-muted);display:grid;place-items:center;border-left:1px solid var(--pp-line)}.mos div.cur{color:var(--v6-link);font-weight:800}
+.tr{position:relative;height:var(--rh,92px);border-top:1px solid var(--pp-line);background-image:repeating-linear-gradient(90deg,color-mix(in srgb,var(--pp-line) 55%,transparent) 0 1px,transparent 1px var(--mw))}
+.lbl{position:sticky;left:10px;display:flex;align-items:center;gap:6px;width:max-content;max-width:250px;margin:8px 0 0 10px;min-height:28px;padding:0 10px 0 4px;border-radius:999px;background:var(--pp-sheet);border:1px solid var(--pp-line);font-size:13px;font-weight:700;z-index:3}
+.lbl .mi{width:20px;height:20px;border-radius:7px}.lbl .mi .i{width:13px;height:13px}.lbl em{font-style:normal;font-weight:500;color:var(--pp-muted);font-size:12px}
+.bar2{position:absolute;top:46px;height:28px;border-radius:14px;left:calc(var(--s) * var(--mw));width:calc((var(--e) - var(--s)) * var(--mw));background:color-mix(in srgb,var(--c) 24%,transparent);border:1px solid color-mix(in srgb,var(--c) 75%,transparent);z-index:1;min-width:44px}
+.bar2 .f{position:absolute;inset:0 auto 0 0;width:calc(var(--p) * 100%);background:var(--c);border-radius:inherit;opacity:.92}
+.bar2.sel{outline:2px solid var(--pp-a);outline-offset:3px}
+.bar2.habit .f{width:100%;background:repeating-linear-gradient(135deg,var(--c) 0 6px,transparent 6px 12px);opacity:.75}
+.bar2.cont{background:transparent;border-style:dashed}
+.dm,.dt{position:absolute;top:var(--mt,60px);left:calc(var(--m) * var(--mw));z-index:2;translate:-50% -50%}
+.dm{width:14px;height:14px;rotate:45deg;border-radius:3px;background:var(--pp-sheet);border:2px solid var(--pp-ink)}
+.dm.done{background:var(--pp-ink)}
+.dt{width:12px;height:12px;border-radius:50%;background:var(--pp-ink);border:2px solid var(--pp-sheet)}
+.ml{position:absolute;top:80px;left:calc(var(--m) * var(--mw));translate:-50% 0;font-size:12px;color:var(--pp-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.today{position:absolute;top:0;bottom:0;left:calc(var(--m) * var(--mw));width:2px;margin-left:-1px;background:var(--pp-a);z-index:4;pointer-events:none;box-shadow:0 0 10px var(--pp-glow)}
+.today b{position:absolute;bottom:4px;left:50%;translate:-50% 0;padding:2px 8px;border-radius:999px;background:var(--pp-lit);color:var(--v6-on-lit);font-size:12px;font-weight:800}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--pp-muted);align-items:center}.key span{display:flex;align-items:center;gap:7px;min-height:24px}
+.key .dm,.key .dt{position:static;translate:none;display:inline-block}.key .ln{width:2px;height:16px;background:var(--pp-a);display:inline-block;border-radius:1px}
+.peek{position:absolute;left:12px;right:12px;bottom:104px;z-index:7;display:flex;align-items:center;gap:12px}
+.peek .btn{width:auto;min-height:44px;padding:0 18px;font-size:15px;border-radius:14px}
+/* desktop */
+.dsk{position:relative;width:1280px;height:660px;border-radius:18px;overflow:hidden;background:var(--pp-ambient),var(--pp-bg);color:var(--pp-ink);box-shadow:0 0 0 1px var(--page-line),0 30px 70px var(--frame-shadow);flex:none}
+.tn{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:76px;padding:0 24px;border-bottom:1px solid var(--pp-line);background:linear-gradient(180deg,var(--pp-sheen),transparent 80%),var(--pp-glass-bg);backdrop-filter:var(--pp-glass-filter)}
+.tn .l{display:flex;align-items:center;gap:8px}.tn .r{display:flex;justify-content:flex-end}.tn .nm{font-weight:800;font-size:20px}
+.tn .nv{display:flex;padding:4px;border-radius:999px;background:var(--pp-surface-2);border:1px solid var(--pp-line)}
+.tab2{min-height:44px;padding:0 22px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;color:var(--pp-muted);border-radius:999px}.tab2.on{color:var(--pp-ink);font-weight:700;background:color-mix(in srgb,var(--pp-a) 16%,transparent);box-shadow:inset 0 1px 0 var(--pp-spec),0 0 0 1px color-mix(in srgb,var(--pp-a) 30%,transparent)}
+.dc{padding:24px 40px;display:flex;flex-direction:column;gap:16px}.dc h1{font-size:30px;letter-spacing:-.02em}
+.dcols{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+.dtl{display:grid;grid-template-columns:140px 1fr}.dtl .names{padding-top:56px}.dtl .names div{height:56px;border-top:1px solid var(--pp-line);display:flex;align-items:center;gap:8px;padding-left:14px;font-weight:700;font-size:14px}
+.dtl .hh{height:56px}.dk .tr{--rh:56px}.dk .bar2{top:14px}.dk .dm,.dk .dt{--mt:28px}
+.dk .ml{top:46px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v3"/><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="16.5" cy="13.5" r="1.2"/></symbol>
+<symbol id="pulse" viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></symbol>
+<symbol id="tasks" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.5v.01"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+<symbol id="gantt" viewBox="0 0 24 24"><path d="M4 6h8M8 12h12M6 18h9"/></symbol>
+<symbol id="pencil" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></symbol>
+<symbol id="split" viewBox="0 0 24 24"><path d="M12 3v7M12 10l-6 4v7M12 10l6 4v7"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4M5 5h12l-2 4 2 4H5"/></symbol>
+<symbol id="repeat" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4"/></symbol>
+</defs></svg>
+
+<header class="top"><div><a class="back" href="index.html">Back to gallery</a><h1>14 Savings allocation and Timeline</h1>
+<p>Two things that were missing from the Savings and goals designs. (1) Monthly allocation: for a month, "I can save" (typed, with a suggestion from income minus planned expenses) and which goal gets how much, plus a month x goal grid of planned versus saved. It reuses the real MonthSheet / MonthPlanGrid / QuickSaveSheet concepts and the same amounts and data (monthly plan and actual plan per goal). (2) Timeline (Gantt): a List | Timeline switch on Savings and on every area's goals list, bars from start to target date, scrollable, with today line, checkpoints and plan steps. Dummy "today" is Monday 21 December 2026, as in the other pages.</p>
+<p>Related: <a href="15-goal-plan.html" style="text-decoration:underline">15 Goal plan builder</a>. Dark frames with light twins for A, B, D and E.</p></div>
+<button class="tg" id="tg">Flip all frames light/dark</button></header>
+
+<main class="stage">
+
+<!-- ================= A ================= -->
+<figure class="fig" data-twin="A2. Same screen, light mode">
+<div class="ph tabs" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="hd"><button class="av"><b>P</b></button><div class="nm">Olai</div><div class="rt"><button class="ib" aria-label="Open calendar"><svg class="i"><use href="#cal"/></svg></button><button class="ib" aria-label="Hide amounts"><svg class="i"><use href="#eye"/></svg></button><button class="ib" aria-label="Light mode"><svg class="i"><use href="#moon"/></svg></button><button class="ib" aria-label="Notifications"><span class="bdg">2</span><svg class="i"><use href="#bell"/></svg></button></div></div>
+  <div style="display:flex;gap:8px;overflow:hidden"><span class="pill">Expenses</span><span class="pill on">Savings</span><span class="pill">Loans</span></div>
+  <div class="seg"><button class="on" aria-pressed="true"><svg class="i"><use href="#list"/></svg>List</button><button aria-pressed="false"><svg class="i"><use href="#gantt"/></svg>Timeline</button></div>
+  <div class="gc" style="display:flex;flex-direction:column;gap:10px">
+   <div class="nv2"><button class="ib" aria-label="Previous month"><svg class="i" style="rotate:180deg"><use href="#chev"/></svg></button><b>December 2026 <span class="chip acc" style="margin-left:4px">This month</span></b><button class="ib" aria-label="Next month"><svg class="i"><use href="#chev"/></svg></button></div>
+   <div><div class="sub" style="margin-bottom:6px">I can save this month</div>
+    <div class="fld lg2 focus">&euro; 600<svg class="i" aria-hidden="true"><use href="#pencil"/></svg></div></div>
+   <div class="hint" style="margin-top:-4px"><svg class="i" style="width:16px;height:16px"><use href="#target"/></svg><span>Suggested &euro; 640 (income minus planned expenses)</span><a href="#">Use</a></div>
+   <div class="stack" role="img" aria-label="Allocated 560 of 600"><i class="g1" style="--f:250"></i><i class="g2" style="--f:150"></i><i class="g3" style="--f:100"></i><i class="g4" style="--f:60"></i><i class="free" style="--f:40"></i></div>
+   <div class="sum"><span>Allocated <b>&euro; 560</b> of &euro; 600</span><span class="chip neu"><svg class="i"><use href="#minus"/></svg>Unallocated &euro; 40</span></div>
+   <div class="lgd"><span class="g1"><i class="dotc"></i>House<b>&euro; 250</b></span><span class="g2"><i class="dotc"></i>Holiday<b>&euro; 150</b></span><span class="g3"><i class="dotc"></i>Laptop<b>&euro; 100</b></span><span class="g4"><i class="dotc"></i>Emergency<b>&euro; 60</b></span></div>
+   <button class="btn p">Allocate December</button>
+  </div>
+  <div class="sh" style="margin-top:0"><h3>Month by goal</h3></div>
+  <button class="gc" style="display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:64px;width:100%"><span class="mi info" style="width:40px;height:40px;border-radius:14px"><svg class="i"><use href="#grid"/></svg></span><span style="flex:1"><b style="display:block;font-size:15px">Planned vs saved, every goal</b><span class="sm">Sep 2026 to Mar 2027</span></span><svg class="i chv"><use href="#chev"/></svg></button>
+ </div>
+ <span class="co" style="top:186px;left:344px">1</span><span class="co" style="top:300px;left:340px">2</span><span class="co" style="top:466px;left:300px">3</span><span class="co" style="top:628px;left:344px">4</span>
+ <nav class="tb" aria-label="Main"><i class="ind" style="--i:1"></i><a class="ti" href="#"><svg class="i"><use href="#home"/></svg>Dashboard</a><a class="ti on" href="#"><svg class="i"><use href="#wallet"/></svg>Finance</a><a class="ti" href="#"><svg class="i"><use href="#pulse"/></svg>Fitness</a><a class="ti" href="#"><svg class="i"><use href="#tasks"/></svg>Planner</a></nav>
+ <i class="hi"></i>
+</div>
+<h2>A. Finance > Savings, List, with the month plan (dark)</h2>
+<ol class="lg"><li>New List | Timeline switch under the Finance pills (same on every area's goals list). The month plan card sits at the top of List because it is the monthly question: "how much, and to which goal?"</li><li>I can save is one editable amount. The suggestion line (income minus planned expenses) is a hint with a Use action; it never overwrites a typed value.</li><li>One stacked bar splits the amount by goal; names and amounts are listed beside the colours. Unallocated is always shown as its own line, with a minus glyph and the word, never colour only.</li><li>One primary action opens the Allocate sheet (frame B). The grid is one tap away, under Month by goal (frame D).</li></ol>
+</figure>
+
+<!-- ================= B ================= -->
+<figure class="fig" data-twin="B2. Allocate sheet, light mode">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div style="display:flex;gap:8px;overflow:hidden"><span class="pill">Expenses</span><span class="pill on">Savings</span><span class="pill">Loans</span></div>
+  <div class="gc"><div class="sm">December 2026</div><div class="stack" style="margin-top:8px"><i class="g1" style="--f:250"></i><i class="g2" style="--f:150"></i><i class="g3" style="--f:100"></i><i class="g4" style="--f:60"></i></div></div>
+ </div>
+ <div class="dim"></div>
+ <div class="sheet">
+  <i class="grab"></i>
+  <div class="ttl"><b>Allocate December 2026</b><button class="ib" aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+  <div><div class="sub" style="margin-bottom:6px">I can save</div><div class="fld lg2 focus">&euro; 600<svg class="i" aria-hidden="true"><use href="#pencil"/></svg></div>
+   <div class="hint" style="margin-top:4px"><span>Suggested &euro; 640 from income minus planned expenses</span><a href="#">Use</a></div></div>
+  <div class="act"><button><svg class="i"><use href="#split"/></svg>Split evenly</button><button><svg class="i"><use href="#x"/></svg>Clear all</button></div>
+  <div>
+   <div class="arow g1"><div class="tx"><b><i class="dotc"></i>House in Belgium</b><span>Target Dec 2028</span></div><div class="stpr"><button aria-label="Decrease House by 10"><svg class="i"><use href="#minus"/></svg></button><b>&euro; 250</b><button aria-label="Increase House by 10"><svg class="i"><use href="#plus"/></svg></button></div></div>
+   <div class="arow g2"><div class="tx"><b><i class="dotc"></i>Holiday</b><span>Target Mar 2027</span></div><div class="stpr"><button aria-label="Decrease Holiday by 10"><svg class="i"><use href="#minus"/></svg></button><b>&euro; 150</b><button aria-label="Increase Holiday by 10"><svg class="i"><use href="#plus"/></svg></button></div></div>
+   <div class="arow g3"><div class="tx"><b><i class="dotc"></i>Laptop</b><span>Target Jan 2027</span></div><div class="stpr"><button aria-label="Decrease Laptop by 10"><svg class="i"><use href="#minus"/></svg></button><b>&euro; 100</b><button aria-label="Increase Laptop by 10"><svg class="i"><use href="#plus"/></svg></button></div></div>
+   <div class="arow g4"><div class="tx"><b><i class="dotc"></i>Emergency</b><span>Target Dec 2027</span></div><div class="stpr"><button aria-label="Decrease Emergency by 10"><svg class="i"><use href="#minus"/></svg></button><b>&euro; 60</b><button aria-label="Increase Emergency by 10"><svg class="i"><use href="#plus"/></svg></button></div></div>
+  </div>
+  <div class="gc" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;border-radius:18px">
+   <div class="stack"><i class="g1" style="--f:250"></i><i class="g2" style="--f:150"></i><i class="g3" style="--f:100"></i><i class="g4" style="--f:60"></i><i class="free" style="--f:40"></i></div>
+   <div class="sum"><span>Allocated <b>&euro; 560</b></span><span class="chip neu"><svg class="i"><use href="#minus"/></svg>Unallocated &euro; 40</span></div>
+  </div>
+  <button class="btn p">Save allocation</button>
+ </div>
+ <span class="co" style="top:206px;left:344px">1</span><span class="co" style="top:300px;left:20px">2</span><span class="co" style="top:372px;left:228px">3</span><span class="co" style="top:640px;left:340px">4</span>
+ <i class="hi"></i>
+</div>
+<h2>B. Allocate a month, sheet (dark)</h2>
+<ol class="lg"><li>I can save is editable here too, with the same suggestion hint. Changing it never moves the goal amounts.</li><li>Split evenly spreads I can save over the goals that are still open (finished goals get nothing); rounding leaves the remainder as Unallocated. Clear all zeroes the month. Both are one tap, undo via Close.</li><li>One stepper row per goal: minus, typed amount, plus (steps of &euro; 10; tap the number to type). Same goal order as the list. Each row is a 44px target and has a spoken label.</li><li>The remainder is live as "Unallocated". Save writes each amount to that goal's monthly plan for December (same data as the goal's Plan, see page 15).</li></ol>
+</figure>
+
+<!-- ================= C ================= -->
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div style="display:flex;gap:8px;overflow:hidden"><span class="pill">Expenses</span><span class="pill on">Savings</span><span class="pill">Loans</span></div>
+  <div class="gc"><div class="sm">December 2026</div></div>
+ </div>
+ <div class="dim"></div>
+ <div class="sheet">
+  <i class="grab"></i>
+  <div class="ttl"><b>Allocate December 2026</b><button class="ib" aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+  <div><div class="sub" style="margin-bottom:6px">I can save</div><div class="fld lg2">&euro; 600<svg class="i" aria-hidden="true"><use href="#pencil"/></svg></div></div>
+  <div class="banner warn" role="alert"><svg class="i"><use href="#warn"/></svg><div><b>Over by &euro; 20</b>You planned &euro; 620 but can save &euro; 600. You can still save it, or fix it below.</div></div>
+  <div class="act"><button><svg class="i"><use href="#plus"/></svg>Raise I can save to &euro; 620</button><button><svg class="i"><use href="#split"/></svg>Split evenly</button></div>
+  <div>
+   <div class="arow g1"><div class="tx"><b><i class="dotc"></i>House in Belgium</b><span>Target Dec 2028</span></div><div class="stpr" style="border-color:var(--pp-warn)"><button aria-label="Decrease House by 10"><svg class="i"><use href="#minus"/></svg></button><b>&euro; 310</b><button aria-label="Increase House by 10"><svg class="i"><use href="#plus"/></svg></button></div></div>
+   <div class="arow g2"><div class="tx"><b><i class="dotc"></i>Holiday</b><span>Target Mar 2027</span></div><div class="stpr"><button aria-label="Decrease Holiday by 10"><svg class="i"><use href="#minus"/></svg></button><b>&euro; 150</b><button aria-label="Increase Holiday by 10"><svg class="i"><use href="#plus"/></svg></button></div></div>
+   <div class="arow g3"><div class="tx"><b><i class="dotc"></i>Laptop</b><span>Target Jan 2027</span></div><div class="stpr"><button aria-label="Decrease Laptop by 10"><svg class="i"><use href="#minus"/></svg></button><b>&euro; 100</b><button aria-label="Increase Laptop by 10"><svg class="i"><use href="#plus"/></svg></button></div></div>
+   <div class="arow g4"><div class="tx"><b><i class="dotc"></i>Emergency</b><span>Target Dec 2027</span></div><div class="stpr"><button aria-label="Decrease Emergency by 10"><svg class="i"><use href="#minus"/></svg></button><b>&euro; 60</b><button aria-label="Increase Emergency by 10"><svg class="i"><use href="#plus"/></svg></button></div></div>
+  </div>
+  <div class="gc" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;border-radius:18px">
+   <div class="stack" style="--c2:0"><i class="g1" style="--f:310"></i><i class="g2" style="--f:150"></i><i class="g3" style="--f:100"></i><i class="g4" style="--f:60"></i></div>
+   <div class="sum"><span>Allocated <b>&euro; 620</b></span><span class="chip warn"><svg class="i"><use href="#warn"/></svg>Over by &euro; 20</span></div>
+  </div>
+  <button class="btn p">Save allocation</button>
+ </div>
+ <span class="co" style="top:236px;left:340px">1</span><span class="co" style="top:318px;left:20px">2</span><span class="co" style="top:566px;left:340px">3</span>
+ <i class="hi"></i>
+</div>
+<h2>C. Allocate, over-allocated state (dark)</h2>
+<ol class="lg"><li>Warning banner: triangle glyph, bold words and the amount over. It is not red alarm colour only and does not block saving (a month can be funded from savings), see open question in README.</li><li>Two one-tap fixes sit right under it: raise I can save to match, or split evenly again. The changed goal's stepper gets a warning outline.</li><li>The summary chip flips from "Unallocated" to "Over by" with the triangle; the stacked bar grows past full width instead of hiding the problem.</li></ol>
+</figure>
+
+<!-- ================= D ================= -->
+<figure class="fig" data-twin="D2. Month by goal grid, light mode">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="nv2"><button class="ib" aria-label="Back"><svg class="i" style="rotate:180deg"><use href="#chev"/></svg></button><b>Month by goal</b><span></span></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:0 4px"><div><div class="sm">Sep 2026 - Mar 2027</div><div class="sub">Amounts in EUR. Top: planned. Bottom: saved.</div></div><div style="display:flex"><button class="ib" aria-label="Earlier"><svg class="i" style="rotate:180deg"><use href="#chev"/></svg></button><button class="ib" aria-label="Later"><svg class="i"><use href="#chev"/></svg></button></div></div>
+  <div class="gc gw"><div class="gs" data-scroll="0"><table class="mg">
+   <thead><tr><th class="stk">Month</th>
+    <th class="g1"><span><i class="dotc"></i>House</span></th><th class="g2"><span><i class="dotc"></i>Holiday</span></th><th class="g3"><span><i class="dotc"></i>Laptop</span></th><th class="g4"><span><i class="dotc"></i>Emergency</span></th><th class="tot">Total</th></tr></thead>
+   <tbody>
+    <tr><th class="stk"><b>Oct</b><span>2026</span></th>
+     <td class="gcell"><span class="p">250</span><b class="s ok"><svg class="i"><use href="#check"/></svg>250</b></td><td class="gcell"><span class="p">150</span><b class="s ok"><svg class="i"><use href="#check"/></svg>150</b></td><td class="gcell"><span class="p">100</span><b class="s ok"><svg class="i"><use href="#check"/></svg>100</b></td><td class="gcell"><span class="p">60</span><b class="s ok"><svg class="i"><use href="#check"/></svg>60</b></td>
+     <td class="tot"><span class="p">560</span><b class="s ok"><svg class="i"><use href="#check"/></svg>560</b><span class="chip neu">40 free</span></td></tr>
+    <tr><th class="stk"><b>Nov</b><span>2026</span></th>
+     <td class="gcell"><span class="p">250</span><b class="s warn"><svg class="i"><use href="#warn"/></svg>200</b></td><td class="gcell"><span class="p">150</span><b class="s ok"><svg class="i"><use href="#check"/></svg>150</b></td><td class="gcell"><span class="p">100</span><b class="s ok"><svg class="i"><use href="#check"/></svg>100</b></td><td class="gcell"><span class="p">60</span><b class="s ok"><svg class="i"><use href="#check"/></svg>60</b></td>
+     <td class="tot"><span class="p">560</span><b class="s warn"><svg class="i"><use href="#warn"/></svg>510</b><span class="chip neu">40 free</span></td></tr>
+    <tr class="now"><th class="stk"><b>Dec</b><span>2026 &middot; now</span></th>
+     <td class="gcell"><span class="p">250</span><b class="s ok"><svg class="i"><use href="#check"/></svg>250</b></td><td class="gcell"><span class="p">150</span><b class="s fut">100</b></td><td class="gcell"><span class="p">100</span><b class="s ok"><svg class="i"><use href="#check"/></svg>100</b></td><td class="gcell"><span class="p">60</span><b class="s fut">0</b></td>
+     <td class="tot"><span class="p">560</span><b class="s">450</b><span class="chip neu">40 free</span></td></tr>
+    <tr><th class="stk"><b>Jan</b><span>2027</span></th>
+     <td class="gcell"><span class="p">350</span><b class="s fut">-</b></td><td class="gcell"><span class="p">150</span><b class="s fut">-</b></td><td class="gcell"><span class="p">100</span><b class="s fut">-</b></td><td class="gcell"><span class="p">60</span><b class="s fut">-</b></td>
+     <td class="tot"><span class="p">660</span><b class="s fut">-</b><span class="chip warn"><svg class="i"><use href="#warn"/></svg>60 over</span></td></tr>
+    <tr><th class="stk"><b>Feb</b><span>2027</span></th>
+     <td class="gcell"><span class="p">250</span><b class="s fut">-</b></td><td class="gcell"><span class="p">150</span><b class="s fut">-</b></td><td class="gcell"><span class="p">0</span><b class="s fut">-</b></td><td class="gcell"><span class="p">60</span><b class="s fut">-</b></td>
+     <td class="tot"><span class="p">460</span><b class="s fut">-</b><span class="chip neu">140 free</span></td></tr>
+    <tr><th class="stk"><b>Mar</b><span>2027</span></th>
+     <td class="gcell"><span class="p">250</span><b class="s fut">-</b></td><td class="gcell"><span class="p">150</span><b class="s fut">-</b></td><td class="gcell"><span class="p">0</span><b class="s fut">-</b></td><td class="gcell"><span class="p">60</span><b class="s fut">-</b></td>
+     <td class="tot"><span class="p">460</span><b class="s fut">-</b><span class="chip neu">140 free</span></td></tr>
+   </tbody></table></div></div>
+  <div class="key"><span><svg class="i" style="width:14px;height:14px;color:var(--pp-ok)"><use href="#check"/></svg>Saved as planned</span><span><svg class="i" style="width:14px;height:14px;color:var(--pp-warn)"><use href="#warn"/></svg>Short or over</span><span>Tap a row to open that month</span></div>
+ </div>
+ <span class="co" style="top:244px;left:20px">1</span><span class="co" style="top:244px;left:230px">2</span><span class="co" style="top:370px;left:20px">3</span><span class="co" style="top:340px;left:340px">4</span>
+ <nav class="tb" aria-label="Main"><i class="ind" style="--i:1"></i><a class="ti" href="#"><svg class="i"><use href="#home"/></svg>Dashboard</a><a class="ti on" href="#"><svg class="i"><use href="#wallet"/></svg>Finance</a><a class="ti" href="#"><svg class="i"><use href="#pulse"/></svg>Fitness</a><a class="ti" href="#"><svg class="i"><use href="#tasks"/></svg>Planner</a></nav>
+ <i class="hi"></i>
+</div>
+<h2>D. Month x goal grid (dark)</h2>
+<ol class="lg"><li>Rows are months, with the month column pinned on the left while the goals scroll.</li><li>Columns are goals (colour dot plus name). With more than 3 goals the grid scrolls sideways; Laptop and Emergency are off-screen here until you swipe. Cell = planned (small) over saved (bold) with a tick or triangle.</li><li>The current month is highlighted with a tinted row, an accent edge and the word "now". Future saved cells show a dash.</li><li>The Total column is pinned on the right so the monthly total never scrolls away: planned, saved, and a chip for "free" (unallocated) or "over". Tapping a row opens the Allocate sheet for that month (past months open it to record what was saved, like the real MonthSheet).</li></ol>
+</figure>
+
+<!-- ================= E ================= -->
+<figure class="fig" data-twin="E2. Savings Timeline, light mode">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="hd"><button class="av"><b>P</b></button><div class="nm">Olai</div><div class="rt"><button class="ib" aria-label="Open calendar"><svg class="i"><use href="#cal"/></svg></button><button class="ib" aria-label="Hide amounts"><svg class="i"><use href="#eye"/></svg></button><button class="ib" aria-label="Light mode"><svg class="i"><use href="#moon"/></svg></button><button class="ib" aria-label="Notifications"><span class="bdg">2</span><svg class="i"><use href="#bell"/></svg></button></div></div>
+  <div style="display:flex;gap:8px;overflow:hidden"><span class="pill">Expenses</span><span class="pill on">Savings</span><span class="pill">Loans</span></div>
+  <div class="seg"><button aria-pressed="false"><svg class="i"><use href="#list"/></svg>List</button><button class="on" aria-pressed="true"><svg class="i"><use href="#gantt"/></svg>Timeline</button></div>
+  <div class="gc tlc" style="--mw:52px;--n:28"><div class="tls" data-scroll="0"><div class="tli">
+   <div class="yrs"><div style="--c:4"><b>2026</b></div><div style="--c:12"><b>2027</b></div><div style="--c:12"><b>2028</b></div></div>
+   <div class="mos" data-from="8" data-n="28" data-cur="3"></div>
+   <div class="tr"><div class="lbl g1"><span class="mi info"><svg class="i"><use href="#home"/></svg></span>House in Belgium</div>
+    <button class="bar2 g1" style="--s:0;--e:28;--p:.27" aria-label="House in Belgium, Sep 2026 to Dec 2028, 27 percent saved. Opens the goal"><i class="f"></i></button>
+    <i class="dm" style="--m:4"></i><i class="dm" style="--m:16"></i><i class="dm" style="--m:27.6"></i><i class="dt" style="--m:5.5"></i><i class="dt" style="--m:12.5"></i></div>
+   <div class="tr"><div class="lbl g2"><span class="mi acc"><svg class="i"><use href="#target"/></svg></span>Holiday <em>61%</em></div>
+    <button class="bar2 g2" style="--s:0;--e:7;--p:.61" aria-label="Holiday, Sep 2026 to Mar 2027, 61 percent saved. Opens the goal"><i class="f"></i></button>
+    <i class="dt" style="--m:2.5"></i></div>
+   <div class="tr"><div class="lbl g3"><span class="mi ok"><svg class="i"><use href="#target"/></svg></span>Laptop <em>90%</em></div>
+    <button class="bar2 g3" style="--s:1;--e:5;--p:.9" aria-label="Laptop, Oct 2026 to Jan 2027, 90 percent saved. Opens the goal"><i class="f"></i></button>
+    <i class="dt" style="--m:3.5"></i></div>
+   <div class="tr"><div class="lbl g4"><span class="mi neu"><svg class="i"><use href="#target"/></svg></span>Emergency <em>40%</em></div>
+    <button class="bar2 g4" style="--s:0;--e:16;--p:.4" aria-label="Emergency, Sep 2026 to Dec 2027, 40 percent saved. Opens the goal"><i class="f"></i></button>
+    <i class="dm" style="--m:10"></i></div>
+   <div class="today" style="--m:3.65"><b>Today</b></div>
+  </div></div></div>
+  <div class="key"><span><i class="dm"></i>Checkpoint</span><span><i class="dt"></i>Plan step</span><span><i class="ln"></i>Today</span><span>Swipe sideways, tap a bar to open</span></div>
+ </div>
+ <span class="co" style="top:228px;left:344px">1</span><span class="co" style="top:318px;left:196px">2</span><span class="co" style="top:318px;left:92px">3</span><span class="co" style="top:276px;left:316px">4</span>
+ <nav class="tb" aria-label="Main"><i class="ind" style="--i:1"></i><a class="ti" href="#"><svg class="i"><use href="#home"/></svg>Dashboard</a><a class="ti on" href="#"><svg class="i"><use href="#wallet"/></svg>Finance</a><a class="ti" href="#"><svg class="i"><use href="#pulse"/></svg>Fitness</a><a class="ti" href="#"><svg class="i"><use href="#tasks"/></svg>Planner</a></nav>
+ <i class="hi"></i>
+</div>
+<h2>E. Savings, Timeline (dark)</h2>
+<ol class="lg"><li>Timeline is the second half of the List | Timeline switch. Years label the top (pinned while you scroll), months underneath.</li><li>The accent line is today (21 Dec). The window opens at the start of the earliest goal so today is near the left edge and the future is the scroll.</li><li>One bar per goal, start to target date; the filled part is progress. Name and percent sit on a pinned label so they stay readable while the bar scrolls. House is a 3-year bar that runs past the right edge (soft fade, scroll to follow, frame F).</li><li>Diamonds are checkpoints (House: end of each year; Emergency: mid-2027). Dots are plan steps. Tapping a bar opens the goal; markers open the plan step.</li></ol>
+</figure>
+
+<!-- ================= F ================= -->
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div style="display:flex;gap:8px;overflow:hidden"><span class="pill">Expenses</span><span class="pill on">Savings</span><span class="pill">Loans</span></div>
+  <div class="seg"><button aria-pressed="false"><svg class="i"><use href="#list"/></svg>List</button><button class="on" aria-pressed="true"><svg class="i"><use href="#gantt"/></svg>Timeline</button></div>
+  <div class="gc tlc" style="--mw:52px;--n:28"><div class="tls" data-scroll="1086"><div class="tli">
+   <div class="yrs"><div style="--c:4"><b>2026</b></div><div style="--c:12"><b>2027</b></div><div style="--c:12"><b>2028</b></div></div>
+   <div class="mos" data-from="8" data-n="28" data-cur="3"></div>
+   <div class="tr"><div class="lbl g1"><span class="mi info"><svg class="i"><use href="#home"/></svg></span>House in Belgium</div>
+    <button class="bar2 g1 sel" style="--s:0;--e:28;--p:.27" aria-label="House in Belgium, selected"><i class="f"></i></button>
+    <i class="dm" style="--m:4"></i><i class="dm" style="--m:16"></i><i class="dm" style="--m:27.6"></i><i class="dt" style="--m:5.5"></i><i class="dt" style="--m:12.5"></i></div>
+   <div class="tr"><div class="lbl g2"><span class="mi acc"><svg class="i"><use href="#target"/></svg></span>Holiday <em>done by Mar 2027</em></div></div>
+   <div class="tr"><div class="lbl g3"><span class="mi ok"><svg class="i"><use href="#target"/></svg></span>Laptop <em>done by Jan 2027</em></div></div>
+   <div class="tr"><div class="lbl g4"><span class="mi neu"><svg class="i"><use href="#target"/></svg></span>Emergency <em>done by Dec 2027</em></div></div>
+  </div></div></div>
+  <div class="key"><span>Scrolled to 2028. The long-term bar continues; the others have ended.</span></div>
+ </div>
+ <div class="peek gc" style="--c:var(--pp-water-1)"><span class="mi info" style="width:40px;height:40px;border-radius:14px"><svg class="i"><use href="#home"/></svg></span><span style="flex:1"><b style="display:block;font-size:15px">House in Belgium</b><span class="sm">Year 1 of 3 &middot; 27% &middot; next: Dec 2026</span></span><button class="btn p">Open</button></div>
+ <span class="co" style="top:196px;left:340px">1</span><span class="co" style="top:566px;left:12px">2</span>
+ <nav class="tb" aria-label="Main"><i class="ind" style="--i:1"></i><a class="ti" href="#"><svg class="i"><use href="#home"/></svg>Dashboard</a><a class="ti on" href="#"><svg class="i"><use href="#wallet"/></svg>Finance</a><a class="ti" href="#"><svg class="i"><use href="#pulse"/></svg>Fitness</a><a class="ti" href="#"><svg class="i"><use href="#tasks"/></svg>Planner</a></nav>
+ <i class="hi"></i>
+</div>
+<h2>F. Long-term goal, scrolled to the end (dark)</h2>
+<ol class="lg"><li>Same timeline scrolled to Dec 2028: House ends at the target date with its final checkpoint. Years stay readable because the year label is pinned.</li><li>Pressing a bar selects it (accent outline) and a small preview card appears with a single Open action; a quick second tap on the bar opens the goal directly.</li></ol>
+</figure>
+
+<!-- ================= G ================= -->
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="hd"><button class="av"><b>P</b></button><div class="nm">Olai</div><div class="rt"><button class="ib" aria-label="Open calendar"><svg class="i"><use href="#cal"/></svg></button><button class="ib" aria-label="Hide amounts"><svg class="i"><use href="#eye"/></svg></button><button class="ib" aria-label="Light mode"><svg class="i"><use href="#moon"/></svg></button><button class="ib" aria-label="Notifications"><span class="bdg">2</span><svg class="i"><use href="#bell"/></svg></button></div></div>
+  <div class="sh" style="margin-top:0"><h3>Fitness goals</h3><a href="#">Add goal</a></div>
+  <div class="seg"><button aria-pressed="false"><svg class="i"><use href="#list"/></svg>List</button><button class="on" aria-pressed="true"><svg class="i"><use href="#gantt"/></svg>Timeline</button></div>
+  <div class="gc tlc" style="--mw:52px;--n:9"><div class="tls" data-scroll="0"><div class="tli">
+   <div class="yrs"><div style="--c:3"><b>2026</b></div><div style="--c:6"><b>2027</b></div></div>
+   <div class="mos" data-from="9" data-n="9" data-cur="2"></div>
+   <div class="tr" style="--rh:108px"><div class="lbl g2"><span class="mi acc"><svg class="i"><use href="#pulse"/></svg></span>10K run <em>race 18 Apr</em></div>
+    <button class="bar2 g2" style="--s:2.65;--e:6.57;--p:.1" aria-label="10K run, 21 Dec 2026 to 18 Apr 2027, 1 of 5 steps done. Opens the goal"><i class="f"></i></button>
+    <i class="dm" style="--m:4"></i><i class="dm" style="--m:5"></i><i class="dm" style="--m:6"></i><i class="dm" style="--m:6.57"></i>
+    <span class="ml" style="--m:4">3 km</span><span class="ml" style="--m:5">5 km</span><span class="ml" style="--m:6">8 km</span></div>
+   <div class="tr" style="--rh:108px"><div class="lbl g1"><span class="mi info"><svg class="i"><use href="#target"/></svg></span>Weight 76 kg <em>half way</em></div>
+    <button class="bar2 g1" style="--s:0;--e:6;--p:.5" aria-label="Weight 76 kg by Mar 2027, 50 percent. Opens the goal"><i class="f"></i></button>
+    <i class="dm" style="--m:3"></i><i class="dm" style="--m:5"></i><i class="dm" style="--m:6"></i>
+    <span class="ml" style="--m:3">80 kg</span><span class="ml" style="--m:5">78 kg</span><span class="ml" style="--m:5.97;translate:-70% 0">76 kg</span></div>
+   <div class="tr" style="--rh:108px"><div class="lbl g3"><span class="mi ok"><svg class="i"><use href="#repeat"/></svg></span>10,000 steps a day <em>habit</em></div>
+    <button class="bar2 g3 habit" style="--s:0;--e:3;--p:1" aria-label="Steps habit, Oct to Dec 2026, renews in January. Opens the goal"><i class="f"></i></button>
+    <button class="bar2 g3 cont" style="--s:3;--e:9" aria-label="Habit renews each year"></button></div>
+   <div class="today" style="--m:2.65"><b>Today</b></div>
+  </div></div></div>
+  <div class="key"><span><i class="dm"></i>Target by month</span><span>Striped = habit (no end date)</span><span>Dashed = renews</span></div>
+ </div>
+ <span class="co" style="top:196px;left:344px">1</span><span class="co" style="top:334px;left:230px">2</span><span class="co" style="top:576px;left:20px">3</span>
+ <nav class="tb" aria-label="Main"><i class="ind" style="--i:2"></i><a class="ti" href="#"><svg class="i"><use href="#home"/></svg>Dashboard</a><a class="ti" href="#"><svg class="i"><use href="#wallet"/></svg>Finance</a><a class="ti on" href="#"><svg class="i"><use href="#pulse"/></svg>Fitness</a><a class="ti" href="#"><svg class="i"><use href="#tasks"/></svg>Planner</a></nav>
+ <i class="hi"></i>
+</div>
+<h2>G. Fitness goals, Timeline (dark)</h2>
+<ol class="lg"><li>The same switch sits in the Fitness goals section header, and in Planner > Goals (Personal goals use the identical timeline, grouped by the user's categories).</li><li>10K starts today and runs to race day; target markers carry the measured value for each month (3, 5, 8 km), matching its plan on page 15. Weight shows value targets towards 76 kg.</li><li>A habit has no end date: a striped bar for the current period and a dashed continuation. Window is shorter here (9 months) because Fitness goals are short; it still scrolls.</li></ol>
+</figure>
+
+<!-- ================= H ================= -->
+<figure class="fig wide">
+<div class="dsk" data-theme="dark">
+ <div class="tn"><div class="l"><button class="av" aria-label="Open profile menu"><b>P</b></button><span class="nm">Olai</span></div>
+  <nav class="nv" aria-label="Main"><a class="tab2" href="#"><svg class="i"><use href="#home"/></svg>Dashboard</a><a class="tab2 on" href="#"><svg class="i"><use href="#wallet"/></svg>Finance</a><a class="tab2" href="#"><svg class="i"><use href="#pulse"/></svg>Fitness</a><a class="tab2" href="#"><svg class="i"><use href="#tasks"/></svg>Planner</a></nav>
+  <div class="r"><button class="ib" aria-label="Open calendar"><svg class="i"><use href="#cal"/></svg></button><button class="ib" aria-label="Hide amounts"><svg class="i"><use href="#eye"/></svg></button><button class="ib" aria-label="Switch to light mode"><svg class="i"><use href="#moon"/></svg></button><button class="ib" aria-label="Notifications"><span class="bdg">2</span><svg class="i"><use href="#bell"/></svg></button></div></div>
+ <div class="dc">
+  <div style="display:flex;align-items:center;justify-content:space-between"><div style="display:flex;gap:8px"><span class="pill">Expenses</span><span class="pill on">Savings</span><span class="pill">Loans</span></div><div class="seg" style="width:260px"><button aria-pressed="false"><svg class="i"><use href="#list"/></svg>List</button><button class="on" aria-pressed="true"><svg class="i"><use href="#gantt"/></svg>Timeline</button></div></div>
+  <div class="dcols">
+   <div class="gc dk" style="padding:0;overflow:hidden"><div class="dtl" style="--mw:26px;--n:28">
+    <div class="names"><div class="g1"><i class="dotc"></i>House in Belgium</div><div class="g2"><i class="dotc"></i>Holiday</div><div class="g3"><i class="dotc"></i>Laptop</div><div class="g4"><i class="dotc"></i>Emergency</div></div>
+    <div class="tli" style="width:calc(var(--n) * var(--mw))">
+     <div class="yrs"><div style="--c:4"><b>2026</b></div><div style="--c:12"><b>2027</b></div><div style="--c:12"><b>2028</b></div></div>
+     <div class="mos" data-from="8" data-n="28" data-cur="3" data-short="1"></div>
+     <div class="tr"><button class="bar2 g1" style="--s:0;--e:28;--p:.27" aria-label="House in Belgium, 27 percent saved"><i class="f"></i></button><i class="dm" style="--m:4"></i><i class="dm" style="--m:16"></i><i class="dm" style="--m:27.6"></i><i class="dt" style="--m:5.5"></i><i class="dt" style="--m:12.5"></i></div>
+     <div class="tr"><button class="bar2 g2" style="--s:0;--e:7;--p:.61" aria-label="Holiday, 61 percent saved"><i class="f"></i></button><i class="dt" style="--m:2.5"></i></div>
+     <div class="tr"><button class="bar2 g3" style="--s:1;--e:5;--p:.9" aria-label="Laptop, 90 percent saved"><i class="f"></i></button><i class="dt" style="--m:3.5"></i></div>
+     <div class="tr"><button class="bar2 g4" style="--s:0;--e:16;--p:.4" aria-label="Emergency, 40 percent saved"><i class="f"></i></button><i class="dm" style="--m:10"></i></div>
+     <div class="today" style="--m:3.65"><b>Today</b></div>
+    </div></div>
+    <div style="grid-column:1/-1;padding:12px 16px;border-top:1px solid var(--pp-line)"><div class="key"><span><i class="dm"></i>Checkpoint</span><span><i class="dt"></i>Plan step</span><span><i class="ln"></i>Today</span><span>Whole 3-year range fits at 1280; hover a bar for amounts, click to open</span></div></div>
+   </div>
+   <div class="gc" style="display:flex;flex-direction:column;gap:10px">
+    <div class="sm">December 2026 &middot; I can save</div>
+    <div class="fld lg2">&euro; 600<svg class="i" aria-hidden="true"><use href="#pencil"/></svg></div>
+    <div class="stack"><i class="g1" style="--f:250"></i><i class="g2" style="--f:150"></i><i class="g3" style="--f:100"></i><i class="g4" style="--f:60"></i><i class="free" style="--f:40"></i></div>
+    <div class="sum"><span>Allocated <b>&euro; 560</b></span><span class="chip neu"><svg class="i"><use href="#minus"/></svg>Unallocated &euro; 40</span></div>
+    <button class="btn p">Allocate December</button>
+   </div>
+  </div>
+ </div>
+</div>
+<h2>H. Desktop (1280), Savings Timeline, dark</h2>
+<p class="cap">At 1280 the whole three years fit without scrolling (26px per month, one-letter months, names in a fixed column). The month plan card sits beside it instead of above. The Allocate sheet becomes a centred dialog (same content as frame B).</p>
+</figure>
+
+</main>
+<script>
+document.getElementById('tg').onclick=function(){document.querySelectorAll('[data-theme]').forEach(function(p){p.dataset.theme=p.dataset.theme==='dark'?'light':'dark'})};
+/* month header cells for the timelines (so the markup stays short) */
+var MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+document.querySelectorAll('.mos').forEach(function(m){var f=+m.dataset.from,n=+m.dataset.n,l=m.dataset.short?1:3,c=+m.dataset.cur;for(var i=0;i<n;i++){var d=document.createElement('div');d.textContent=MN[(f+i)%12].slice(0,l);if(i===c)d.className='cur';m.appendChild(d)}});
+document.querySelectorAll('[data-twin]').forEach(function(f){var c=f.cloneNode(true);c.removeAttribute('data-twin');c.querySelector('.ph').dataset.theme='light';c.querySelectorAll('.co,.lg').forEach(function(e){e.remove()});c.querySelector('h2').textContent=f.dataset.twin;f.after(c)});
+document.querySelectorAll('[data-scroll]').forEach(function(e){e.scrollLeft=+e.dataset.scroll});
+</script>
+</body></html>

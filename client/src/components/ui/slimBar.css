@@ -1,0 +1,9 @@
+/* SlimBar (design spec 14.5). Tokens only. Fill grows once on mount via scale (transition, interruptible). */
+.pp-slimbar{position:relative;display:block;width:100%;min-width:0;border-radius:var(--pp-r-full,999px);background:var(--pp-line);overflow:hidden}
+.pp-slimbar.is-pending{background:transparent;border:1px dashed var(--pp-line)}
+.pp-slimbar__fill{position:absolute;top:0;bottom:0;inset-inline-start:0;transform-origin:left center;scale:0 1;transition:scale 400ms var(--pp-ease)}
+[dir=rtl] .pp-slimbar__fill{transform-origin:right center}
+.pp-slimbar.is-ready .pp-slimbar__fill{scale:1 1}
+.pp-slimbar__fill--ok{background:var(--pp-ok)}
+.pp-slimbar__fill--bad{background:var(--pp-bad)}
+.pp-slimbar__tick{position:absolute;top:0;bottom:0;width:2px;margin-inline-start:-1px;background:var(--pp-ink)}

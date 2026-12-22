@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Olai v6 proposal - 12 Onboarding</title>
+<style>
+/* ===== TOKEN BLOCK (copied from client/src/index.css, scoped to [data-theme] so many frames can sit on one page) ===== */
+:root{--page:#dfe4ec;--page-ink:#0f172a;--page-muted:#475569;--page-line:#b8c2d1;--frame:#05080f;--frame-shadow:rgba(2,6,23,.45);--v6-white:#fff;--co:#1d4ed8;
+--pal1:#fb923c;--pal1b:#f43f5e;--pal2:#38bdf8;--pal2b:#818cf8;--pal3:#2dd4bf;--pal3b:#38bdf8;--pal4:#a78bfa;--pal4b:#f472b6;--pal5:#34d399;--pal5b:#22d3ee;--pal6:#fbbf24;--pal6b:#f97316;--pal7:#fb7185;--pal7b:#a78bfa;--pal8:#94a3b8;--pal8b:#64748b}
+[data-theme]{--pp-a:#fb923c;--pp-a2:#f43f5e;--pp-water-1:#38bdf8;--pp-water-2:#0284c7;
+--pp-bg:#eef2f7;--pp-ink:#0f172a;--pp-muted:#5b6b86;--pp-card:rgba(255,255,255,.78);--pp-line:rgba(15,23,42,.1);--pp-on-accent:#fff;
+--pp-surface-2:color-mix(in srgb,var(--pp-ink) 4%,var(--pp-bg));--pp-sheet:color-mix(in srgb,#fff 92%,var(--pp-bg));--pp-scrim:rgba(15,23,42,.35);
+--pp-ok:#15803d;--pp-warn:#b45309;--pp-bad:#b91c1c;--pp-info:#1d4ed8;
+--pp-ok-bg:color-mix(in srgb,var(--pp-ok) 14%,transparent);--pp-warn-bg:color-mix(in srgb,var(--pp-warn) 14%,transparent);--pp-bad-bg:color-mix(in srgb,var(--pp-bad) 14%,transparent);--pp-info-bg:color-mix(in srgb,var(--pp-info) 14%,transparent);
+--pp-ring:color-mix(in srgb,var(--pp-a) 55%,transparent);--pp-shadow-card:0 6px 24px color-mix(in srgb,var(--pp-ink) 8%,transparent);
+--pp-ambient:radial-gradient(60% 45% at 12% -5%,color-mix(in srgb,var(--pp-a) 22%,transparent),transparent 70%),radial-gradient(50% 40% at 95% 8%,color-mix(in srgb,var(--pp-a2) 16%,transparent),transparent 70%);
+--pp-glass-bg:color-mix(in srgb,var(--pp-sheet) 58%,transparent);--pp-glass-filter:blur(22px) saturate(1.7);--pp-spec:rgba(255,255,255,.95);--pp-sheen:rgba(255,255,255,.65);
+--pp-glow:color-mix(in srgb,var(--pp-a) 38%,transparent);--pp-shadow-nav:0 10px 30px rgba(15,23,42,.14),0 2px 6px rgba(15,23,42,.06);--pp-lit:linear-gradient(135deg,var(--pp-a),var(--pp-a2));
+--v6-link:#b45309;--v6-on-lit:#1a1206;--v6-on-bad:#fff}
+[data-theme=dark]{--pp-bg:#0b1220;--pp-ink:#e8eef9;--pp-muted:#8b9ab5;--pp-card:rgba(148,163,184,.08);--pp-line:rgba(148,163,184,.2);
+--pp-surface-2:color-mix(in srgb,var(--pp-ink) 7%,var(--pp-bg));--pp-sheet:color-mix(in srgb,var(--pp-bg) 86%,var(--pp-ink) 14%);--pp-scrim:rgba(0,0,0,.55);
+--pp-ok:#4ade80;--pp-warn:#fbbf24;--pp-bad:#fb7185;--pp-info:#7dd3fc;--pp-shadow-card:0 8px 28px rgba(0,0,0,.4);
+--pp-ambient:radial-gradient(60% 45% at 12% -5%,color-mix(in srgb,var(--pp-a) 16%,transparent),transparent 70%),radial-gradient(50% 40% at 95% 8%,color-mix(in srgb,var(--pp-a2) 12%,transparent),transparent 70%);
+--pp-glass-bg:color-mix(in srgb,var(--pp-sheet) 52%,transparent);--pp-glass-filter:blur(24px) saturate(1.4);--pp-spec:rgba(255,255,255,.22);--pp-sheen:rgba(255,255,255,.10);
+--pp-glow:color-mix(in srgb,var(--pp-a) 45%,transparent);--pp-shadow-nav:0 14px 36px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.35);
+--v6-link:#fb923c;--v6-on-lit:#1a1206;--v6-on-bad:#2a0a10}
+/* ===== END TOKEN BLOCK ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--page)}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:var(--page-ink);line-height:1.4;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+a{color:inherit;text-decoration:none}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{max-width:1320px;margin:0 auto;padding:28px 24px 0;display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.top h1{font-size:28px;letter-spacing:-.02em}.top p{color:var(--page-muted);max-width:760px;margin-top:6px;font-size:15px}.top .back{display:inline-block;font-size:14px;color:var(--page-muted);margin-bottom:8px;text-decoration:underline}
+.tg{min-height:44px;padding:0 18px;border-radius:999px;background:var(--page-ink);color:var(--page);font-weight:600;font-size:14px}
+.stage{display:flex;flex-wrap:wrap;gap:56px 40px;justify-content:center;padding:32px 24px 80px;max-width:1700px;margin:0 auto}
+.fig{width:413px;padding:0 10px;display:flex;flex-direction:column;gap:18px}
+.fig h2{font-size:16px;margin-top:8px}
+.lg{list-style:none;counter-reset:n;display:grid;gap:8px;font-size:14px}.lg li{counter-increment:n;display:flex;gap:10px;align-items:flex-start}
+.lg li::before{content:counter(n);flex:none;width:22px;height:22px;border-radius:50%;background:var(--co);color:var(--v6-white);font-size:12px;font-weight:800;display:grid;place-items:center}
+.ph{position:relative;width:393px;height:852px;border-radius:50px;overflow:hidden;background:var(--pp-ambient),var(--pp-bg);color:var(--pp-ink);box-shadow:0 0 0 10px var(--frame),0 0 0 11px var(--page-line),0 34px 70px var(--frame-shadow);isolation:isolate;flex:none}
+.ph::before{content:"";position:absolute;top:11px;left:50%;translate:-50% 0;width:120px;height:34px;border-radius:20px;background:var(--frame);z-index:40}
+.sb{height:47px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 32px 8px;font-size:15px;font-weight:600;position:relative;z-index:1}
+.bt{width:26px;height:12px;border:1.5px solid currentColor;border-radius:4px;position:relative}.bt::after{content:"";position:absolute;inset:1.5px 4px 1.5px 1.5px;background:currentColor;border-radius:2px}
+.pg{position:absolute;inset:47px 0 0;padding:4px 20px 0;overflow:hidden;display:flex;flex-direction:column;gap:14px}
+.hi{position:absolute;bottom:8px;left:50%;translate:-50% 0;width:134px;height:5px;border-radius:3px;background:var(--pp-ink);z-index:41;opacity:.85}
+.co{position:absolute;z-index:30;width:22px;height:22px;border-radius:50%;background:var(--co);color:var(--v6-white);font-size:12px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--v6-white)}
+.ib{position:relative;width:44px;height:44px;display:grid;place-items:center}
+.ib::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--pp-surface-2);border:1px solid var(--pp-line)}.ib svg{position:relative;width:19px;height:19px}
+.gc{border-radius:22px;padding:14px;background:linear-gradient(180deg,var(--pp-sheen),transparent 55%),var(--pp-card);border:1px solid var(--pp-line);box-shadow:inset 0 1px 0 var(--pp-spec),var(--pp-shadow-card);backdrop-filter:var(--pp-glass-filter)}
+.sm{font-size:13px;color:var(--pp-muted)}
+.ok{--tone:var(--pp-ok);--tone-bg:var(--pp-ok-bg)}.info{--tone:var(--pp-info);--tone-bg:var(--pp-info-bg)}.acc{--tone:var(--v6-link);--tone-bg:color-mix(in srgb,var(--pp-a) 16%,transparent)}.neu{--tone:var(--pp-muted);--tone-bg:var(--pp-surface-2)}
+.mi{width:28px;height:28px;border-radius:10px;display:grid;place-items:center;background:var(--tone-bg);color:var(--tone);flex:none}.mi .i{width:16px;height:16px}
+.ic{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:var(--tone-bg);color:var(--tone);flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 6px 0 14px;border-radius:999px;background:color-mix(in srgb,var(--pp-a) 16%,transparent);border:1px solid var(--pp-a);font-size:14px;font-weight:700}.chip .i{width:16px;height:16px}
+.seg{display:flex;padding:3px;border-radius:17px;background:var(--pp-surface-2);border:1px solid var(--pp-line)}
+.seg>*{flex:1;min-height:44px;display:grid;place-items:center;border-radius:14px;font-size:14px;font-weight:600;color:var(--pp-muted);text-align:center}
+.seg>.on{background:var(--pp-sheet);color:var(--pp-ink);font-weight:700;box-shadow:inset 0 1px 0 var(--pp-spec),0 2px 8px color-mix(in srgb,var(--pp-ink) 14%,transparent)}
+.btn{min-height:54px;border-radius:18px;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-align:center;border:1px solid transparent}
+.btn.p{background:var(--pp-lit);color:var(--v6-on-lit);box-shadow:0 8px 22px var(--pp-glow),inset 0 1px 0 var(--pp-spec)}.btn.g{background:var(--pp-surface-2);color:var(--pp-ink);border-color:var(--pp-line)}
+.fld{display:flex;flex-direction:column;gap:6px}.lb{font-size:12px;font-weight:700;color:var(--pp-muted);letter-spacing:.04em}
+.in{min-height:50px;border-radius:14px;border:1px solid var(--pp-line);background:var(--pp-surface-2);padding:0 14px;display:flex;align-items:center;gap:10px;font-size:16px}.in .i{color:var(--pp-muted)}
+.sw{width:51px;height:31px;border-radius:999px;background:color-mix(in srgb,var(--pp-ink) 22%,transparent);position:relative;flex:none}.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:var(--v6-white);box-shadow:0 2px 4px rgba(0,0,0,.3)}.sw.on{background:var(--pp-ok)}.sw.on::after{left:22px}
+.rd{width:24px;height:24px;border-radius:50%;border:2px solid var(--pp-muted);flex:none;display:grid;place-items:center}.rd.on{border-color:var(--pp-a)}.rd.on::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--pp-a)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* ===== page specific ===== */
+.stp{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;min-height:48px}.prog{display:flex;gap:6px}.prog i{height:6px;flex:1;border-radius:3px;background:var(--pp-line)}.prog i.d{background:var(--pp-a)}.stp .n{font-size:13px;font-weight:700;color:var(--pp-muted);padding-right:4px}
+.h1{font-size:30px;font-weight:800;letter-spacing:-.025em;line-height:1.15}.lead{font-size:16px;color:var(--pp-muted)}
+.foot{position:absolute;left:20px;right:20px;bottom:30px;z-index:6;display:flex;flex-direction:column;gap:8px}
+.mark{position:relative;width:84px;height:84px;display:grid;grid-template-columns:1fr 1fr;gap:5px}.mark i{border-radius:22px 22px 22px 22px}.mark .a{background:linear-gradient(135deg,var(--pal6),var(--pal6b))}.mark .b{background:linear-gradient(135deg,var(--pal2),var(--pal2b))}.mark .c{background:linear-gradient(135deg,var(--pal5),var(--pal5b))}.mark .d{background:linear-gradient(135deg,var(--pal4),var(--pal4b))}.mark::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--v6-white)}
+.opt{display:flex;align-items:center;gap:12px;min-height:76px;padding:12px 14px;border-radius:20px;border:1px solid var(--pp-line);background:var(--pp-surface-2)}.opt.on{border-color:var(--pp-a);background:color-mix(in srgb,var(--pp-a) 12%,transparent)}.opt b{display:block;font-size:16px}.opt span.h{display:block;font-size:13px;color:var(--pp-muted)}
+.pal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.pal div{border:2px solid transparent;border-radius:14px;padding:6px;font-size:12px;font-weight:600;text-align:center;background:var(--pp-surface-2);min-height:56px}.pal i{display:block;height:24px;border-radius:9px;margin-bottom:3px}.pal .sel{border-color:var(--pp-a)}.pal .sel::after{content:"\2713";margin-left:4px}
+.pal .p1{background:linear-gradient(135deg,var(--pal1),var(--pal1b))}.pal .p2{background:linear-gradient(135deg,var(--pal2),var(--pal2b))}.pal .p3{background:linear-gradient(135deg,var(--pal3),var(--pal3b))}.pal .p4{background:linear-gradient(135deg,var(--pal4),var(--pal4b))}.pal .p5{background:linear-gradient(135deg,var(--pal5),var(--pal5b))}.pal .p6{background:linear-gradient(135deg,var(--pal6),var(--pal6b))}.pal .p7{background:linear-gradient(135deg,var(--pal7),var(--pal7b))}.pal .p8{background:linear-gradient(135deg,var(--pal8),var(--pal8b))}
+.pin{display:flex;gap:12px;justify-content:center;padding:8px 0}.pin i{width:18px;height:18px;border-radius:50%;border:2px solid var(--pp-muted)}.pin i.d{background:var(--pp-ink);border-color:var(--pp-ink)}
+.rw{display:flex;align-items:center;gap:12px;min-height:56px}.rw .tx{flex:1}.rw b{display:block;font-size:15px}.rw span.s{font-size:13px;color:var(--pp-muted)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v3"/><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="16.5" cy="13.5" r="1.2"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+<symbol id="blank" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/></symbol>
+<symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5.5a3 3 0 0 1 0 5.6M18 14.5c2 .8 3 2.8 3 5.5"/></symbol>
+<symbol id="face" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 10v1.5M15 10v1.5M12 10v3h-1M9 16c1.7 1.3 4.3 1.3 6 0"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+</defs></svg>
+
+<header class="top"><div><a class="back" href="index.html">Back to gallery</a><h1>12 Onboarding (first run)</h1>
+<p>Five short steps, one decision per screen, a visible "Step n of 5" (text, not only a bar), always a Back button and one primary action at the bottom. Nothing is preselected on behalf of the person: no default region, name or currency. English only for now.</p></div>
+<button class="tg" id="tg">Flip all frames light/dark</button></header>
+
+<main class="stage">
+
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="stp"><span></span><div class="prog"><i class="d"></i><i></i><i></i><i></i><i></i></div><span class="n">Step 1 of 5</span></div>
+  <div style="display:flex;flex-direction:column;gap:14px;margin-top:40px"><div class="mark" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>
+   <div class="h1">Welcome to Olai</div><div class="lead">Your money, plans and health in one calm place. Private by default, on your phone.</div></div>
+  <div class="fld" style="margin-top:20px"><span class="lb">LANGUAGE</span><div class="in"><svg class="i"><use href="#globe"/></svg><span style="flex:1">English</span><svg class="i" style="color:var(--pp-ok)"><use href="#check"/></svg></div><span class="sm">More languages are coming later.</span></div>
+ </div>
+ <div class="foot"><button class="btn p">Get started</button></div>
+ <span class="co" style="top:120px;left:20px">1</span><span class="co" style="top:462px;left:352px">2</span>
+ <i class="hi"></i>
+</div>
+<h2>Step 1. Welcome and language</h2>
+<ol class="lg"><li>Logo mark (four quadrants, white centre) and one sentence. No long intro slides.</li><li>Language is a single row; English is the only choice for now, so no picker sheet is needed yet.</li></ol>
+</figure>
+
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="stp"><button class="ib" aria-label="Back"><svg class="i" style="rotate:180deg"><use href="#chev"/></svg></button><div class="prog"><i class="d"></i><i class="d"></i><i></i><i></i><i></i></div><span class="n">Step 2 of 5</span></div>
+  <div class="h1">Where do you live?</div><div class="lead">You can pick more than one region. It sets date formats and sample categories.</div>
+  <div class="in"><svg class="i"><use href="#search"/></svg><span style="color:var(--pp-muted)">Search regions</span></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip">Belgium<button class="ib" aria-label="Remove Belgium" style="width:30px;height:30px"><svg class="i" style="width:14px;height:14px"><use href="#x"/></svg></button></span><span class="chip">India<button class="ib" aria-label="Remove India" style="width:30px;height:30px"><svg class="i" style="width:14px;height:14px"><use href="#x"/></svg></button></span></div>
+  <div class="gc" style="padding:2px 14px">
+   <div class="rw"><span class="mi acc"><svg class="i"><use href="#wallet"/></svg></span><div class="tx"><b>Base currency</b><span class="s">Euro (EUR)</span></div><svg class="i" style="color:var(--pp-muted);width:18px;height:18px"><use href="#chev"/></svg></div>
+   <div class="rw" style="border-top:1px solid var(--pp-line)"><span class="mi acc"><svg class="i"><use href="#wallet"/></svg></span><div class="tx"><b>Second currency</b><span class="s">Optional &middot; Indian rupee (INR)</span></div><span class="sw on" role="switch" aria-checked="true"></span></div>
+  </div>
+  <div class="fld"><span class="lb">YOUR EXCHANGE RATE</span><div class="in"><span>1 EUR =</span><span style="flex:1;font-weight:700">90.00</span><span>INR</span></div><span class="sm">You set it and can change it any time. Olai never looks it up online.</span></div>
+ </div>
+ <div class="foot"><button class="btn p">Continue</button></div>
+ <span class="co" style="top:310px;left:352px">1</span><span class="co" style="top:462px;left:352px">2</span><span class="co" style="top:576px;left:352px">3</span>
+ <i class="hi"></i>
+</div>
+<h2>Step 2. Region(s) and currency</h2>
+<ol class="lg"><li>Selected regions are removable chips with a clear x (30px visible, 44px hit area via the circle button).</li><li>Base currency plus an optional second one with a switch.</li><li>Rate is typed by the person, in line with how the app treats the secondary rate today. The regions shown are examples of a user's choice, not defaults.</li></ol>
+</figure>
+
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="stp"><button class="ib" aria-label="Back"><svg class="i" style="rotate:180deg"><use href="#chev"/></svg></button><div class="prog"><i class="d"></i><i class="d"></i><i class="d"></i><i></i><i></i></div><span class="n">Step 3 of 5</span></div>
+  <div class="h1">How do you want to start?</div><div class="lead">You can change everything later.</div>
+  <div class="opt on"><span class="rd on"></span><span class="ic acc"><svg class="i"><use href="#list"/></svg></span><div><b>Sample categories</b><span class="h">A typical set of budget categories for your region</span></div></div>
+  <div class="opt"><span class="rd"></span><span class="ic neu"><svg class="i"><use href="#blank"/></svg></span><div><b>Empty</b><span class="h">A blank start. Add only what you need.</span></div></div>
+  <div class="opt"><span class="rd"></span><span class="ic ok"><svg class="i"><use href="#users"/></svg></span><div><b>Family household</b><span class="h">Shared expenses, to-dos and calendar for a household</span></div></div>
+ </div>
+ <div class="foot"><button class="btn p">Continue</button></div>
+ <span class="co" style="top:244px;left:352px">1</span>
+ <i class="hi"></i>
+</div>
+<h2>Step 3. Starting point</h2>
+<ol class="lg"><li>Three radio cards, 76px tall, each with an icon, a name and a one-line outcome. Selected: filled radio and tinted border.</li></ol>
+</figure>
+
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="stp"><button class="ib" aria-label="Back"><svg class="i" style="rotate:180deg"><use href="#chev"/></svg></button><div class="prog"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i></i></div><span class="n">Step 4 of 5</span></div>
+  <div class="h1">Make it yours</div><div class="lead">Then protect it with a PIN.</div>
+  <div class="fld"><span class="lb">YOUR NAME</span><div class="in">Priya</div></div>
+  <div class="fld"><span class="lb">CREATE A 6-DIGIT PIN</span><div class="gc" style="padding:6px 14px"><div class="pin"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i></i><i></i></div></div><span class="sm">The PIN is stored in the iPhone Keychain and never leaves the device.</span></div>
+  <div class="gc" style="padding:2px 14px"><div class="rw"><span class="mi info"><svg class="i"><use href="#face"/></svg></span><div class="tx"><b>Use Face ID</b><span class="s">Unlock and reveal amounts faster</span></div><span class="sw on" role="switch" aria-checked="true"></span></div></div>
+ </div>
+ <div class="foot"><button class="btn p">Continue</button></div>
+ <span class="co" style="top:350px;left:352px">1</span><span class="co" style="top:470px;left:352px">2</span>
+ <i class="hi"></i>
+</div>
+<h2>Step 4. Name, PIN, Face ID</h2>
+<ol class="lg"><li>PIN entry shows filled and empty circles (4 of 6 entered); the iOS number pad appears from the bottom when the field is focused.</li><li>Face ID is an optional switch; the PIN always exists as the fallback.</li></ol>
+</figure>
+
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="stp"><button class="ib" aria-label="Back"><svg class="i" style="rotate:180deg"><use href="#chev"/></svg></button><div class="prog"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></div><span class="n">Step 5 of 5</span></div>
+  <div class="h1">Pick a look</div><div class="lead">Dark, light, or follow your iPhone.</div>
+  <div class="seg"><span>Automatic</span><span class="on">Dark</span><span>Light</span></div>
+  <div class="pal"><div class="sel"><i class="p1"></i>Ember</div><div><i class="p2"></i>Sky</div><div><i class="p3"></i>Teal</div><div><i class="p4"></i>Violet</div><div><i class="p5"></i>Mint</div><div><i class="p6"></i>Gold</div><div><i class="p7"></i>Rose</div><div><i class="p8"></i>Steel</div></div>
+  <div class="gc" style="display:flex;align-items:center;gap:12px"><span class="mi acc"><svg class="i"><use href="#sun"/></svg></span><div style="flex:1"><b style="font-size:15px;display:block">Good evening, Priya</b><span class="sm">This is how Olai will look.</span></div></div>
+ </div>
+ <div class="foot"><button class="btn p">Open Olai</button></div>
+ <span class="co" style="top:276px;left:352px">1</span><span class="co" style="top:424px;left:352px">2</span>
+ <i class="hi"></i>
+</div>
+<h2>Step 5. Appearance</h2>
+<ol class="lg"><li>Same control as in Settings, so it is learned once. The whole screen re-themes instantly as the choice changes.</li><li>A small live preview card confirms the effect before finishing.</li></ol>
+</figure>
+
+</main>
+<script>
+document.getElementById('tg').onclick=function(){document.querySelectorAll('[data-theme]').forEach(function(p){p.dataset.theme=p.dataset.theme==='dark'?'light':'dark'})};
+</script>
+</body></html>

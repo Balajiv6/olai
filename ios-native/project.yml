@@ -1,0 +1,112 @@
+name: Olai
+
+options:
+  bundleIdPrefix: com.olai
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Set your own team in Xcode (Signing & Capabilities) before running on a device.
+    DEVELOPMENT_TEAM: ""
+
+# The pure-logic library (Models + Core) comes from Package.swift in this folder.
+packages:
+  OlaiCore:
+    path: .
+
+targets:
+  Olai:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/Olai
+        excludes:
+          - Info.plist
+          - Olai.entitlements
+      # Resources/Assets.xcassets (AppIcon, AccentColor) and Resources/PrivacyInfo.xcprivacy are
+      # picked up by this source path as bundle resources.
+    dependencies:
+      - package: OlaiCore
+        product: OlaiCore
+    # HealthKit (read only: daily steps). Local notifications need no entitlement.
+    entitlements:
+      path: Sources/Olai/Olai.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+    info:
+      path: Sources/Olai/Info.plist
+      properties:
+        CFBundleDisplayName: Olai
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSFaceIDUsageDescription: Olai uses Face ID to unlock the app and protect your financial data.
+        NSSpeechRecognitionUsageDescription: Olai turns what you say into a task, appointment or note. Speech is processed on your device when possible, and nothing is saved until you confirm.
+        NSMicrophoneUsageDescription: Olai uses the microphone only while you dictate a task, appointment or note.
+        NSHealthShareUsageDescription: Olai reads your daily step count from Apple Health to show your Fitness progress. It never writes to Health and the data stays on your device.
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleLocalizations: [en, fr, nl, hi]
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        # iPhone only, portrait (designed for the 393 x 852 pt iPhone 17).
+        UIDeviceFamily:
+          - 1
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIRequiresFullScreen: true
+        # Dark is the in-app default; the app picks the scheme itself (Settings > Appearance).
+        UIUserInterfaceStyle: Automatic
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.olai.app
+        PRODUCT_NAME: Olai
+        TARGETED_DEVICE_FAMILY: "1"
+        ENABLE_PREVIEWS: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+
+  OlaiTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      # Pure-logic tests (the same files `swift test` runs).
+      - path: Tests/OlaiCoreTests
+        excludes:
+          - Fixtures/**
+      # Fixtures are bundled as a folder reference so Bundle.url(forResource:subdirectory: "Fixtures") finds them.
+      - path: Tests/OlaiCoreTests/Fixtures
+        type: folder
+        buildPhase: resources
+      # Tests that need the app module (PIN hashing, AppStore).
+      - path: Tests/OlaiAppTests
+    dependencies:
+      - target: Olai
+      - package: OlaiCore
+        product: OlaiCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.olai.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  Olai:
+    build:
+      targets:
+        Olai: all
+        OlaiTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - OlaiTests

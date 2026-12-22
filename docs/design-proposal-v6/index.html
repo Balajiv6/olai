@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Olai v6 design proposal - gallery</title>
+<style>
+/* ===== TOKEN BLOCK (copied from client/src/index.css; this page uses the dark values) ===== */
+:root{--page:#dfe4ec;--page-ink:#0f172a;--page-muted:#475569;--page-line:#b8c2d1;--v6-white:#fff;
+--pp-a:#fb923c;--pp-a2:#f43f5e;--pp-bg:#0b1220;--pp-ink:#e8eef9;--pp-muted:#8b9ab5;--pp-card:rgba(148,163,184,.08);--pp-line:rgba(148,163,184,.2);
+--pp-sheet:color-mix(in srgb,var(--pp-bg) 86%,var(--pp-ink) 14%);--pp-spec:rgba(255,255,255,.22);--pp-sheen:rgba(255,255,255,.10);--pp-shadow-card:0 8px 28px rgba(0,0,0,.4);
+--pp-ambient:radial-gradient(60% 45% at 12% -5%,color-mix(in srgb,var(--pp-a) 16%,transparent),transparent 70%),radial-gradient(50% 40% at 95% 8%,color-mix(in srgb,var(--pp-a2) 12%,transparent),transparent 70%);
+--pp-lit:linear-gradient(135deg,var(--pp-a),var(--pp-a2));--v6-on-lit:#1a1206;--v6-link:#fb923c;--pp-ok:#4ade80;--pp-info:#7dd3fc}
+/* ===== END TOKEN BLOCK ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:var(--pp-ambient),var(--pp-bg);color:var(--pp-ink);line-height:1.45;min-height:100vh;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.w{max-width:1100px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:36px;letter-spacing:-.03em}.lead{color:var(--pp-muted);font-size:16px;max-width:760px;margin:10px 0 24px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}.tag{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:999px;background:var(--pp-card);border:1px solid var(--pp-line);font-size:13px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.c{display:flex;flex-direction:column;gap:8px;padding:18px;border-radius:22px;background:linear-gradient(180deg,var(--pp-sheen),transparent 55%),var(--pp-card);border:1px solid var(--pp-line);box-shadow:inset 0 1px 0 var(--pp-spec),var(--pp-shadow-card);min-height:150px}
+.c:hover,.c:focus-visible{border-color:var(--pp-a);outline:none}
+.n{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}.n i{width:34px;height:34px;border-radius:12px;background:var(--pp-lit);color:var(--v6-on-lit);display:grid;place-items:center;font-style:normal;font-size:14px}
+.r{color:var(--pp-muted);font-size:14px;flex:1}.t{display:flex;gap:6px;flex-wrap:wrap}.t span{font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--pp-sheet);border:1px solid var(--pp-line)}
+.go{font-size:13px;font-weight:700;color:var(--v6-link);min-height:44px;display:flex;align-items:center}
+h2{font-size:14px;letter-spacing:.09em;text-transform:uppercase;color:var(--pp-muted);margin:32px 0 12px}
+.note{margin-top:32px;padding:16px 18px;border-radius:18px;border:1px dashed var(--pp-line);color:var(--pp-muted);font-size:14px}
+</style></head><body>
+<div class="w">
+<h1>Olai v6 design proposal</h1>
+<p class="lead">Static look-and-feel mockups with dummy data, for approval before any code is built. Every frame is a 393 x 852 iPhone 17 screen. Dark mode everywhere; light mode on Dashboard, Calendar Upcoming, Goal detail and Settings. Numbered dots on each frame are explained in the legend below it. Each page has a button to flip all frames between dark and light.</p>
+<div class="meta"><span class="tag">Dummy data only</span><span class="tag">Tokens copied from index.css</span><span class="tag">No code changed</span><span class="tag">Amounts hidden by default</span></div>
+
+<h2>Navigation and overview</h2>
+<div class="grid">
+<a class="c" href="01-header.html"><div class="n"><i>01</i>Header</div><div class="r">One fixed icon order on every screen, with the hidden and revealed money states and the Face ID reveal, so privacy is a habit and not a setting buried deep.</div><div class="t"><span>dark</span><span>3 states</span></div><span class="go">Open</span></a>
+<a class="c" href="02-dashboard.html"><div class="n"><i>02</i>Dashboard</div><div class="r">The same four tiles plus two glance cards (Next 7 days, Goals by area); simplified to a 2x2 goal grid on phone. Hidden, Demo and desktop variants.</div><div class="t"><span>dark</span><span>light</span><span>desktop</span></div><span class="go">Open</span></a>
+<a class="c" href="13-lock-privacy.html"><div class="n"><i>13</i>Lock and privacy shield</div><div class="r">PIN pad with Face ID first, and an app-switcher preview that shows only the amounts-hidden dashboard.</div><div class="t"><span>dark</span><span>3 frames</span></div><span class="go">Open</span></a>
+</div>
+
+<h2>Planner: calendar and tasks</h2>
+<div class="grid">
+<a class="c" href="03-calendar.html"><div class="n"><i>03</i>Planner &gt; Calendar</div><div class="r">Four sub-tabs; Calendar has Upcoming, Month and Dates, so "what is next", "what is on that day" and "what comes back yearly" each get their own simple view.</div><div class="t"><span>dark</span><span>light</span><span>desktop</span></div><span class="go">Open</span></a>
+<a class="c" href="04-calendar-add.html"><div class="n"><i>04</i>Calendar add forms</div><div class="r">One plus, three choices, three minimal forms with the same skeleton: title, date, reminder chips, and a "needs an action" switch that creates a linked to-do.</div><div class="t"><span>dark</span><span>3 forms</span></div><span class="go">Open</span></a>
+<a class="c" href="05-tasks.html"><div class="n"><i>05</i>Tasks</div><div class="r">The board is unchanged; cards gain an optional goal chip and the task detail gets one new row, Link to goal.</div><div class="t"><span>dark</span><span>light</span></div><span class="go">Open</span></a>
+</div>
+
+<h2>Goals, area by area (no global hub)</h2>
+<div class="grid">
+<a class="c" href="06-goals-finance.html"><div class="n"><i>06</i>Finance &gt; Savings (goals)</div><div class="r">Savings is the one place for money goals: This year (month plan, jars) and Long term (House, yearly checkpoints, linked tasks). Detail and add form included.</div><div class="t"><span>dark</span><span>light</span><span>add form</span></div><span class="go">Open</span></a>
+<a class="c" href="07-goals-planner.html"><div class="n"><i>07</i>Personal goals and review</div><div class="r">User-named categories, a four-question add sheet, and a short year-end review that carries over, achieves or drops goals and keeps history.</div><div class="t"><span>dark</span><span>4 frames</span></div><span class="go">Open</span></a>
+<a class="c" href="08-fitness.html"><div class="n"><i>08</i>Fitness and Health</div><div class="r">Apple Health card with a plain permission explainer and manual fallback; fitness goals show measured and habit styles.</div><div class="t"><span>dark</span><span>4 frames</span></div><span class="go">Open</span></a>
+</div>
+
+<h2>Settings, data and first run</h2>
+<div class="grid">
+<a class="c" href="09-settings.html"><div class="n"><i>09</i>Settings</div><div class="r">Four calm cards (Appearance, Privacy, AI assistant, Data) with one control per row; AI is off and marked coming later.</div><div class="t"><span>dark</span><span>light</span></div><span class="go">Open</span></a>
+<a class="c" href="10-share-family.html"><div class="n"><i>10</i>Share with family</div><div class="r">Pick sections with counts, name the recipient, lock with a password; the receiver sees a "merge as new" preview.</div><div class="t"><span>dark</span><span>3 frames</span></div><span class="go">Open</span></a>
+<a class="c" href="11-erase.html"><div class="n"><i>11</i>Erase everything</div><div class="r">Lists what is wiped (including Keychain PIN and keys) and what is out of reach, then a typed word and Face ID.</div><div class="t"><span>dark</span><span>3 frames</span></div><span class="go">Open</span></a>
+<a class="c" href="12-onboarding.html"><div class="n"><i>12</i>Onboarding</div><div class="r">Five short steps with no personal defaults: welcome and language, regions and currency, starting point, name with PIN, appearance.</div><div class="t"><span>dark</span><span>5 frames</span></div><span class="go">Open</span></a>
+</div>
+
+<h2>Goals, added after owner feedback</h2>
+<div class="grid">
+<p style="margin:0 0 14px"><b>Start with <a href="BUILD-LIST.md">BUILD-LIST.md</a></b>: which frames are built and which are superseded.</p>
+<a class="c" href="14-savings-allocation-timeline.html"><div class="n"><i>14</i>Savings allocation and Timeline</div><div class="r">Monthly "I can save" split by goal with an Allocate sheet, split evenly, over-allocation warning and a month x goal grid; plus the List | Timeline (Gantt) view for Savings and Fitness, and a desktop version.</div><div class="t"><span>dark</span><span>light</span><span>desktop</span><span>8 frames</span></div><span class="go">Open</span></a>
+<a class="c" href="15-goal-plan.html"><div class="n"><i>15</i>Goal plan builder</div><div class="r">Every goal gets a Plan of steps (Step, Task, Amount, Target) with a month-by-month roadmap, an add-step sheet, templates, and a clear rule for how done steps move progress. Fitness 10K, Learn Dutch, House.</div><div class="t"><span>dark</span><span>6 frames</span></div><span class="go">Open</span></a>
+<a class="c" href="16-profile.html"><div class="n"><i>16</i>Profile and header</div><div class="r">New header (avatar, logout, name, eye, bell), one Profile page with Appearance inside, photo sheet, Credentials gate, desktop layout.</div></a>
+</div>
+
+<div class="note">Reading guide: frames other than 01, 02 (hidden variant), 06A and 13 show amounts revealed so the layout can be judged. In the product they follow the Hide-amounts setting. See README.md in this folder for rationale, reused versus new components and open questions.</div>
+</div>
+</body></html>

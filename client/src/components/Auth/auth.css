@@ -1,0 +1,50 @@
+/* Auth screens (design spec v5, section 5.8). Tokens only, no hex colours. */
+.pp-auth{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:calc(var(--pp-sp-4) + env(safe-area-inset-top)) var(--pp-sp-4) calc(var(--pp-sp-4) + env(safe-area-inset-bottom));box-sizing:border-box;color:var(--pp-ink)}
+.pp-auth__panel{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;padding:var(--pp-sp-7) var(--pp-sp-5) var(--pp-sp-6);border-radius:var(--pp-r-xl);background:color-mix(in srgb,var(--pp-card) 82%,transparent);border:1px solid var(--pp-line);box-shadow:var(--pp-shadow-card);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);animation:ppauthin 280ms var(--pp-ease) both}
+.pp-auth__panel--wide{max-width:440px;align-items:stretch}
+@keyframes ppauthin{from{opacity:0;transform:scale(.96)}}
+.pp-auth__logo{width:72px;height:72px;border-radius:var(--pp-r-lg);background:var(--pp-surface-2);border:1px solid var(--pp-line);display:flex;align-items:center;justify-content:center;overflow:hidden;margin:0 auto var(--pp-sp-4)}
+.pp-auth__logo img{width:72%;height:72%;object-fit:cover;border-radius:var(--pp-r-sm)}
+.pp-auth__title{margin:0 0 var(--pp-sp-1);font-size:24px;font-weight:800;letter-spacing:-.02em;text-align:center;color:var(--pp-ink)}
+.pp-auth__sub{margin:0 0 var(--pp-sp-5);font-size:14px;text-align:center;color:var(--pp-muted)}
+.pp-auth__hint{margin:var(--pp-sp-2) 0 0;font-size:12px;text-align:center;color:var(--pp-muted)}
+.pp-auth__error{min-height:20px;margin:var(--pp-sp-2) 0 0;font-size:13px;font-weight:600;text-align:center;color:var(--pp-bad)}
+.pp-auth__link{margin-top:var(--pp-sp-3);min-height:44px;padding:0 var(--pp-sp-3);border:0;background:transparent;color:var(--pp-a);font:inherit;font-size:14px;font-weight:600;cursor:pointer;border-radius:var(--pp-r-sm)}
+.pp-auth__link--muted{color:var(--pp-muted);font-size:12px;font-weight:500}
+.pp-auth__link:focus-visible,.pp-key:focus-visible{outline:2px solid var(--pp-ring);outline-offset:2px}
+
+/* PIN dots and keypad */
+.pp-dots{display:flex;justify-content:center;gap:var(--pp-sp-4);margin-bottom:var(--pp-sp-2)}
+.pp-dots--shake{animation:shake .45s ease-in-out}
+.pp-dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--pp-muted);background:transparent;transition:transform 160ms var(--pp-ease),background 160ms var(--pp-ease)}
+.pp-dot[data-filled=true]{background:linear-gradient(135deg,var(--pp-a2),var(--pp-a));border-color:var(--pp-a);transform:scale(1.15)}
+.pp-keypad{display:grid;grid-template-columns:repeat(3,72px);gap:var(--pp-sp-3);justify-content:center;margin-top:var(--pp-sp-4)}
+.pp-key{width:72px;height:72px;border-radius:50%;border:1px solid var(--pp-line);background:var(--pp-surface-2);color:var(--pp-ink);font:inherit;font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform 160ms var(--pp-ease),background 160ms var(--pp-ease)}
+.pp-key:active:not(:disabled){transform:scale(.94);background:color-mix(in srgb,var(--pp-a) 22%,var(--pp-surface-2))}
+.pp-key:disabled{opacity:.5;cursor:not-allowed}
+.pp-key--accent{border:0;background:linear-gradient(135deg,var(--pp-a2),var(--pp-a));color:var(--pp-on-accent);font-size:16px}
+.pp-key--ghost{background:transparent;border-color:transparent}
+.pp-key--spacer{visibility:hidden}
+
+/* Step dots (forgot PIN) */
+.pp-steps{display:flex;justify-content:center;gap:var(--pp-sp-2);margin:0 0 var(--pp-sp-4)}
+.pp-steps__dot{width:8px;height:8px;border-radius:50%;background:var(--pp-line)}
+.pp-steps__dot[data-active=true]{width:24px;border-radius:999px;background:linear-gradient(135deg,var(--pp-a2),var(--pp-a))}
+
+/* Forms inside auth panels */
+.pp-auth__form{display:flex;flex-direction:column;gap:var(--pp-sp-3);width:100%}
+.pp-auth__label{display:block;margin-bottom:var(--pp-sp-1);font-size:12px;font-weight:600;color:var(--pp-muted)}
+.pp-auth__otp input{letter-spacing:8px;text-align:center;font-weight:700;font-size:20px}
+
+/* Region setup: selectable cards and a pinned Continue button */
+.pp-region{display:flex;flex-direction:column;gap:var(--pp-sp-4);width:100%}
+.pp-region__card{padding:var(--pp-sp-4);border-radius:var(--pp-r-lg);border:1px solid var(--pp-line);background:var(--pp-surface-2);display:flex;flex-direction:column;gap:var(--pp-sp-2)}
+.pp-region__title{margin:0;font-size:14px;font-weight:700;color:var(--pp-ink)}
+.pp-region__optional{font-weight:400;font-size:12px;color:var(--pp-muted)}
+.pp-region__footer{position:sticky;bottom:0;padding:var(--pp-sp-3) 0 env(safe-area-inset-bottom);margin-top:var(--pp-sp-2)}
+
+@media(prefers-reduced-motion:reduce){.pp-auth__panel{animation:none}.pp-dots--shake{animation:none}.pp-dot,.pp-key{transition:none}}
+
+/* App-switcher privacy shield: opaque cover shown while the app is in the background */
+.pp-shield{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:var(--pp-bg);color:var(--pp-ink)}
+.pp-shield .pp-auth__logo{margin:0}

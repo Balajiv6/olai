@@ -1,0 +1,59 @@
+{
+  "income": [
+    { "name": "Main salary", "salary": 3000, "foodCard": 200 },
+    { "name": "Side income", "salary": "450.50" }
+  ],
+  "expenses": [
+    { "name": "Rent", "amountPeriod1": 1000, "amountPeriod2": 1100 },
+    { "name": "Groceries", "amountPeriod1": 300 }
+  ],
+  "indiaExpenses": [
+    { "name": "Parents", "amount": 15000 }
+  ],
+  "expensePeriods": [
+    { "id": "period1", "name": "Period 1" },
+    { "id": "period2", "name": "Period 2" }
+  ],
+  "activePeriodId": "period1",
+  "actualExpenses": [
+    { "name": "Rent", "planned": 1000, "actual": 950, "month": "March 2026" },
+    { "name": "Groceries", "planned": 300, "actual": null, "month": "March 2026" },
+    "this element is garbage and must be skipped",
+    { "name": "Fuel", "planned": 80, "month": "April 2026" }
+  ],
+  "savingsGoals": [
+    {
+      "id": "goal_1",
+      "title": "Emergency fund",
+      "targetAmount": 5000,
+      "monthlyPlan": [ { "month": "2026-03-01", "amount": 200 } ],
+      "actualPlan": [ { "month": "2026-03-01", "amount": 150 } ]
+    }
+  ],
+  "homeLoan": {
+    "loanSanctioned": 2000000,
+    "interestRate": 9.35,
+    "loanTenureMonths": 240
+  },
+  "emiSchedule": [
+    {
+      "month": "Jan 2026",
+      "principalAmount": 2000000,
+      "emiAmount": 18534,
+      "interestPaid": 15583.33,
+      "principlePaid": 2950.67,
+      "closingBalance": 1997049.33,
+      "interestPaidSoFar": 15583.33,
+      "preclosureAmount": 2036990.32,
+      "principalPaidSoFar": 2950.67,
+      "partClosure": null
+    }
+  ],
+  "todos": [
+    { "id": "todo_1", "name": "Book dentist", "priority": "high", "status": "yet to start", "isAppointment": false }
+  ],
+  "notes": [
+    { "id": "note_1", "title": "Tax deadlines", "content": "File by June", "category": "Reference", "isPinned": true }
+  ],
+  "futureThing": { "version": 7, "flags": [true, false, null] }
+}

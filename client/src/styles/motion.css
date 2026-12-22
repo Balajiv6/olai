@@ -1,0 +1,62 @@
+/* Motion layer (design spec v5, section 13.5). CSS-first, individual transform properties (scale, translate, rotate),
+   tokens only. One global reduced-motion switch at the bottom. */
+
+/* 1. Button press: shrink a little, spring back. Elements with their own `transition` list include `scale` themselves. */
+:where(.ant-btn,.pp-iconbtn,.pp-avatarbtn,.pp-navitem,.pp-tabbar__item,.pp-ov-tile,.pp-attn,.pp-quickadd,.pp-quickcard,.pp-menurow,.pp-opt,.pp-palette,.pp-chip[role=button],.pp-fab,.pp-itemcard[role=button],.pp-expbtn,.pp-exp-row,.pp-exp-strip__item,.sv-tile,.pp-press){
+  transition:scale 280ms var(--pp-spring);
+}
+:where(.ant-btn,.pp-iconbtn,.pp-avatarbtn,.pp-navitem,.pp-tabbar__item,.pp-ov-tile,.pp-attn,.pp-quickadd,.pp-quickcard,.pp-menurow,.pp-opt,.pp-palette,.pp-chip[role=button],.pp-fab,.pp-itemcard[role=button],.pp-expbtn,.pp-exp-row,.pp-exp-strip__item,.sv-tile,.pp-press):active:not(:disabled){
+  scale:.96;
+  transition-duration:90ms;
+}
+.pp-ov-tile:active:not(:disabled),.pp-attn:active:not(:disabled),.pp-itemcard[role=button]:active{scale:.985}
+.pp-exp-row:active:not(:disabled){scale:.99}
+
+/* visually hidden text twin (used by CountUp so assistive tech sees only the final value) */
+.pp-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* 2. Sliding indicator (nav bar, tab bar). Position is driven by --ind-x / --ind-w written by useSlidingIndicator. */
+.pp-navind{position:absolute;top:0;bottom:0;inset-inline-start:0;translate:var(--ind-x,0) 0;width:var(--ind-w,0);opacity:0;pointer-events:none;border-radius:var(--pp-r-full,999px);transition:none}
+.is-ready>.pp-navind,.is-ready .pp-navind{transition:translate 260ms var(--pp-spring),width 260ms var(--pp-ease),opacity 160ms var(--pp-ease)}
+[data-ind=on]>.pp-navind{opacity:1}
+
+/* 6. Spotlight (desktop fine pointer only). The element needs position (set per component). */
+@media (hover:hover) and (pointer:fine){
+  .pp-spot::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(200px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--pp-a) 20%,transparent),transparent 70%);transition:opacity 200ms var(--pp-ease)}
+  .pp-spot:hover::after{opacity:1}
+}
+
+/* 8. Expanding buttons: icon only, label grows in on hover, focus or .is-expanded */
+.pp-expbtn{display:inline-grid;grid-template-columns:auto 0fr;column-gap:0;align-items:center;justify-items:center;min-width:44px;height:44px;padding:0 13px;border-radius:var(--pp-r-full,999px);overflow:hidden;transition:grid-template-columns 220ms var(--pp-ease),column-gap 220ms var(--pp-ease),padding 220ms var(--pp-ease),scale 280ms var(--pp-spring),translate 200ms var(--pp-ease)}
+.pp-expbtn__label{min-width:0;width:100%;justify-self:stretch;overflow:hidden;white-space:nowrap;font-size:14px;font-weight:600}
+.pp-expbtn:hover,.pp-expbtn:focus-visible,.pp-expbtn.is-expanded{grid-template-columns:auto 1fr;column-gap:8px;padding-inline-end:var(--pp-sp-4)}
+@media (hover:none){.pp-expbtn:hover{grid-template-columns:auto 0fr;column-gap:0;padding-inline-end:13px}.pp-expbtn.is-expanded:hover{grid-template-columns:auto 1fr;column-gap:8px;padding-inline-end:var(--pp-sp-4)}}
+
+/* 9. Route transition: only the entering page animates, so a second tap just remounts (interruptible) */
+.pp-route{--pp-route-dx:0}
+.pp-route--fwd{--pp-route-dx:1}
+.pp-route--back{--pp-route-dx:-1}
+[dir=rtl] .pp-route--fwd{--pp-route-dx:-1}
+[dir=rtl] .pp-route--back{--pp-route-dx:1}
+.pp-route--fwd,.pp-route--back{animation:pp-route-in 240ms var(--pp-ease) both}
+.pp-route--none{animation:pp-route-fade 120ms var(--pp-ease) both}
+@keyframes pp-route-in{from{opacity:0;translate:calc(var(--pp-route-dx) * 28px) 0}}
+@keyframes pp-route-fade{from{opacity:0}}
+
+/* 4. Expanding cards: desktop modal grows from the pressed card (origin tracked by installOriginTracker) */
+.pp-modal:not(.pp-modal--sheet) .pp-modal__panel{transform-origin:var(--pp-ox,50%) var(--pp-oy,50%);animation:pp-grow 220ms var(--pp-ease) both}
+@keyframes pp-grow{from{opacity:0;scale:.9}}
+
+/* shared one-shots */
+@keyframes pp-pop{0%{scale:.6;opacity:0}60%{scale:1.08;opacity:1}100%{scale:1}}
+@keyframes pp-float{0%,100%{translate:0 0}50%{translate:0 -4px}}
+@keyframes pp-twinkle{0%,100%{opacity:.2}50%{opacity:1}}
+@keyframes pp-ring-bell{0%,100%{rotate:0deg}20%{rotate:-14deg}40%{rotate:12deg}60%{rotate:-8deg}80%{rotate:5deg}}
+.pp-bell-rock{animation:pp-ring-bell 500ms var(--pp-ease) 1;transform-origin:50% 8%}
+/* .pp-magnetic is only a marker; elements list `translate` in their own transition (pp-expbtn, pp-fab) */
+
+/* 12. one global reduced-motion switch; information is never lost, only movement */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .pp-spot::after{display:none}
+}

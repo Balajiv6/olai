@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Olai v6 proposal - 15 Goal plan builder</title>
+<style>
+/* ===== TOKEN BLOCK (copied from client/src/index.css, scoped to [data-theme] so many frames can sit on one page) ===== */
+:root{--page:#dfe4ec;--page-ink:#0f172a;--page-muted:#475569;--page-line:#b8c2d1;--frame:#05080f;--frame-shadow:rgba(2,6,23,.45);--v6-white:#fff;--co:#1d4ed8;
+--pal1:#fb923c;--pal1b:#f43f5e;--pal2:#38bdf8;--pal2b:#818cf8;--pal3:#2dd4bf;--pal3b:#38bdf8;--pal4:#a78bfa;--pal4b:#f472b6;--pal5:#34d399;--pal5b:#22d3ee;--pal6:#fbbf24;--pal6b:#f97316;--pal7:#fb7185;--pal7b:#a78bfa;--pal8:#94a3b8;--pal8b:#64748b}
+[data-theme]{--pp-a:#fb923c;--pp-a2:#f43f5e;--pp-water-1:#38bdf8;--pp-water-2:#0284c7;
+--pp-bg:#eef2f7;--pp-ink:#0f172a;--pp-muted:#5b6b86;--pp-card:rgba(255,255,255,.78);--pp-line:rgba(15,23,42,.1);--pp-on-accent:#fff;
+--pp-surface-2:color-mix(in srgb,var(--pp-ink) 4%,var(--pp-bg));--pp-sheet:color-mix(in srgb,#fff 92%,var(--pp-bg));--pp-scrim:rgba(15,23,42,.35);
+--pp-ok:#15803d;--pp-warn:#b45309;--pp-bad:#b91c1c;--pp-info:#1d4ed8;
+--pp-ok-bg:color-mix(in srgb,var(--pp-ok) 14%,transparent);--pp-warn-bg:color-mix(in srgb,var(--pp-warn) 14%,transparent);--pp-bad-bg:color-mix(in srgb,var(--pp-bad) 14%,transparent);--pp-info-bg:color-mix(in srgb,var(--pp-info) 14%,transparent);
+--pp-ring:color-mix(in srgb,var(--pp-a) 55%,transparent);--pp-shadow-card:0 6px 24px color-mix(in srgb,var(--pp-ink) 8%,transparent);
+--pp-ambient:radial-gradient(60% 45% at 12% -5%,color-mix(in srgb,var(--pp-a) 22%,transparent),transparent 70%),radial-gradient(50% 40% at 95% 8%,color-mix(in srgb,var(--pp-a2) 16%,transparent),transparent 70%);
+--pp-glass-bg:color-mix(in srgb,var(--pp-sheet) 58%,transparent);--pp-glass-filter:blur(22px) saturate(1.7);--pp-spec:rgba(255,255,255,.95);--pp-sheen:rgba(255,255,255,.65);
+--pp-glow:color-mix(in srgb,var(--pp-a) 38%,transparent);--pp-shadow-nav:0 10px 30px rgba(15,23,42,.14),0 2px 6px rgba(15,23,42,.06);--pp-lit:linear-gradient(135deg,var(--pp-a),var(--pp-a2));
+--v6-link:#b45309;--v6-on-lit:#1a1206;--v6-on-bad:#fff}
+[data-theme=dark]{--pp-bg:#0b1220;--pp-ink:#e8eef9;--pp-muted:#8b9ab5;--pp-card:rgba(148,163,184,.08);--pp-line:rgba(148,163,184,.2);
+--pp-surface-2:color-mix(in srgb,var(--pp-ink) 7%,var(--pp-bg));--pp-sheet:color-mix(in srgb,var(--pp-bg) 86%,var(--pp-ink) 14%);--pp-scrim:rgba(0,0,0,.55);
+--pp-ok:#4ade80;--pp-warn:#fbbf24;--pp-bad:#fb7185;--pp-info:#7dd3fc;--pp-shadow-card:0 8px 28px rgba(0,0,0,.4);
+--pp-ambient:radial-gradient(60% 45% at 12% -5%,color-mix(in srgb,var(--pp-a) 16%,transparent),transparent 70%),radial-gradient(50% 40% at 95% 8%,color-mix(in srgb,var(--pp-a2) 12%,transparent),transparent 70%);
+--pp-glass-bg:color-mix(in srgb,var(--pp-sheet) 52%,transparent);--pp-glass-filter:blur(24px) saturate(1.4);--pp-spec:rgba(255,255,255,.22);--pp-sheen:rgba(255,255,255,.10);
+--pp-glow:color-mix(in srgb,var(--pp-a) 45%,transparent);--pp-shadow-nav:0 14px 36px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.35);
+--v6-link:#fb923c;--v6-on-lit:#1a1206;--v6-on-bad:#2a0a10}
+/* ===== END TOKEN BLOCK ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--page)}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:var(--page-ink);line-height:1.4;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+a{color:inherit;text-decoration:none}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{max-width:1320px;margin:0 auto;padding:28px 24px 0;display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.top h1{font-size:28px;letter-spacing:-.02em}.top p{color:var(--page-muted);max-width:760px;margin-top:6px;font-size:15px}.top .back{display:inline-block;font-size:14px;color:var(--page-muted);margin-bottom:8px;text-decoration:underline}
+.tg{min-height:44px;padding:0 18px;border-radius:999px;background:var(--page-ink);color:var(--page);font-weight:600;font-size:14px}
+.stage{display:flex;flex-wrap:wrap;gap:56px 40px;justify-content:center;padding:32px 24px 80px;max-width:1560px;margin:0 auto}
+.fig{width:413px;padding:0 10px;display:flex;flex-direction:column;gap:18px}
+.fig h2{font-size:16px;margin-top:8px}
+.lg{list-style:none;counter-reset:n;display:grid;gap:8px;font-size:14px}.lg li{counter-increment:n;display:flex;gap:10px;align-items:flex-start}
+.lg li::before{content:counter(n);flex:none;width:22px;height:22px;border-radius:50%;background:var(--co);color:var(--v6-white);font-size:12px;font-weight:800;display:grid;place-items:center}
+.ph{position:relative;width:393px;height:852px;border-radius:50px;overflow:hidden;background:var(--pp-ambient),var(--pp-bg);color:var(--pp-ink);box-shadow:0 0 0 10px var(--frame),0 0 0 11px var(--page-line),0 34px 70px var(--frame-shadow);isolation:isolate;flex:none}
+.ph::before{content:"";position:absolute;top:11px;left:50%;translate:-50% 0;width:120px;height:34px;border-radius:20px;background:var(--frame);z-index:40}
+.sb{height:47px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 32px 8px;font-size:15px;font-weight:600;position:relative;z-index:1}
+.bt{width:26px;height:12px;border:1.5px solid currentColor;border-radius:4px;position:relative}.bt::after{content:"";position:absolute;inset:1.5px 4px 1.5px 1.5px;background:currentColor;border-radius:2px}
+.pg{position:absolute;inset:47px 0 0;padding:4px 12px 0;overflow:hidden;display:flex;flex-direction:column;gap:12px}
+.hi{position:absolute;bottom:8px;left:50%;translate:-50% 0;width:134px;height:5px;border-radius:3px;background:var(--pp-ink);z-index:41;opacity:.85}
+.co{position:absolute;z-index:30;width:22px;height:22px;border-radius:50%;background:var(--co);color:var(--v6-white);font-size:12px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--v6-white)}
+.ib{position:relative;width:44px;height:44px;display:grid;place-items:center}
+.ib::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--pp-surface-2);border:1px solid var(--pp-line)}.ib svg{position:relative;width:19px;height:19px}
+.gc{border-radius:22px;padding:14px;background:linear-gradient(180deg,var(--pp-sheen),transparent 55%),var(--pp-card);border:1px solid var(--pp-line);box-shadow:inset 0 1px 0 var(--pp-spec),var(--pp-shadow-card);backdrop-filter:var(--pp-glass-filter)}
+.big{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}.sub{font-size:12px;color:var(--pp-muted)}.sm{font-size:13px;color:var(--pp-muted)}
+.mi{width:28px;height:28px;border-radius:10px;display:grid;place-items:center;background:var(--tone-bg);color:var(--tone);flex:none}.mi .i{width:16px;height:16px}
+.ok{--tone:var(--pp-ok);--tone-bg:var(--pp-ok-bg)}.warn{--tone:var(--pp-warn);--tone-bg:var(--pp-warn-bg)}.bad{--tone:var(--pp-bad);--tone-bg:var(--pp-bad-bg)}.info{--tone:var(--pp-info);--tone-bg:var(--pp-info-bg)}.acc{--tone:var(--v6-link);--tone-bg:color-mix(in srgb,var(--pp-a) 16%,transparent)}.neu{--tone:var(--pp-muted);--tone-bg:var(--pp-surface-2)}
+.chip{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0 10px;border-radius:999px;background:var(--tone-bg);color:var(--tone);font-size:12px;font-weight:700;white-space:nowrap}.chip .i{width:14px;height:14px}
+.bar{height:6px;border-radius:999px;background:var(--pp-line);overflow:hidden}.bar i{display:block;height:100%;width:var(--w);border-radius:inherit;background:var(--c,var(--pp-ok))}
+.sh{display:flex;justify-content:space-between;align-items:center;margin:6px 4px 0;min-height:28px}.sh h3{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--pp-muted);font-weight:700}.sh a{font-size:13px;color:var(--v6-link);font-weight:600;min-height:44px;display:flex;align-items:center}
+.chv{color:var(--pp-muted)}.chv.i{width:18px;height:18px}
+.btn{min-height:52px;border-radius:18px;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-align:center;border:1px solid transparent}
+.btn.p{background:var(--pp-lit);color:var(--v6-on-lit);box-shadow:0 8px 22px var(--pp-glow),inset 0 1px 0 var(--pp-spec)}.btn.g{background:var(--pp-surface-2);color:var(--pp-ink);border-color:var(--pp-line)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* ===== page specific ===== */
+.nv2{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;min-height:44px}.nv2 b{text-align:center;font-size:17px}
+.foot{position:absolute;left:12px;right:12px;bottom:30px;z-index:6}
+.dim{position:absolute;inset:0;background:var(--pp-scrim);z-index:10}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:20;border-radius:28px 28px 0 0;padding:10px 16px 34px;background:var(--pp-sheet);border-top:1px solid var(--pp-line);box-shadow:inset 0 1px 0 var(--pp-spec);display:flex;flex-direction:column;gap:12px}
+.grab{align-self:center;width:40px;height:5px;border-radius:3px;background:var(--pp-line)}
+.sheet .ttl{display:flex;align-items:center;justify-content:space-between}.sheet .ttl b{font-size:20px}
+.fld{min-height:48px;padding:0 14px;display:flex;align-items:center;gap:8px;border-radius:16px;background:var(--pp-surface-2);border:1px solid var(--pp-line);font-weight:600}
+.fld.focus{border-color:var(--pp-a);box-shadow:0 0 0 3px var(--pp-ring)}.fld .i{color:var(--pp-muted);margin-left:auto}.fld small{margin-left:auto;font-weight:500;color:var(--pp-muted);font-size:13px}
+.seg{display:grid;grid-template-columns:repeat(var(--k,2),1fr);padding:4px;border-radius:999px;background:var(--pp-surface-2);border:1px solid var(--pp-line)}
+.seg button{min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font-weight:600;font-size:14px;color:var(--pp-muted);text-align:center}.seg .i{width:17px;height:17px}
+.seg .on{background:var(--pp-sheet);color:var(--pp-ink);font-weight:700;box-shadow:inset 0 1px 0 var(--pp-spec),0 2px 8px color-mix(in srgb,var(--pp-ink) 14%,transparent)}
+/* plan step row */
+.st{display:flex;gap:12px;align-items:flex-start;padding:10px 0;min-height:60px}.st+.st{border-top:1px solid var(--pp-line)}
+.dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--pp-muted);display:grid;place-items:center;flex:none;margin-top:1px}.dot .i{width:15px;height:15px;stroke-width:3}
+.dot.done{background:var(--pp-ok);border-color:var(--pp-ok);color:var(--pp-bg)}.dot.cur{border-color:var(--pp-a);background:color-mix(in srgb,var(--pp-a) 18%,transparent)}
+.st .bd{flex:1;min-width:0}.st .bd b{display:block;font-size:15px}.st.dn .bd b{color:var(--pp-muted);text-decoration:line-through;text-decoration-thickness:1px}
+.st .mt{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}.st .val{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.k-step{--tone:var(--pp-muted);--tone-bg:var(--pp-surface-2)}.k-task{--tone:var(--pp-info);--tone-bg:var(--pp-info-bg)}.k-amt{--tone:var(--pp-ok);--tone-bg:var(--pp-ok-bg)}.k-tar{--tone:var(--v6-link);--tone-bg:color-mix(in srgb,var(--pp-a) 16%,transparent)}
+.chip.k-step{border:1px solid var(--pp-line)}
+/* roadmap */
+.rm{position:relative;padding-left:34px;display:flex;flex-direction:column}
+.rm::before{content:"";position:absolute;left:11px;top:6px;bottom:20px;width:2px;background:var(--pp-line)}
+.mo{position:relative;padding-bottom:10px}.mo::before{content:"";position:absolute;left:-34px;top:0;width:24px;height:24px;border-radius:50%;background:var(--pp-bg);border:2px solid var(--pp-muted)}
+.mo.dn::before{background:var(--pp-ok);border-color:var(--pp-ok)}.mo.now::before{border-color:var(--pp-a);background:color-mix(in srgb,var(--pp-a) 22%,var(--pp-bg))}
+.mo.dn::after{content:"";position:absolute;left:-27px;top:5px;width:10px;height:5px;border-left:2.5px solid var(--pp-bg);border-bottom:2.5px solid var(--pp-bg);rotate:-45deg}
+.mo h4{display:flex;align-items:center;gap:8px;min-height:24px;font-size:15px}.mo h4 span{font-size:12px;font-weight:500;color:var(--pp-muted)}
+.sc{display:flex;gap:10px;align-items:center;min-height:52px;margin-top:6px;padding:8px 12px;border-radius:16px;background:linear-gradient(180deg,var(--pp-sheen),transparent 55%),var(--pp-card);border:1px solid var(--pp-line)}
+.sc .bd{flex:1;min-width:0}.sc .bd b{display:block;font-size:14px}.sc .mt{display:flex;gap:6px;margin-top:3px;flex-wrap:wrap}.sc.dn .bd b{color:var(--pp-muted);text-decoration:line-through;text-decoration-thickness:1px}
+.sc .dot{width:24px;height:24px;margin-top:0}.sc .dot .i{width:13px;height:13px}
+/* option cards */
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{position:relative;display:flex;gap:10px;align-items:flex-start;min-height:72px;padding:10px 12px;border-radius:16px;background:var(--pp-surface-2);border:1px solid var(--pp-line)}
+.opt b{display:block;font-size:15px}.opt span.d{display:block;font-size:12px;color:var(--pp-muted);margin-top:1px}
+.opt.on{border-color:var(--pp-a);background:color-mix(in srgb,var(--pp-a) 14%,transparent)}.opt .tk{position:absolute;top:8px;right:8px;width:18px;height:18px;border-radius:50%;background:var(--pp-a);color:var(--v6-on-lit);display:grid;place-items:center}.opt .tk .i{width:12px;height:12px;stroke-width:3.2}
+.opt.dis b,.opt.dis span.d{color:var(--pp-muted)}
+.rad{display:flex;gap:12px;align-items:center;min-height:64px;padding:10px 12px;border-radius:18px;background:var(--pp-surface-2);border:1px solid var(--pp-line)}
+.rad.on{border-color:var(--pp-a);background:color-mix(in srgb,var(--pp-a) 14%,transparent)}.rad b{display:block;font-size:15px}.rad span.d{font-size:13px;color:var(--pp-muted)}
+.rad .ro{width:22px;height:22px;border-radius:50%;border:2px solid var(--pp-muted);margin-left:auto;display:grid;place-items:center;flex:none}.rad.on .ro{border-color:var(--pp-a);background:var(--pp-a);color:var(--v6-on-lit)}.rad .ro .i{width:12px;height:12px;stroke-width:3.2}
+.spark{display:flex;align-items:flex-end;gap:4px;height:44px}.spark i{flex:1;height:var(--h);border-radius:4px 4px 2px 2px;background:var(--pp-ok);opacity:.85}
+.callout{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:18px;background:var(--pp-info-bg);border:1px dashed var(--pp-info);font-size:13px}.callout .i{color:var(--pp-info);margin-top:1px}.callout b{display:block;font-size:14px}
+.toast{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;border-radius:18px;background:var(--pp-sheet);border:1px solid var(--pp-line);box-shadow:var(--pp-shadow-card)}
+.ba{display:grid;grid-template-columns:1fr 28px 1fr;gap:6px;align-items:center}.ba .gc{padding:12px;border-radius:18px}.ba .arr{display:grid;place-items:center;color:var(--pp-muted)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.5v.01"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="tasks" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></symbol>
+<symbol id="wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v3"/><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="16.5" cy="13.5" r="1.2"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4M5 5h12l-2 4 2 4H5"/></symbol>
+<symbol id="split" viewBox="0 0 24 24"><path d="M12 3v7M12 10l-6 4v7M12 10l6 4v7"/></symbol>
+<symbol id="ramp" viewBox="0 0 24 24"><path d="M4 20h4v-4h4v-4h4V8h4M4 20h16"/></symbol>
+<symbol id="repeat" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="road" viewBox="0 0 24 24"><path d="M7 3v18M7 6h9M7 12h12M7 18h7"/></symbol>
+</defs></svg>
+
+<header class="top"><div><a class="back" href="index.html">Back to gallery</a><h1>15 Goal plan builder</h1>
+<p>Every goal in every area gets a Plan: a list of steps that is not always a to-do. A step has a title, a when (a month, a date, or no date) and one of four kinds: Step (a marker), Task (also creates a linked to-do), Amount (money set aside that month) and Target (a measured value by that month). Shown on Fitness 10K, Personal Learn Dutch and Finance House, with the add-step sheet, a template builder, a month-by-month roadmap and the rule for how done steps move progress. Dark mode only (this page is a flow, not a palette check). Dummy "today" is 21 December 2026.</p>
+<p>Related: <a href="14-savings-allocation-timeline.html" style="text-decoration:underline">14 Savings allocation and Timeline</a>.</p></div>
+<button class="tg" id="tg">Flip all frames light/dark</button></header>
+
+<main class="stage">
+
+<!-- ================= A: Fitness 10K ================= -->
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="nv2"><button class="ib" aria-label="Back"><svg class="i" style="rotate:180deg"><use href="#chev"/></svg></button><b>10K run</b><button class="ib" aria-label="Edit goal"><svg class="i"><use href="#more"/></svg></button></div>
+  <div class="gc" style="display:flex;flex-direction:column;gap:10px">
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip info"><svg class="i"><use href="#target"/></svg>Plan</span><span class="chip neu">Fitness &middot; race 18 Apr 2027</span></div>
+   <div class="big">1 of 5 steps</div>
+   <div class="bar" style="height:8px"><i style="--w:20%"></i></div>
+   <div class="sm">Next: Run 3 km by the end of January</div>
+  </div>
+  <div class="sh" style="margin-top:0"><h3>Plan</h3><a href="#">Roadmap view</a></div>
+  <div class="gc" style="padding:2px 14px">
+   <div class="st dn"><span class="dot done"><svg class="i"><use href="#check"/></svg></span><div class="bd"><b>Buy running shoes</b><div class="mt"><span class="chip neu"><svg class="i"><use href="#cal"/></svg>Dec 2026</span><span class="chip k-task"><svg class="i"><use href="#tasks"/></svg>Task</span><span class="chip neu"><svg class="i"><use href="#link"/></svg>To-do linked</span></div></div></div>
+   <div class="st"><span class="dot cur"></span><div class="bd"><b>Run 3 km</b><div class="mt"><span class="chip neu"><svg class="i"><use href="#cal"/></svg>Jan 2027</span><span class="chip k-tar"><svg class="i"><use href="#target"/></svg>Target</span></div></div><span class="val">3 km</span></div>
+   <div class="st"><span class="dot"></span><div class="bd"><b>Run 5 km</b><div class="mt"><span class="chip neu"><svg class="i"><use href="#cal"/></svg>Feb 2027</span><span class="chip k-tar"><svg class="i"><use href="#target"/></svg>Target</span></div></div><span class="val">5 km</span></div>
+   <div class="st"><span class="dot"></span><div class="bd"><b>Run 8 km</b><div class="mt"><span class="chip neu"><svg class="i"><use href="#cal"/></svg>Mar 2027</span><span class="chip k-tar"><svg class="i"><use href="#target"/></svg>Target</span></div></div><span class="val">8 km</span></div>
+   <div class="st"><span class="dot"></span><div class="bd"><b>Race day 10K</b><div class="mt"><span class="chip neu"><svg class="i"><use href="#cal"/></svg>18 Apr 2027</span><span class="chip k-step"><svg class="i"><use href="#flag"/></svg>Step</span></div></div></div>
+  </div>
+ </div>
+ <span class="co" style="top:216px;left:344px">1</span><span class="co" style="top:338px;left:340px">2</span><span class="co" style="top:386px;left:48px">3</span><span class="co" style="top:466px;left:230px">4</span>
+ <div class="foot"><button class="btn p"><svg class="i"><use href="#plus"/></svg>Add step</button></div>
+ <i class="hi"></i>
+</div>
+<h2>A. Fitness goal detail with Plan (dark)</h2>
+<ol class="lg"><li>Progress reads "done steps of all steps". The summary names the next open step.</li><li>The Plan section is a flat list of steps, each with a status circle (tick when done, accent ring for the next one), a title, and chips for when and kind. Roadmap view (frame B) is the same data grouped by month.</li><li>Kind chips always carry a glyph and a word: Step (flag), Task (checklist, with "To-do linked"), Target (bullseye, the measured value on the right). Amount appears in Finance goals (frame C).</li><li>One primary action at the bottom: Add step (frame D). Templates live in the Plan header menu (frame E).</li></ol>
+</figure>
+
+<!-- ================= B: Learn Dutch roadmap ================= -->
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="nv2"><button class="ib" aria-label="Back"><svg class="i" style="rotate:180deg"><use href="#chev"/></svg></button><b>Learn Dutch</b><button class="ib" aria-label="Edit goal"><svg class="i"><use href="#more"/></svg></button></div>
+  <div class="gc" style="display:flex;flex-direction:column;gap:8px">
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip info"><svg class="i"><use href="#target"/></svg>Plan</span><span class="chip neu">Personal &middot; Growth</span><span class="chip neu">Long term &middot; Dec 2027</span></div>
+   <div style="display:flex;align-items:baseline;justify-content:space-between"><div class="big">1 of 10 steps</div><span class="chip neu">No to-dos</span></div>
+   <div class="bar" style="height:8px"><i style="--w:10%"></i></div>
+  </div>
+  <div class="sh" style="margin-top:0"><h3>Plan</h3>
+   <div class="seg" style="--k:2;width:190px"><button aria-pressed="false">Steps</button><button class="on" aria-pressed="true"><svg class="i"><use href="#road"/></svg>Roadmap</button></div></div>
+  <div class="rm">
+   <div class="mo dn"><h4>Dec 2026 <span>1 of 1 done</span></h4>
+    <div class="sc dn"><span class="dot done"><svg class="i"><use href="#check"/></svg></span><div class="bd"><b>Finish A1 basics</b><div class="mt"><span class="chip k-step"><svg class="i"><use href="#flag"/></svg>Step</span></div></div></div></div>
+   <div class="mo now"><h4>Jan 2027 <span>2 steps</span></h4>
+    <div class="sc"><span class="dot cur"></span><div class="bd"><b>Learn 300 words</b><div class="mt"><span class="chip k-tar"><svg class="i"><use href="#target"/></svg>Target</span></div></div><b style="font-size:14px">300 words</b></div>
+    <div class="sc"><span class="dot"></span><div class="bd"><b>Two lessons a week</b><div class="mt"><span class="chip k-step"><svg class="i"><use href="#flag"/></svg>Step</span></div></div></div></div>
+   <div class="mo"><h4>Feb 2027 <span>1 step</span></h4>
+    <div class="sc"><span class="dot"></span><div class="bd"><b>Ten-minute chat each week</b><div class="mt"><span class="chip k-step"><svg class="i"><use href="#flag"/></svg>Step</span></div></div></div></div>
+   <div class="mo"><h4>Mar to Jun 2027 <span>5 more steps</span></h4>
+    <button class="sc" style="width:100%;color:var(--v6-link);font-weight:700;font-size:14px;min-height:44px;justify-content:center">Show all months</button></div>
+   <div class="mo"><h4>No date <span>1 step</span></h4>
+    <div class="sc"><span class="dot"></span><div class="bd"><b>Find a conversation partner</b><div class="mt"><span class="chip k-step"><svg class="i"><use href="#flag"/></svg>Step</span><span class="chip neu">Anytime</span></div></div></div></div>
+  </div>
+ </div>
+ <span class="co" style="top:196px;left:344px">1</span><span class="co" style="top:352px;left:6px">2</span><span class="co" style="top:540px;left:340px">3</span><span class="co" style="top:640px;left:340px">4</span>
+ <div class="foot"><button class="btn p"><svg class="i"><use href="#plus"/></svg>Add step</button></div>
+ <i class="hi"></i>
+</div>
+<h2>B. Personal goal, roadmap view (dark)</h2>
+<ol class="lg"><li>A Personal goal with no to-dos at all: "No to-dos" is stated, so a plan made only of Steps and Targets is clearly fine.</li><li>The roadmap is a vertical, month-by-month rail: a filled tick node for a finished month, an accent node for the current month, empty nodes for later months. Step cards sit under their month.</li><li>Months with many steps collapse ("Mar to Jun, 5 more steps") to keep one screen; steps without a date live in a "No date" group at the end, they still count in progress.</li><li>Segmented switch Steps | Roadmap changes only the grouping, never the data. Tap a card to edit the step.</li></ol>
+</figure>
+
+<!-- ================= C: Finance House ================= -->
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="nv2"><button class="ib" aria-label="Back"><svg class="i" style="rotate:180deg"><use href="#chev"/></svg></button><b>House in Belgium</b><button class="ib" aria-label="Edit goal"><svg class="i"><use href="#more"/></svg></button></div>
+  <div class="gc" style="display:flex;flex-direction:column;gap:8px">
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip info"><svg class="i"><use href="#wallet"/></svg>Savings goal</span><span class="chip neu">Long term &middot; Dec 2028</span></div>
+   <div style="display:flex;align-items:baseline;justify-content:space-between"><div class="big">&euro; 16,400</div><span class="sm">of &euro; 20,000 deposit</span></div>
+   <div class="bar" style="height:8px"><i style="--w:82%;--c:var(--pp-water-1)"></i></div>
+   <div class="sm">Plan: 2 of 38 steps done</div>
+  </div>
+  <div class="callout"><svg class="i"><use href="#link"/></svg><div><b>Amount steps are the Savings month plan</b>Change a month here or in Savings &gt; Allocate: it is the same number, stored once.</div></div>
+  <div class="sh" style="margin-top:0"><h3>Plan</h3><a href="#">Build from template</a></div>
+  <div class="gc" style="padding:2px 14px">
+   <div class="st dn"><span class="dot done"><svg class="i"><use href="#check"/></svg></span><div class="bd"><b>Save for December</b><div class="mt"><span class="chip neu"><svg class="i"><use href="#cal"/></svg>Dec 2026</span><span class="chip k-amt"><svg class="i"><use href="#wallet"/></svg>Amount</span></div></div><span class="val">&euro; 250</span></div>
+   <div class="st"><span class="dot cur"></span><div class="bd"><b>Pay house tax</b><div class="mt"><span class="chip neu"><svg class="i"><use href="#cal"/></svg>2 Jan 2027</span><span class="chip k-task"><svg class="i"><use href="#tasks"/></svg>Task</span><span class="chip neu"><svg class="i"><use href="#link"/></svg>To-do linked</span></div></div></div>
+   <div class="st"><span class="dot"></span><div class="bd"><b>Save for January</b><div class="mt"><span class="chip neu"><svg class="i"><use href="#cal"/></svg>Jan 2027</span><span class="chip k-amt"><svg class="i"><use href="#wallet"/></svg>Amount</span></div></div><span class="val">&euro; 350</span></div>
+   <div class="st"><span class="dot"></span><div class="bd"><b>Save for February</b><div class="mt"><span class="chip neu"><svg class="i"><use href="#cal"/></svg>Feb 2027</span><span class="chip k-amt"><svg class="i"><use href="#wallet"/></svg>Amount</span></div></div><span class="val">&euro; 250</span></div>
+   <button class="st" style="width:100%;min-height:44px;align-items:center;justify-content:center;color:var(--v6-link);font-weight:700;font-size:14px">Show 34 more months</button>
+   <div class="st"><span class="dot"></span><div class="bd"><b>Mortgage pre-approval</b><div class="mt"><span class="chip neu"><svg class="i"><use href="#cal"/></svg>Dec 2027</span><span class="chip k-step"><svg class="i"><use href="#flag"/></svg>Step</span></div></div></div>
+  </div>
+ </div>
+ <span class="co" style="top:376px;left:344px">1</span><span class="co" style="top:456px;left:340px">2</span><span class="co" style="top:512px;left:340px">3</span><span class="co" style="top:672px;left:48px">4</span>
+ <div class="foot"><button class="btn p"><svg class="i"><use href="#plus"/></svg>Add step</button></div>
+ <i class="hi"></i>
+</div>
+<h2>C. Finance goal House: amount steps plus a Step (dark)</h2>
+<ol class="lg"><li>Annotation in the screen itself: Amount steps are the same data as the month x goal grid and the Allocate sheet on page 14 (the goal's monthly plan). One source of truth; no second copy to keep in sync.</li><li>Amount steps are one per month with the planned amount on the right. A step is done when what was saved that month reaches the planned amount (from the same grid), so Dec 2026 ticks itself.</li><li>Task step "Pay house tax" also exists as a to-do and shows "To-do linked"; ticking either one ticks both.</li><li>"Mortgage pre-approval" is a plain Step on Dec 2027: a milestone with no money and no to-do. Long runs of months collapse into "Show 34 more months".</li></ol>
+</figure>
+
+<!-- ================= D: Add step sheet ================= -->
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="nv2"><button class="ib" aria-label="Back"><svg class="i" style="rotate:180deg"><use href="#chev"/></svg></button><b>10K run</b><span></span></div>
+  <div class="gc"><div class="big">1 of 5 steps</div></div>
+ </div>
+ <div class="dim"></div>
+ <div class="sheet">
+  <i class="grab"></i>
+  <div class="ttl"><b>Add step</b><button class="ib" aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+  <div><div class="sub" style="margin-bottom:6px">Title</div><div class="fld focus">Run 5 km</div></div>
+  <div><div class="sub" style="margin-bottom:6px">When</div>
+   <div class="seg" style="--k:3"><button class="on" aria-pressed="true"><svg class="i"><use href="#check"/></svg>Month</button><button aria-pressed="false">Date</button><button aria-pressed="false">No date</button></div>
+   <div class="fld" style="margin-top:8px">Feb 2027<svg class="i"><use href="#chev"/></svg></div></div>
+  <div><div class="sub" style="margin-bottom:6px">Kind</div>
+   <div class="opts">
+    <div class="opt"><span class="mi neu"><svg class="i"><use href="#flag"/></svg></span><div><b>Step</b><span class="d">A marker, nothing to schedule</span></div></div>
+    <div class="opt"><span class="mi info"><svg class="i"><use href="#tasks"/></svg></span><div><b>Task</b><span class="d">Also creates a to-do</span></div></div>
+    <div class="opt dis"><span class="mi neu"><svg class="i"><use href="#lock"/></svg></span><div><b>Amount</b><span class="d">Money goals only</span></div></div>
+    <div class="opt on"><span class="tk"><svg class="i"><use href="#check"/></svg></span><span class="mi acc"><svg class="i"><use href="#target"/></svg></span><div><b>Target</b><span class="d">A value you reach by then</span></div></div>
+   </div></div>
+  <div><div class="sub" style="margin-bottom:6px">Value to reach</div><div class="fld">5<small>km &middot; read from your runs</small></div></div>
+  <button class="btn p">Add step</button>
+ </div>
+ <span class="co" style="top:294px;left:340px">1</span><span class="co" style="top:372px;left:340px">2</span><span class="co" style="top:456px;left:340px">3</span><span class="co" style="top:640px;left:340px">4</span>
+ <i class="hi"></i>
+</div>
+<h2>D. Add step sheet (dark)</h2>
+<ol class="lg"><li>Title first; everything else has a sensible default (Month = this month, kind = Step), so a step takes two taps and a title.</li><li>When: Month, Date or No date, as a three-way switch with a tick on the chosen one. Month and Date show a picker row under it.</li><li>Kind: four cards, single choice (tick plus accent border). Each says what it does in one line. Amount is shown but disabled in non-money goals (lock glyph and reason), see open questions.</li><li>Kind-specific field appears under: Target asks for the value and unit (read from Health or Savings when it can), Amount for the money, Task shows the "creates a to-do" line. One button, Add step.</li></ol>
+</figure>
+
+<!-- ================= E: Template ================= -->
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="nv2"><button class="ib" aria-label="Back"><svg class="i" style="rotate:180deg"><use href="#chev"/></svg></button><b>House in Belgium</b><span></span></div>
+  <div class="gc"><div class="big">&euro; 16,400</div></div>
+ </div>
+ <div class="dim"></div>
+ <div class="sheet">
+  <i class="grab"></i>
+  <div class="ttl"><b>Build plan from template</b><button class="ib" aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+  <div style="display:grid;gap:8px">
+   <div class="rad"><span class="mi info" style="width:36px;height:36px;border-radius:12px"><svg class="i"><use href="#split"/></svg></span><div><b>Even split</b><span class="d">Same amount every month</span></div><span class="ro"></span></div>
+   <div class="rad on"><span class="mi acc" style="width:36px;height:36px;border-radius:12px"><svg class="i"><use href="#ramp"/></svg></span><div><b>Ramp up</b><span class="d">Start small, grow each month</span></div><span class="ro"><svg class="i"><use href="#check"/></svg></span></div>
+   <div class="rad"><span class="mi ok" style="width:36px;height:36px;border-radius:12px"><svg class="i"><use href="#repeat"/></svg></span><div><b>Monthly habit</b><span class="d">The same step every month</span></div><span class="ro"></span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+   <div><div class="sub" style="margin-bottom:6px">From</div><div class="fld">Jan 2027</div></div>
+   <div><div class="sub" style="margin-bottom:6px">To</div><div class="fld">Dec 2027</div></div>
+   <div><div class="sub" style="margin-bottom:6px">First month</div><div class="fld focus">&euro; 150</div></div>
+   <div><div class="sub" style="margin-bottom:6px">Last month</div><div class="fld">&euro; 350</div></div>
+  </div>
+  <div class="gc" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;border-radius:18px">
+   <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14px">Preview: 12 Amount steps</b><span class="chip k-amt"><svg class="i"><use href="#wallet"/></svg>Total &euro; 3,000</span></div>
+   <div class="spark" role="img" aria-label="Amounts grow from 150 in January to 350 in December"><i style="--h:43%"></i><i style="--h:48%"></i><i style="--h:53%"></i><i style="--h:59%"></i><i style="--h:64%"></i><i style="--h:69%"></i><i style="--h:74%"></i><i style="--h:79%"></i><i style="--h:84%"></i><i style="--h:90%"></i><i style="--h:95%"></i><i style="--h:100%"></i></div>
+   <div class="sm" style="display:flex;justify-content:space-between"><span>Jan &euro; 150</span><span>Jun &euro; 241</span><span>Dec &euro; 350</span></div>
+  </div>
+  <div class="sm">Adds to the plan; steps you already have are kept. Each step stays editable.</div>
+  <button class="btn p">Create 12 steps</button>
+ </div>
+ <span class="co" style="top:280px;left:340px">1</span><span class="co" style="top:460px;left:340px">2</span><span class="co" style="top:568px;left:340px">3</span><span class="co" style="top:704px;left:340px">4</span>
+ <i class="hi"></i>
+</div>
+<h2>E. Build plan from template (dark)</h2>
+<ol class="lg"><li>Three radio cards (one chosen, with tick): Even split, Ramp up, Monthly habit.</li><li>Only the fields the template needs: a month range, plus amounts or values. Even split asks for one total; Monthly habit asks for the step title instead of amounts.</li><li>A live preview shows what will be created (bars, first, middle, last values and the total) so nothing is a surprise. The step kind follows the goal: Amount for money, Target for measured, Step for the rest.</li><li>Creating adds steps; it never deletes existing ones. For Savings these amounts land straight in the month plan (page 14).</li></ol>
+</figure>
+
+<!-- ================= F: progress ================= -->
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="nv2"><button class="ib" aria-label="Back"><svg class="i" style="rotate:180deg"><use href="#chev"/></svg></button><b>How steps move progress</b><span></span></div>
+  <div class="toast" role="status"><span class="mi ok" style="width:32px;height:32px;border-radius:11px"><svg class="i"><use href="#check"/></svg></span><div style="flex:1"><b style="display:block;font-size:14px">Run 3 km done</b><span class="sm">Health logged 3.2 km on 4 Jan</span></div></div>
+  <div class="ba">
+   <div class="gc"><div class="sub">Before</div><div style="font-size:20px;font-weight:800;margin:2px 0 8px">1 of 5</div><div class="bar" style="height:8px"><i style="--w:20%"></i></div><div class="sm" style="margin-top:6px">20%</div></div>
+   <span class="arr"><svg class="i"><use href="#arrow"/></svg></span>
+   <div class="gc" style="border-color:var(--pp-ok)"><div class="sub">After</div><div style="font-size:20px;font-weight:800;margin:2px 0 8px">2 of 5</div><div class="bar" style="height:8px"><i style="--w:40%"></i></div><div class="sm" style="margin-top:6px">40%</div></div>
+  </div>
+  <div class="sh" style="margin-top:0"><h3>A step is done when</h3></div>
+  <div class="gc" style="padding:2px 14px">
+   <div class="st"><span class="chip k-step" style="margin-top:2px;width:76px;justify-content:center"><svg class="i"><use href="#flag"/></svg>Step</span><div class="bd"><b style="font-weight:500;font-size:14px">You tick it.</b></div></div>
+   <div class="st"><span class="chip k-task" style="margin-top:2px;width:76px;justify-content:center"><svg class="i"><use href="#tasks"/></svg>Task</span><div class="bd"><b style="font-weight:500;font-size:14px">Its linked to-do is done; ticking the step ticks the to-do too.</b></div></div>
+   <div class="st"><span class="chip k-amt" style="margin-top:2px;width:76px;justify-content:center"><svg class="i"><use href="#wallet"/></svg>Amount</span><div class="bd"><b style="font-weight:500;font-size:14px">Saved that month reaches the planned amount (from Savings).</b></div></div>
+   <div class="st"><span class="chip k-tar" style="margin-top:2px;width:76px;justify-content:center"><svg class="i"><use href="#target"/></svg>Target</span><div class="bd"><b style="font-weight:500;font-size:14px">The measured value reaches the target, or you tick it.</b></div></div>
+  </div>
+  <div class="callout"><svg class="i"><use href="#target"/></svg><div><b>Progress = done steps / all steps</b>Steps with no date count the same. In a Savings goal the main number stays saved / target in money; the step count is the second line.</div></div>
+ </div>
+ <span class="co" style="top:104px;left:340px">1</span><span class="co" style="top:196px;left:170px">2</span><span class="co" style="top:322px;left:340px">3</span><span class="co" style="top:530px;left:340px">4</span>
+ <i class="hi"></i>
+</div>
+<h2>F. How done steps move progress (dark)</h2>
+<ol class="lg"><li>When a step completes (by hand or automatically) a toast says which one and why, so automatic changes are never a mystery.</li><li>Before and after: the step count and the bar move together (1 of 5 to 2 of 5, 20% to 40%).</li><li>Rules, one per kind, in plain words. Ticking by hand is always allowed; automatic completion only adds a tick and can be undone.</li><li>One rule for the whole goal: done steps divided by all steps. For money goals the amount stays the headline, so a Step never fakes savings.</li></ol>
+</figure>
+
+</main>
+<script>
+document.getElementById('tg').onclick=function(){document.querySelectorAll('[data-theme]').forEach(function(p){p.dataset.theme=p.dataset.theme==='dark'?'light':'dark'})};
+</script>
+</body></html>

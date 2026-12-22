@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Olai v6 proposal - 04 Calendar add forms</title>
+<style>
+/* ===== TOKEN BLOCK (copied from client/src/index.css, scoped to [data-theme] so many frames can sit on one page) ===== */
+:root{--page:#dfe4ec;--page-ink:#0f172a;--page-muted:#475569;--page-line:#b8c2d1;--frame:#05080f;--frame-shadow:rgba(2,6,23,.45);--v6-white:#fff;--co:#1d4ed8;
+--pal1:#fb923c;--pal1b:#f43f5e;--pal2:#38bdf8;--pal2b:#818cf8;--pal3:#2dd4bf;--pal3b:#38bdf8;--pal4:#a78bfa;--pal4b:#f472b6;--pal5:#34d399;--pal5b:#22d3ee;--pal6:#fbbf24;--pal6b:#f97316;--pal7:#fb7185;--pal7b:#a78bfa;--pal8:#94a3b8;--pal8b:#64748b}
+[data-theme]{--pp-a:#fb923c;--pp-a2:#f43f5e;--pp-water-1:#38bdf8;--pp-water-2:#0284c7;
+--pp-bg:#eef2f7;--pp-ink:#0f172a;--pp-muted:#5b6b86;--pp-card:rgba(255,255,255,.78);--pp-line:rgba(15,23,42,.1);--pp-on-accent:#fff;
+--pp-surface-2:color-mix(in srgb,var(--pp-ink) 4%,var(--pp-bg));--pp-sheet:color-mix(in srgb,#fff 92%,var(--pp-bg));--pp-scrim:rgba(15,23,42,.35);
+--pp-ok:#15803d;--pp-warn:#b45309;--pp-bad:#b91c1c;--pp-info:#1d4ed8;
+--pp-ok-bg:color-mix(in srgb,var(--pp-ok) 14%,transparent);--pp-warn-bg:color-mix(in srgb,var(--pp-warn) 14%,transparent);--pp-bad-bg:color-mix(in srgb,var(--pp-bad) 14%,transparent);--pp-info-bg:color-mix(in srgb,var(--pp-info) 14%,transparent);
+--pp-ring:color-mix(in srgb,var(--pp-a) 55%,transparent);--pp-shadow-card:0 6px 24px color-mix(in srgb,var(--pp-ink) 8%,transparent);
+--pp-ambient:radial-gradient(60% 45% at 12% -5%,color-mix(in srgb,var(--pp-a) 22%,transparent),transparent 70%),radial-gradient(50% 40% at 95% 8%,color-mix(in srgb,var(--pp-a2) 16%,transparent),transparent 70%);
+--pp-glass-bg:color-mix(in srgb,var(--pp-sheet) 58%,transparent);--pp-glass-filter:blur(22px) saturate(1.7);--pp-spec:rgba(255,255,255,.95);--pp-sheen:rgba(255,255,255,.65);
+--pp-glow:color-mix(in srgb,var(--pp-a) 38%,transparent);--pp-shadow-nav:0 10px 30px rgba(15,23,42,.14),0 2px 6px rgba(15,23,42,.06);--pp-lit:linear-gradient(135deg,var(--pp-a),var(--pp-a2));
+--v6-link:#b45309;--v6-on-lit:#1a1206;--v6-on-bad:#fff}
+[data-theme=dark]{--pp-bg:#0b1220;--pp-ink:#e8eef9;--pp-muted:#8b9ab5;--pp-card:rgba(148,163,184,.08);--pp-line:rgba(148,163,184,.2);
+--pp-surface-2:color-mix(in srgb,var(--pp-ink) 7%,var(--pp-bg));--pp-sheet:color-mix(in srgb,var(--pp-bg) 86%,var(--pp-ink) 14%);--pp-scrim:rgba(0,0,0,.55);
+--pp-ok:#4ade80;--pp-warn:#fbbf24;--pp-bad:#fb7185;--pp-info:#7dd3fc;--pp-shadow-card:0 8px 28px rgba(0,0,0,.4);
+--pp-ambient:radial-gradient(60% 45% at 12% -5%,color-mix(in srgb,var(--pp-a) 16%,transparent),transparent 70%),radial-gradient(50% 40% at 95% 8%,color-mix(in srgb,var(--pp-a2) 12%,transparent),transparent 70%);
+--pp-glass-bg:color-mix(in srgb,var(--pp-sheet) 52%,transparent);--pp-glass-filter:blur(24px) saturate(1.4);--pp-spec:rgba(255,255,255,.22);--pp-sheen:rgba(255,255,255,.10);
+--pp-glow:color-mix(in srgb,var(--pp-a) 45%,transparent);--pp-shadow-nav:0 14px 36px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.35);
+--v6-link:#fb923c;--v6-on-lit:#1a1206;--v6-on-bad:#2a0a10}
+/* ===== END TOKEN BLOCK ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--page)}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:var(--page-ink);line-height:1.4;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+a{color:inherit;text-decoration:none}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{max-width:1320px;margin:0 auto;padding:28px 24px 0;display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.top h1{font-size:28px;letter-spacing:-.02em}.top p{color:var(--page-muted);max-width:760px;margin-top:6px;font-size:15px}.top .back{display:inline-block;font-size:14px;color:var(--page-muted);margin-bottom:8px;text-decoration:underline}
+.tg{min-height:44px;padding:0 18px;border-radius:999px;background:var(--page-ink);color:var(--page);font-weight:600;font-size:14px}
+.stage{display:flex;flex-wrap:wrap;gap:56px 40px;justify-content:center;padding:32px 24px 80px;max-width:1560px;margin:0 auto}
+.fig{width:413px;padding:0 10px;display:flex;flex-direction:column;gap:18px}
+.fig h2{font-size:16px;margin-top:8px}.fig .cap{font-size:14px;color:var(--page-muted);margin-top:-12px}
+.lg{list-style:none;counter-reset:n;display:grid;gap:8px;font-size:14px}.lg li{counter-increment:n;display:flex;gap:10px;align-items:flex-start}
+.lg li::before{content:counter(n);flex:none;width:22px;height:22px;border-radius:50%;background:var(--co);color:var(--v6-white);font-size:12px;font-weight:800;display:grid;place-items:center}
+.ph{position:relative;width:393px;height:852px;border-radius:50px;overflow:hidden;background:var(--pp-ambient),var(--pp-bg);color:var(--pp-ink);box-shadow:0 0 0 10px var(--frame),0 0 0 11px var(--page-line),0 34px 70px var(--frame-shadow);isolation:isolate;flex:none}
+.ph::before{content:"";position:absolute;top:11px;left:50%;translate:-50% 0;width:120px;height:34px;border-radius:20px;background:var(--frame);z-index:40}
+.sb{height:47px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 32px 8px;font-size:15px;font-weight:600;position:relative;z-index:1}
+.bt{width:26px;height:12px;border:1.5px solid currentColor;border-radius:4px;position:relative}.bt::after{content:"";position:absolute;inset:1.5px 4px 1.5px 1.5px;background:currentColor;border-radius:2px}
+.hi{position:absolute;bottom:8px;left:50%;translate:-50% 0;width:134px;height:5px;border-radius:3px;background:var(--pp-ink);z-index:41;opacity:.85}
+.co{position:absolute;z-index:30;width:22px;height:22px;border-radius:50%;background:var(--co);color:var(--v6-white);font-size:12px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--v6-white)}
+.ib{position:relative;width:44px;height:44px;display:grid;place-items:center}
+.ib::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--pp-surface-2);border:1px solid var(--pp-line)}.ib svg{position:relative;width:19px;height:19px}
+.gc{border-radius:22px;padding:14px;background:linear-gradient(180deg,var(--pp-sheen),transparent 55%),var(--pp-card);border:1px solid var(--pp-line);box-shadow:inset 0 1px 0 var(--pp-spec),var(--pp-shadow-card)}
+.sm{font-size:13px;color:var(--pp-muted)}
+.ok{--tone:var(--pp-ok);--tone-bg:var(--pp-ok-bg)}.warn{--tone:var(--pp-warn);--tone-bg:var(--pp-warn-bg)}.info{--tone:var(--pp-info);--tone-bg:var(--pp-info-bg)}.acc{--tone:var(--v6-link);--tone-bg:color-mix(in srgb,var(--pp-a) 16%,transparent)}
+.ic{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:var(--tone-bg);color:var(--tone);flex:none}
+.seg{display:flex;padding:3px;border-radius:17px;background:var(--pp-surface-2);border:1px solid var(--pp-line)}
+.seg>*{flex:1;min-height:44px;display:grid;place-items:center;border-radius:14px;font-size:14px;font-weight:600;color:var(--pp-muted);text-align:center}
+.seg>.on{background:var(--pp-sheet);color:var(--pp-ink);font-weight:700;box-shadow:inset 0 1px 0 var(--pp-spec),0 2px 8px color-mix(in srgb,var(--pp-ink) 14%,transparent)}
+.btn{min-height:52px;border-radius:18px;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-align:center;border:1px solid transparent}
+.btn.p{background:var(--pp-lit);color:var(--v6-on-lit);box-shadow:0 8px 22px var(--pp-glow),inset 0 1px 0 var(--pp-spec)}.btn.g{background:var(--pp-surface-2);color:var(--pp-ink);border-color:var(--pp-line)}
+.scrim{position:absolute;inset:0;background:var(--pp-scrim);z-index:20}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:21;background:var(--pp-sheet);border-radius:28px 28px 0 0;border:1px solid var(--pp-line);border-bottom:0;padding:8px 20px 34px;box-shadow:0 -10px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:14px}
+.sheet .gr{width:36px;height:4px;border-radius:2px;background:color-mix(in srgb,var(--pp-ink) 25%,transparent);margin:0 auto 4px}
+.sheet .hh{display:flex;align-items:center;justify-content:space-between;min-height:44px}.sheet .hh h2{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.fld{display:flex;flex-direction:column;gap:6px}.lb{font-size:12px;font-weight:700;color:var(--pp-muted);letter-spacing:.04em}
+.in{min-height:48px;border-radius:14px;border:1px solid var(--pp-line);background:var(--pp-surface-2);padding:0 14px;display:flex;align-items:center;gap:10px;font-size:16px}.in .i{color:var(--pp-muted)}
+.sw{width:51px;height:31px;border-radius:999px;background:color-mix(in srgb,var(--pp-ink) 22%,transparent);position:relative;flex:none}.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:var(--v6-white);box-shadow:0 2px 4px rgba(0,0,0,.3)}.sw.on{background:var(--pp-ok)}.sw.on::after{left:22px}
+.opt{min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--pp-line);background:var(--pp-surface-2);display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--pp-muted)}
+.opt.on{background:color-mix(in srgb,var(--pp-a) 18%,transparent);border-color:var(--pp-a);color:var(--pp-ink);font-weight:700}.opt:not(.on) svg{display:none}.opt svg{width:16px;height:16px;stroke-width:3}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* ===== page specific ===== */
+.full{top:62px}.full .foot{margin-top:auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.two{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}
+.act{display:flex;align-items:center;gap:12px;min-height:64px}.act .t{flex:1}.act b{display:block;font-size:16px}
+.nest{margin-top:6px;border-radius:16px;padding:10px 12px;background:var(--pp-surface-2);border:1px dashed var(--pp-line);display:flex;align-items:center;gap:10px;font-size:15px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="tasks" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></symbol>
+</defs></svg>
+
+<header class="top"><div><a class="back" href="index.html">Back to gallery</a><h1>04 Calendar add forms</h1>
+<p>Three minimal forms, same skeleton: title, date, one reminder row (multi-select chips), one switch. "Needs an action" creates a to-do linked to this date, so nothing else needs configuring. Forms open as a tall bottom sheet over the Calendar.</p></div>
+<button class="tg" id="tg">Flip all frames light/dark</button></header>
+
+<main class="stage">
+
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="scrim"></div>
+ <div class="sheet full" role="dialog" aria-label="New appointment"><div class="gr"></div>
+  <div class="hh"><h2>New appointment</h2><button class="ib" aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+  <div class="fld"><span class="lb">TITLE</span><div class="in">Dentist</div></div>
+  <div class="two"><div class="fld"><span class="lb">DATE</span><div class="in"><svg class="i"><use href="#cal"/></svg>Mon 21 Dec</div></div><div class="fld"><span class="lb">TIME</span><div class="in"><svg class="i"><use href="#clock"/></svg>14:30</div></div></div>
+  <div class="fld"><span class="lb">REMIND ME (PICK ANY)</span><div class="chips"><span class="opt on"><svg class="i"><use href="#check"/></svg>On the day</span><span class="opt on"><svg class="i"><use href="#check"/></svg>1 day before</span><span class="opt"><svg class="i"><use href="#check"/></svg>1 week before</span><span class="opt"><svg class="i"><use href="#check"/></svg>30 days before</span></div></div>
+  <div class="gc act"><span class="ic info"><svg class="i"><use href="#tasks"/></svg></span><div class="t"><b>Needs an action</b><span class="sm">Creates a linked to-do</span></div><span class="sw" role="switch" aria-checked="false"></span></div>
+  <div class="foot"><button class="btn p">Save appointment</button></div>
+ </div>
+ <span class="co" style="top:422px;left:20px">1</span><span class="co" style="top:508px;left:340px">2</span>
+ <i class="hi"></i>
+</div>
+<h2>A. Appointment</h2>
+<ol class="lg"><li>Reminder row: tap any combination. A selected chip gets a tick and a tinted fill, so it never relies on colour. Time defaults are sensible (on the day + 1 day).</li><li>"Needs an action" is off here: a dentist visit needs no preparation. One switch instead of an extra screen.</li></ol>
+</figure>
+
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="scrim"></div>
+ <div class="sheet full" role="dialog" aria-label="New important date"><div class="gr"></div>
+  <div class="hh"><h2>New important date</h2><button class="ib" aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+  <div class="fld"><span class="lb">TITLE</span><div class="in">Passport expires</div></div>
+  <div class="fld"><span class="lb">DATE</span><div class="in"><svg class="i"><use href="#cal"/></svg>Sat 30 Sep 2028</div></div>
+  <div class="fld"><span class="lb">REMIND ME (PICK ANY)</span><div class="chips"><span class="opt"><svg class="i"><use href="#check"/></svg>On the day</span><span class="opt"><svg class="i"><use href="#check"/></svg>1 day before</span><span class="opt on"><svg class="i"><use href="#check"/></svg>1 week before</span><span class="opt on"><svg class="i"><use href="#check"/></svg>30 days before</span></div></div>
+  <div><div class="gc act"><span class="ic warn"><svg class="i"><use href="#tasks"/></svg></span><div class="t"><b>Needs an action</b><span class="sm">Creates a linked to-do</span></div><span class="sw on" role="switch" aria-checked="true"></span></div>
+   <div class="nest"><svg class="i" style="color:var(--v6-link)"><use href="#link"/></svg><span style="flex:1">To-do: Renew passport</span><span class="sm">due on the date</span></div></div>
+  <div class="foot"><button class="btn p">Save important date</button></div>
+ </div>
+ <span class="co" style="top:540px;left:300px">1</span><span class="co" style="top:604px;left:20px">2</span>
+ <i class="hi"></i>
+</div>
+<h2>B. Important date</h2>
+<ol class="lg"><li>Turning the switch on reveals one prefilled line (progressive disclosure), not a form.</li><li>The to-do is linked both ways: ticking it in Tasks marks the date as handled; the date shows a link chip in Calendar.</li></ol>
+</figure>
+
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="scrim"></div>
+ <div class="sheet full" role="dialog" aria-label="New repeating date"><div class="gr"></div>
+  <div class="hh"><h2>Yearly or repeating</h2><button class="ib" aria-label="Close"><svg class="i"><use href="#x"/></svg></button></div>
+  <div class="fld"><span class="lb">TITLE</span><div class="in">House tax renewal</div></div>
+  <div class="fld"><span class="lb">FIRST DATE</span><div class="in"><svg class="i"><use href="#cal"/></svg>Sat 2 Jan 2027</div></div>
+  <div class="fld"><span class="lb">REPEATS</span><div class="seg"><span class="on">Every year</span><span>Every month</span><span>Every week</span></div></div>
+  <div class="fld"><span class="lb">REMIND ME (PICK ANY)</span><div class="chips"><span class="opt"><svg class="i"><use href="#check"/></svg>On the day</span><span class="opt"><svg class="i"><use href="#check"/></svg>1 day before</span><span class="opt on"><svg class="i"><use href="#check"/></svg>1 week before</span><span class="opt on"><svg class="i"><use href="#check"/></svg>30 days before</span></div></div>
+  <div><div class="gc act" style="min-height:56px;padding:8px 14px"><span class="ic warn"><svg class="i"><use href="#tasks"/></svg></span><div class="t"><b>Needs an action</b></div><span class="sw on" role="switch" aria-checked="true"></span></div>
+   <div class="nest"><svg class="i" style="color:var(--v6-link)"><use href="#link"/></svg><span style="flex:1">To-do: Pay house tax</span><span class="sm">each year</span></div></div>
+  <div class="foot"><button class="btn p">Save</button></div>
+ </div>
+ <span class="co" style="top:352px;left:20px">1</span>
+ <i class="hi"></i>
+</div>
+<h2>C. Yearly or repeating</h2>
+<ol class="lg"><li>One extra row, "Repeats", as a 3-way segment. A repeating date with an action creates a fresh linked to-do each cycle, at the earliest reminder.</li></ol>
+</figure>
+
+</main>
+<script>
+document.getElementById('tg').onclick=function(){document.querySelectorAll('[data-theme]').forEach(function(p){p.dataset.theme=p.dataset.theme==='dark'?'light':'dark'})};
+</script>
+</body></html>

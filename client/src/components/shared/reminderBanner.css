@@ -1,0 +1,6 @@
+.pp-remban{position:sticky;top:var(--pp-sp-2);z-index:30;display:flex;align-items:center;gap:var(--pp-sp-3);flex-wrap:wrap;margin:0 auto var(--pp-sp-3);max-width:1120px;padding:var(--pp-sp-3) var(--pp-sp-4);border-radius:var(--pp-r-lg);background:var(--pp-card);border:1px solid var(--pp-line);box-shadow:var(--pp-shadow-card);backdrop-filter:blur(12px);color:var(--pp-ink);animation:pp-pop 220ms var(--pp-ease)}
+.pp-remban__icon{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,var(--pp-a) 16%,transparent);color:var(--pp-a2);font-size:18px;flex:none}
+.pp-remban__text{display:flex;flex-direction:column;min-width:0;flex:1 1 180px;font-size:14px}
+.pp-remban__text span{color:var(--pp-muted);font-size:13px}
+.pp-remban__actions{display:flex;gap:var(--pp-sp-2);flex:none}
+.pp-remban__actions .ant-btn{min-height:44px}

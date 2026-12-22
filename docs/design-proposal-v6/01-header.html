@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Olai v6 proposal - 01 Header</title>
+<style>
+/* ===== TOKEN BLOCK (copied from client/src/index.css, scoped to [data-theme] so many frames can sit on one page) ===== */
+:root{--page:#dfe4ec;--page-ink:#0f172a;--page-muted:#475569;--page-line:#b8c2d1;--frame:#05080f;--frame-shadow:rgba(2,6,23,.45);--v6-white:#fff;--co:#1d4ed8;
+--pal1:#fb923c;--pal1b:#f43f5e;--pal2:#38bdf8;--pal2b:#818cf8;--pal3:#2dd4bf;--pal3b:#38bdf8;--pal4:#a78bfa;--pal4b:#f472b6;--pal5:#34d399;--pal5b:#22d3ee;--pal6:#fbbf24;--pal6b:#f97316;--pal7:#fb7185;--pal7b:#a78bfa;--pal8:#94a3b8;--pal8b:#64748b}
+[data-theme]{--pp-a:#fb923c;--pp-a2:#f43f5e;--pp-water-1:#38bdf8;--pp-water-2:#0284c7;
+--pp-bg:#eef2f7;--pp-ink:#0f172a;--pp-muted:#5b6b86;--pp-card:rgba(255,255,255,.78);--pp-line:rgba(15,23,42,.1);--pp-on-accent:#fff;
+--pp-surface-2:color-mix(in srgb,var(--pp-ink) 4%,var(--pp-bg));--pp-sheet:color-mix(in srgb,#fff 92%,var(--pp-bg));--pp-scrim:rgba(15,23,42,.35);
+--pp-ok:#15803d;--pp-warn:#b45309;--pp-bad:#b91c1c;--pp-info:#1d4ed8;
+--pp-ok-bg:color-mix(in srgb,var(--pp-ok) 14%,transparent);--pp-warn-bg:color-mix(in srgb,var(--pp-warn) 14%,transparent);--pp-bad-bg:color-mix(in srgb,var(--pp-bad) 14%,transparent);--pp-info-bg:color-mix(in srgb,var(--pp-info) 14%,transparent);
+--pp-ring:color-mix(in srgb,var(--pp-a) 55%,transparent);--pp-shadow-card:0 6px 24px color-mix(in srgb,var(--pp-ink) 8%,transparent);
+--pp-ambient:radial-gradient(60% 45% at 12% -5%,color-mix(in srgb,var(--pp-a) 22%,transparent),transparent 70%),radial-gradient(50% 40% at 95% 8%,color-mix(in srgb,var(--pp-a2) 16%,transparent),transparent 70%);
+--pp-glass-bg:color-mix(in srgb,var(--pp-sheet) 58%,transparent);--pp-glass-filter:blur(22px) saturate(1.7);--pp-spec:rgba(255,255,255,.95);--pp-sheen:rgba(255,255,255,.65);
+--pp-glow:color-mix(in srgb,var(--pp-a) 38%,transparent);--pp-shadow-nav:0 10px 30px rgba(15,23,42,.14),0 2px 6px rgba(15,23,42,.06);--pp-lit:linear-gradient(135deg,var(--pp-a),var(--pp-a2));
+--v6-link:#b45309;--v6-on-lit:#1a1206;--v6-on-bad:#fff}
+[data-theme=dark]{--pp-bg:#0b1220;--pp-ink:#e8eef9;--pp-muted:#8b9ab5;--pp-card:rgba(148,163,184,.08);--pp-line:rgba(148,163,184,.2);
+--pp-surface-2:color-mix(in srgb,var(--pp-ink) 7%,var(--pp-bg));--pp-sheet:color-mix(in srgb,var(--pp-bg) 86%,var(--pp-ink) 14%);--pp-scrim:rgba(0,0,0,.55);
+--pp-ok:#4ade80;--pp-warn:#fbbf24;--pp-bad:#fb7185;--pp-info:#7dd3fc;--pp-shadow-card:0 8px 28px rgba(0,0,0,.4);
+--pp-ambient:radial-gradient(60% 45% at 12% -5%,color-mix(in srgb,var(--pp-a) 16%,transparent),transparent 70%),radial-gradient(50% 40% at 95% 8%,color-mix(in srgb,var(--pp-a2) 12%,transparent),transparent 70%);
+--pp-glass-bg:color-mix(in srgb,var(--pp-sheet) 52%,transparent);--pp-glass-filter:blur(24px) saturate(1.4);--pp-spec:rgba(255,255,255,.22);--pp-sheen:rgba(255,255,255,.10);
+--pp-glow:color-mix(in srgb,var(--pp-a) 45%,transparent);--pp-shadow-nav:0 14px 36px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.35);
+--v6-link:#fb923c;--v6-on-lit:#1a1206;--v6-on-bad:#2a0a10}
+/* ===== END TOKEN BLOCK ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--page)}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:var(--page-ink);line-height:1.4;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+a{color:inherit;text-decoration:none}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{max-width:1320px;margin:0 auto;padding:28px 24px 0;display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.top h1{font-size:28px;letter-spacing:-.02em}.top p{color:var(--page-muted);max-width:760px;margin-top:6px;font-size:15px}.top .back{display:inline-block;font-size:14px;color:var(--page-muted);margin-bottom:8px;text-decoration:underline}
+.tg{min-height:44px;padding:0 18px;border-radius:999px;background:var(--page-ink);color:var(--page);font-weight:600;font-size:14px}
+.stage{display:flex;flex-wrap:wrap;gap:56px 40px;justify-content:center;padding:32px 24px 80px;max-width:1560px;margin:0 auto}
+.fig{width:413px;padding:0 10px;display:flex;flex-direction:column;gap:18px}.fig.wide{width:min(1300px,100%);overflow-x:auto;padding:10px}
+.fig h2{font-size:16px;margin-top:8px}.fig .cap{font-size:14px;color:var(--page-muted);margin-top:-12px}
+.lg{list-style:none;counter-reset:n;display:grid;gap:8px;font-size:14px}.lg li{counter-increment:n;display:flex;gap:10px;align-items:flex-start}
+.lg li::before{content:counter(n);flex:none;width:22px;height:22px;border-radius:50%;background:var(--co);color:var(--v6-white);font-size:12px;font-weight:800;display:grid;place-items:center}
+.ph{position:relative;width:393px;height:852px;border-radius:50px;overflow:hidden;background:var(--pp-ambient),var(--pp-bg);color:var(--pp-ink);box-shadow:0 0 0 10px var(--frame),0 0 0 11px var(--page-line),0 34px 70px var(--frame-shadow);isolation:isolate;flex:none}
+.ph::before{content:"";position:absolute;top:11px;left:50%;translate:-50% 0;width:120px;height:34px;border-radius:20px;background:var(--frame);z-index:40}
+.sb{height:47px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 32px 8px;font-size:15px;font-weight:600;position:relative;z-index:1}
+.bt{width:26px;height:12px;border:1.5px solid currentColor;border-radius:4px;position:relative}.bt::after{content:"";position:absolute;inset:1.5px 4px 1.5px 1.5px;background:currentColor;border-radius:2px}
+.pg{position:absolute;inset:47px 0 0;padding:4px 12px 0;overflow:hidden;display:flex;flex-direction:column;gap:12px}
+.tabs::after{content:"";position:absolute;left:0;right:0;bottom:0;height:140px;background:linear-gradient(transparent,var(--pp-bg) 75%);z-index:5;pointer-events:none}
+.hi{position:absolute;bottom:8px;left:50%;translate:-50% 0;width:134px;height:5px;border-radius:3px;background:var(--pp-ink);z-index:41;opacity:.85}
+.co{position:absolute;z-index:30;width:22px;height:22px;border-radius:50%;background:var(--co);color:var(--v6-white);font-size:12px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--v6-white)}
+.hd{display:grid;grid-template-columns:44px 1fr auto;align-items:center;min-height:56px;padding:0 4px;border-radius:22px;background:linear-gradient(180deg,var(--pp-sheen),transparent 70%),var(--pp-glass-bg);backdrop-filter:var(--pp-glass-filter);border:1px solid var(--pp-line);box-shadow:inset 0 1px 0 var(--pp-spec),var(--pp-shadow-card)}
+.hd .nm{text-align:center;font-weight:800;font-size:18px;letter-spacing:-.01em}.hd .rt{display:flex}
+.av{width:44px;height:44px;display:grid;place-items:center}.av b{width:36px;height:36px;border-radius:50%;background:var(--pp-lit);color:var(--v6-on-lit);display:grid;place-items:center;font-size:15px;font-weight:800}
+.ib{position:relative;width:44px;height:44px;display:grid;place-items:center}
+.ib::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--pp-surface-2);border:1px solid var(--pp-line)}.ib svg{position:relative;width:19px;height:19px}
+.ib.on::before{background:color-mix(in srgb,var(--pp-a) 22%,transparent);border-color:var(--pp-a)}
+.bdg{position:absolute;top:3px;right:3px;min-width:17px;height:17px;border-radius:9px;background:var(--pp-bad);color:var(--v6-on-bad);font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 4px;z-index:2}
+.gc{border-radius:22px;padding:14px;background:linear-gradient(180deg,var(--pp-sheen),transparent 55%),var(--pp-card);border:1px solid var(--pp-line);box-shadow:inset 0 1px 0 var(--pp-spec),var(--pp-shadow-card);backdrop-filter:var(--pp-glass-filter)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tl{min-height:128px;display:flex;flex-direction:column;gap:6px}.tl .l2{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--pp-muted)}
+.big{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}.sub{font-size:12px;color:var(--pp-muted)}.sm{font-size:13px;color:var(--pp-muted)}
+.mi{width:28px;height:28px;border-radius:10px;display:grid;place-items:center;background:var(--tone-bg);color:var(--tone);flex:none}.mi .i{width:16px;height:16px}
+.ok{--tone:var(--pp-ok);--tone-bg:var(--pp-ok-bg)}.warn{--tone:var(--pp-warn);--tone-bg:var(--pp-warn-bg)}.bad{--tone:var(--pp-bad);--tone-bg:var(--pp-bad-bg)}.info{--tone:var(--pp-info);--tone-bg:var(--pp-info-bg)}.acc{--tone:var(--v6-link);--tone-bg:color-mix(in srgb,var(--pp-a) 16%,transparent)}.neu{--tone:var(--pp-muted);--tone-bg:var(--pp-surface-2)}
+.chip{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0 10px;border-radius:999px;background:var(--tone-bg);color:var(--tone);font-size:12px;font-weight:700;white-space:nowrap}.chip .i{width:14px;height:14px}
+.bar{height:6px;border-radius:999px;background:var(--pp-line);overflow:hidden}.bar i{display:block;height:100%;width:var(--w);border-radius:inherit;background:var(--c,var(--pp-ok))}
+.mk{letter-spacing:.14em}
+.sh{display:flex;justify-content:space-between;align-items:center;margin:6px 4px 0;min-height:28px}.sh h3{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--pp-muted);font-weight:700}.sh a{font-size:13px;color:var(--v6-link);font-weight:600;min-height:44px;display:flex;align-items:center}
+.rw{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0}.rw+.rw{border-top:1px solid var(--pp-line)}
+.rw .tx{flex:1;min-width:0}.rw .tx b{display:block;font-size:15px;font-weight:600}.rw .tx span{display:block;font-size:13px;color:var(--pp-muted)}
+.ic{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:var(--tone-bg);color:var(--tone);flex:none}.chv{color:var(--pp-muted)}.chv .i,.chv.i{width:18px;height:18px}
+.seg{display:flex;padding:3px;border-radius:17px;background:var(--pp-surface-2);border:1px solid var(--pp-line)}
+.seg>*{flex:1;min-height:44px;display:grid;place-items:center;border-radius:14px;font-size:14px;font-weight:600;color:var(--pp-muted);text-align:center}
+.seg>.on{background:var(--pp-sheet);color:var(--pp-ink);font-weight:700;box-shadow:inset 0 1px 0 var(--pp-spec),0 2px 8px color-mix(in srgb,var(--pp-ink) 14%,transparent)}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--pp-line);background:var(--pp-surface-2);font-size:14px;font-weight:600;color:var(--pp-muted)}
+.pill.on{color:var(--pp-ink);border-color:var(--pp-a);background:color-mix(in srgb,var(--pp-a) 16%,transparent);font-weight:700}
+.btn{min-height:52px;border-radius:18px;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;text-align:center;border:1px solid transparent}
+.btn.p{background:var(--pp-lit);color:var(--v6-on-lit);box-shadow:0 8px 22px var(--pp-glow),inset 0 1px 0 var(--pp-spec)}.btn.g{background:var(--pp-surface-2);color:var(--pp-ink);border-color:var(--pp-line)}.btn.d{background:var(--pp-bad);color:var(--v6-on-bad)}.btn.off{background:var(--pp-surface-2);color:var(--pp-muted);border:1px dashed var(--pp-line)}
+.tb{position:absolute;left:12px;right:12px;bottom:26px;height:64px;z-index:6;display:flex;padding:0 6px;border-radius:32px;background:linear-gradient(180deg,var(--pp-sheen),transparent 62%),var(--pp-glass-bg);backdrop-filter:var(--pp-glass-filter);border:1px solid color-mix(in srgb,var(--pp-line) 60%,transparent);box-shadow:inset 0 1px 0 var(--pp-spec),inset 0 0 24px color-mix(in srgb,var(--pp-a) 7%,transparent),var(--pp-shadow-nav)}
+.tb .ind{position:absolute;top:4px;bottom:6px;left:calc(6px + var(--i) * (100% - 12px) / 4);width:calc((100% - 12px) / 4);border-radius:26px;background:color-mix(in srgb,var(--pp-a) 16%,transparent);box-shadow:inset 0 1px 0 var(--pp-spec),0 0 0 1px color-mix(in srgb,var(--pp-a) 30%,transparent)}
+.ti{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px;font-size:11px;font-weight:500;color:var(--pp-muted)}.ti svg{width:22px;height:22px}.ti.on{color:var(--pp-ink);font-weight:700}
+.fab{position:absolute;right:20px;bottom:104px;z-index:7;width:56px;height:56px;border-radius:50%;background:var(--pp-lit);color:var(--v6-on-lit);display:grid;place-items:center;box-shadow:0 10px 24px var(--pp-glow),inset 0 1px 0 var(--pp-spec)}.fab svg{width:26px;height:26px;stroke-width:2.4}
+.scrim{position:absolute;inset:0;background:var(--pp-scrim);z-index:20}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:21;background:var(--pp-sheet);border-radius:28px 28px 0 0;border:1px solid var(--pp-line);border-bottom:0;padding:8px 20px 34px;box-shadow:0 -10px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:14px}
+.sheet .gr{width:36px;height:4px;border-radius:2px;background:color-mix(in srgb,var(--pp-ink) 25%,transparent);margin:0 auto 4px}
+.sheet .hh{display:flex;align-items:center;justify-content:space-between;min-height:44px}.sheet .hh h2{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.fld{display:flex;flex-direction:column;gap:6px}.lb{font-size:12px;font-weight:700;color:var(--pp-muted);letter-spacing:.04em}
+.in{min-height:48px;border-radius:14px;border:1px solid var(--pp-line);background:var(--pp-surface-2);padding:0 14px;display:flex;align-items:center;gap:10px;font-size:16px}.in .ph2{color:var(--pp-muted)}.in .i{color:var(--pp-muted)}
+.sw{width:51px;height:31px;border-radius:999px;background:color-mix(in srgb,var(--pp-ink) 22%,transparent);position:relative;flex:none}.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:var(--v6-white);box-shadow:0 2px 4px rgba(0,0,0,.3)}.sw.on{background:var(--pp-ok)}.sw.on::after{left:22px}
+.cb{width:26px;height:26px;border-radius:9px;border:2px solid var(--pp-muted);display:grid;place-items:center;flex:none}.cb.on{background:var(--pp-a);border-color:var(--pp-a);color:var(--v6-on-lit)}.cb:not(.on) svg{display:none}.cb svg{width:16px;height:16px;stroke-width:3}
+.opt{min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--pp-line);background:var(--pp-surface-2);display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--pp-muted)}
+.opt.on{background:color-mix(in srgb,var(--pp-a) 18%,transparent);border-color:var(--pp-a);color:var(--pp-ink);font-weight:700}.opt:not(.on) svg{display:none}.opt svg{width:16px;height:16px;stroke-width:3}
+.cd{align-self:center;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 6px 0 16px;border-radius:999px;background:var(--pp-glass-bg);backdrop-filter:var(--pp-glass-filter);border:1px solid var(--pp-line);box-shadow:inset 0 1px 0 var(--pp-spec);font-size:13px;font-weight:600}
+.cd button{min-height:36px;padding:0 14px;border-radius:999px;background:var(--pp-surface-2);border:1px solid var(--pp-line);font-weight:700}
+.pnl{background:var(--pp-bg);color:var(--pp-ink);border-radius:22px;padding:8px 16px;border:1px solid var(--pp-line)}
+.dlg{position:absolute;left:50%;top:44%;translate:-50% -50%;width:290px;z-index:22;border-radius:28px;background:var(--pp-sheet);border:1px solid var(--pp-line);padding:26px 20px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.dlg h2{font-size:18px}.dlg p{font-size:14px;color:var(--pp-muted)}.dlg .btn{margin-top:6px;border-radius:14px;min-height:48px;font-size:16px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v3"/><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="16.5" cy="13.5" r="1.2"/></symbol>
+<symbol id="pulse" viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></symbol>
+<symbol id="tasks" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="eyeoff" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7c2 0 3.8.7 5.3 1.7M22 12s-4 7-10 7c-2 0-3.8-.7-5.3-1.7M3 3l18 18M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="gift" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M12 9v12M3 13h18M12 9c-2-4-6-3-5 0M12 9c2-4 6-3 5 0"/></symbol>
+<symbol id="walk" viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8"/><path d="M12 8l-3 4 3 3-1 6M12 8l4 3 3 1M9 12l-3 1"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></symbol>
+<symbol id="repeat" viewBox="0 0 24 24"><path d="M4 12a7 7 0 0 1 12-5l3 3M20 12a7 7 0 0 1-12 5l-3-3M19 4v6h-6M5 20v-6h6"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+<symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5.5a3 3 0 0 1 0 5.6M18 14.5c2 .8 3 2.8 3 5.5"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+<symbol id="face" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 10v1.5M15 10v1.5M12 10v3h-1M9 16c1.7 1.3 4.3 1.3 6 0"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15 12 20 12 20z"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+<symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.5v.01"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+</defs></svg>
+
+<header class="top"><div><a class="back" href="index.html">Back to gallery</a><h1>01 Header</h1>
+<p>Avatar left, app name centre, then four icons in a fixed order: calendar, amounts eye, sun/moon, bell. Each icon keeps a 44px hit area (36px visible disc). Money is masked by default; one tap plus Face ID reveals it for a limited time.</p></div>
+<button class="tg" id="tg">Flip all frames light/dark</button></header>
+
+<main class="stage">
+
+<figure class="fig">
+<div class="ph tabs" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="hd">
+   <button class="av" aria-label="Open profile menu"><b>P</b></button>
+   <div class="nm">Olai</div>
+   <div class="rt">
+    <button class="ib" aria-label="Open calendar"><svg class="i"><use href="#cal"/></svg></button>
+    <button class="ib" aria-label="Show amounts (currently hidden)"><svg class="i"><use href="#eyeoff"/></svg></button>
+    <button class="ib" aria-label="Switch to light mode"><svg class="i"><use href="#moon"/></svg></button>
+    <button class="ib" aria-label="Notifications, 2 unread"><span class="bdg">2</span><svg class="i"><use href="#bell"/></svg></button>
+   </div>
+  </div>
+  <div class="sh"><h3>Today</h3></div>
+  <div class="gc tl">
+   <div class="l2"><span class="mi acc"><svg class="i"><use href="#wallet"/></svg></span>Left this month</div>
+   <div class="big mk" aria-label="Amount hidden">••••</div>
+   <div class="bar"><i style="--w:60%"></i></div>
+   <div class="sub"><span class="mk">••••</span> of <span class="mk">••••</span> &middot; 10 days to go</div>
+  </div>
+  <div class="gc" style="display:flex;align-items:center;gap:12px"><span class="ic info"><svg class="i"><use href="#lock"/></svg></span><div class="sm"><b style="color:var(--pp-ink);font-size:15px;display:block">Amounts are hidden</b>Tap the eye to show them.</div></div>
+ </div>
+ <span class="co" style="top:112px;left:27px">1</span><span class="co" style="top:112px;left:119px">2</span><span class="co" style="top:112px;left:212px">3</span><span class="co" style="top:112px;left:256px">4</span><span class="co" style="top:112px;left:300px">5</span><span class="co" style="top:112px;left:344px">6</span>
+ <nav class="tb" aria-label="Main"><i class="ind" style="--i:0"></i>
+  <a class="ti on" href="#"><svg class="i"><use href="#home"/></svg>Dashboard</a><a class="ti" href="#"><svg class="i"><use href="#wallet"/></svg>Finance</a><a class="ti" href="#"><svg class="i"><use href="#pulse"/></svg>Fitness</a><a class="ti" href="#"><svg class="i"><use href="#tasks"/></svg>Planner</a></nav>
+ <i class="hi"></i>
+</div>
+<h2>A. Amounts hidden (default)</h2>
+<ol class="lg"><li>Avatar opens the profile menu (name, settings, lock now).</li><li>App name, centred in the space left by the icons.</li><li>Calendar shortcut jumps to Planner &gt; Calendar &gt; Upcoming.</li><li>Eye with a slash = amounts are hidden. Tapping it asks for Face ID.</li><li>Moon in dark mode, sun in light mode (icon shows the current mode; its label says what a tap does).</li><li>Bell with unread count (number, not only a red dot).</li></ol>
+</figure>
+
+<figure class="fig">
+<div class="ph tabs" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="hd">
+   <button class="av" aria-label="Open profile menu"><b>P</b></button>
+   <div class="nm">Olai</div>
+   <div class="rt">
+    <button class="ib" aria-label="Open calendar"><svg class="i"><use href="#cal"/></svg></button>
+    <button class="ib on" aria-label="Hide amounts (currently shown)"><svg class="i"><use href="#eye"/></svg></button>
+    <button class="ib" aria-label="Switch to light mode"><svg class="i"><use href="#moon"/></svg></button>
+    <button class="ib" aria-label="Notifications, 2 unread"><span class="bdg">2</span><svg class="i"><use href="#bell"/></svg></button>
+   </div>
+  </div>
+  <div class="cd"><svg class="i" style="width:16px;height:16px"><use href="#clock"/></svg>Hiding again in 0:24<button>Hide now</button></div>
+  <div class="gc tl">
+   <div class="l2"><span class="mi acc"><svg class="i"><use href="#wallet"/></svg></span>Left this month</div>
+   <div class="big">&euro; 1,284</div>
+   <div class="bar"><i style="--w:60%"></i></div>
+   <div class="sub">of &euro; 3,200 &middot; 10 days to go</div>
+  </div>
+  <div class="gc tl" style="min-height:0">
+   <div class="l2"><span class="mi info"><svg class="i"><use href="#target"/></svg></span>Savings goals</div>
+   <div class="big">&euro; 4,850</div><div class="sub">saved across 3 goals &middot; &#8377; 4,36,500</div>
+  </div>
+ </div>
+ <span class="co" style="top:112px;left:256px">1</span><span class="co" style="top:168px;left:96px">2</span>
+ <nav class="tb" aria-label="Main"><i class="ind" style="--i:0"></i>
+  <a class="ti on" href="#"><svg class="i"><use href="#home"/></svg>Dashboard</a><a class="ti" href="#"><svg class="i"><use href="#wallet"/></svg>Finance</a><a class="ti" href="#"><svg class="i"><use href="#pulse"/></svg>Fitness</a><a class="ti" href="#"><svg class="i"><use href="#tasks"/></svg>Planner</a></nav>
+ <i class="hi"></i>
+</div>
+<h2>B. Revealed (after Face ID)</h2>
+<ol class="lg"><li>Open eye, highlighted with a tinted ring (shape and fill change, not only colour). Tap again to hide at once.</li><li>Countdown chip with a Hide now button. After the chosen duration (Settings &gt; Privacy, default 30 s) or when the app goes to the background, amounts hide again.</li></ol>
+</figure>
+
+<figure class="fig">
+<div class="ph" data-theme="dark">
+ <div class="sb"><span>9:41</span><i class="bt"></i></div>
+ <div class="pg">
+  <div class="hd"><button class="av" aria-label="Open profile menu"><b>P</b></button><div class="nm">Olai</div><div class="rt"><button class="ib"><svg class="i"><use href="#cal"/></svg></button><button class="ib"><svg class="i"><use href="#eyeoff"/></svg></button><button class="ib"><svg class="i"><use href="#moon"/></svg></button><button class="ib"><svg class="i"><use href="#bell"/></svg></button></div></div>
+  <div class="gc tl"><div class="l2"><span class="mi acc"><svg class="i"><use href="#wallet"/></svg></span>Left this month</div><div class="big mk">••••</div><div class="bar"><i style="--w:60%"></i></div></div>
+ </div>
+ <div class="scrim"></div>
+ <div class="dlg" role="dialog" aria-label="Face ID">
+  <svg class="i" style="width:52px;height:52px;stroke-width:1.4;color:var(--pp-a)"><use href="#face"/></svg>
+  <h2>Face ID</h2><p>Show amounts in Olai</p>
+  <button class="btn g">Use PIN instead</button><button class="btn" style="color:var(--pp-muted);min-height:44px">Cancel</button>
+ </div>
+ <span class="co" style="top:326px;left:280px">1</span><span class="co" style="top:386px;left:172px">2</span>
+ <i class="hi"></i>
+</div>
+<h2>C. Face ID prompt</h2>
+<ol class="lg"><li>System Face ID prompt appears over the dimmed page. On success the amounts reveal; no extra screen.</li><li>Fallback to the Olai PIN, or Cancel (amounts stay hidden). Without Face ID the PIN pad is shown directly.</li></ol>
+</figure>
+
+<figure class="fig">
+<div class="pnl" data-theme="dark">
+ <div class="rw"><span class="ib" style="flex:none"><svg class="i"><use href="#cal"/></svg></span><div class="tx"><b>Calendar</b><span>Label: Open calendar &middot; always the same icon</span></div></div>
+ <div class="rw"><span class="ib" style="flex:none"><svg class="i"><use href="#eyeoff"/></svg></span><div class="tx"><b>Eye (hidden)</b><span>Label: Show amounts &middot; ring + open eye when shown</span></div></div>
+ <div class="rw"><span class="ib" style="flex:none"><svg class="i"><use href="#moon"/></svg></span><div class="tx"><b>Moon / sun</b><span>Label: Switch to light / dark mode</span></div></div>
+ <div class="rw"><span class="ib" style="flex:none"><svg class="i"><use href="#bell"/></svg></span><div class="tx"><b>Bell</b><span>Label includes unread count</span></div></div>
+</div>
+<h2>Icon reference</h2><p class="cap">Fixed order on every tab. Visible disc 36px inside a 44px hit area; five items (avatar + 4 icons) use 220px of the 369px header, so the name sits slightly left of true centre.</p>
+</figure>
+
+</main>
+<script>
+document.getElementById('tg').onclick=function(){document.querySelectorAll('[data-theme]').forEach(function(p){p.dataset.theme=p.dataset.theme==='dark'?'light':'dark'})};
+document.querySelectorAll('[data-twin]').forEach(function(f){var c=f.cloneNode(true);c.removeAttribute('data-twin');c.querySelector('.ph').dataset.theme='light';c.querySelectorAll('.co,.lg').forEach(function(e){e.remove()});c.querySelector('h2').textContent=f.dataset.twin;f.after(c)});
+</script>
+</body></html>

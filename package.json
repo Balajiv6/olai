@@ -1,0 +1,26 @@
+{
+  "name": "olai",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:client": "cd client && npm run dev",
+    "dev:server": "cd server && npm run dev",
+    "install:all": "npm install && cd client && npm install && cd ../server && npm install",
+    "rename-app": "node scripts/rename-app.mjs",
+    "test": "npm run test:unit && npm run test:server",
+    "test:unit": "cd client && npm run test",
+    "test:unit:coverage": "cd client && npm run test:coverage",
+    "test:server": "cd server && npm test",
+    "test:pw": "playwright test",
+    "test:pw:ui": "playwright test --ui",
+    "test:pw:headed": "playwright test --headed",
+    "test:pw:report": "playwright show-report playwright/report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "@types/node": "^25.3.0",
+    "concurrently": "^8.2.2",
+    "typescript": "^5.9.3"
+  }
+}

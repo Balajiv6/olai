@@ -1,0 +1,23 @@
+.build/
+.swiftpm/
+*.xcodeproj
+xcuserdata/
+DerivedData/
+Sources/Olai/Info.plist
+Sources/Olai/Olai.entitlements
+*.xcworkspace/xcuserdata/
+*.xcuserstate
+*.xcarchive
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# Never commit user data or exports (finances, credentials, ID details)
+appdata*.json
+auth.json
+*backup*.json
+olai-backup-*.json
+*.sqlite
+*.sqlite3
+*.db
+!**/Fixtures/*.json

@@ -3,7 +3,7 @@ name: iOS TestFlight
 # Manual only: Actions tab > "iOS TestFlight" > Run workflow.
 # Builds the Capacitor iOS wrapper (client/) on a GitHub macOS runner, signs it with Apple's cloud-managed signing
 # (App Store Connect API key) and uploads it to TestFlight. See docs/testflight-ci.md for the one-time setup.
-# DRAFT: never run yet. The first run will probably need small fixes.
+# Runs from main only.
 
 on:
   workflow_dispatch:
@@ -17,6 +17,9 @@ concurrency:
 
 jobs:
   build-and-upload:
+    # Builds come from main only. The "testflight" environment enforces the same rule on GitHub's side.
+    if: github.ref == 'refs/heads/main'
+    environment: testflight
     runs-on: macos-26-intel
     timeout-minutes: 60
     env:
@@ -75,6 +78,7 @@ jobs:
           add NSMicrophoneUsageDescription "Olai uses the microphone for voice entry."
           add NSSpeechRecognitionUsageDescription "Olai turns your speech into text for quick entries."
           add NSHealthShareUsageDescription "Olai reads your step count from Apple Health."
+          add NSHealthUpdateUsageDescription "Olai does not write to Apple Health; the Health library it uses requires this notice."
           $PB -c "Add :ITSAppUsesNonExemptEncryption bool false" Info.plist 2>/dev/null || $PB -c "Set :ITSAppUsesNonExemptEncryption false" Info.plist
 
       - name: Write the App Store Connect API key

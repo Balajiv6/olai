@@ -1,6 +1,8 @@
 # TestFlight from GitHub Actions (no Mac of your own)
 
-Status: DRAFT. The workflow `.github/workflows/ios-testflight.yml` has never run. Expect to fix things on the first runs.
+The workflow `.github/workflows/ios-testflight.yml` builds from `main` only. It runs in the GitHub environment
+`testflight`, which only allows `main`. Keep the four secrets below in that environment, not at repository level,
+so that a workflow edited on another branch cannot read them.
 
 What it does: on a GitHub macOS runner (Xcode 26) it builds the web app, generates the Capacitor iOS project, signs it
 with Apple's cloud-managed signing through an App Store Connect API key, and uploads the build to TestFlight.
@@ -20,7 +22,7 @@ Runs only when you start it by hand (Actions tab > iOS TestFlight > Run workflow
    role that can manage certificates (Admin is the safe choice; if the first run reports a permission error, this is
    the cause). Download the `.p8` file once (Apple lets you download it only once). Note the Key ID and the Issuer ID.
 4. Find your Team ID: developer.apple.com > Account > Membership details.
-5. GitHub repo > Settings > Secrets and variables > Actions > New repository secret, four of them:
+5. GitHub repo > Settings > Environments > `testflight` > Add environment secret, four of them:
    - `APPLE_TEAM_ID`: the Team ID
    - `ASC_KEY_ID`: the Key ID
    - `ASC_ISSUER_ID`: the Issuer ID

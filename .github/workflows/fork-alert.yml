@@ -1,0 +1,22 @@
+name: Fork alert
+
+# Opens an issue when someone forks this repository, so GitHub emails the owner.
+on:
+  fork:
+
+permissions:
+  issues: write
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open an issue about the new fork
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORK: ${{ github.event.forkee.full_name }}
+          URL: ${{ github.event.forkee.html_url }}
+        run: |
+          gh issue create --repo "${{ github.repository }}" \
+            --title "New fork: $FORK" \
+            --body "Someone forked this repository: $URL"

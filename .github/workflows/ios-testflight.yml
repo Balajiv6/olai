@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build-and-upload:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 60
     env:
       # Repository secrets, see docs/testflight-ci.md. Never commit these values.

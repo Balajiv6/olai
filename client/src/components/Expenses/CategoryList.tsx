@@ -1,12 +1,14 @@
 import { useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { CheckCircleOutlined, ClockCircleOutlined, ExclamationCircleOutlined, InfoCircleOutlined, RightOutlined, UnorderedListOutlined, WalletOutlined, WarningOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, ClockCircleOutlined, DownOutlined, ExclamationCircleOutlined, InfoCircleOutlined, RightOutlined, UpOutlined, UnorderedListOutlined, WalletOutlined, WarningOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useFlipList } from '../../hooks/useFlipList';
 import type { ExpenseGroup } from '../../types';
-import { groupExpenses, type ItemStatus, type StatusCtx } from '../../utils/expenseGroups';
+import { coveredState } from '../../utils/expensesView';
+import { groupDisplayName, groupExpenses, type ItemStatus, type StatusCtx } from '../../utils/expenseGroups';
 import type { MonthRow, MonthSummary, RegionFilter } from '../../utils/expensesView';
 import { Chip, EmptyState, SegmentedTabs, SlimBar, type SegmentedOption, type Tone } from '../ui';
 import GroupRow from './GroupRow';
+import CoveredTick from './CoveredTick';
 
 export interface CategoryListProps {
   /** Rows to show: already filtered by region (any order; groups and rows are sorted here, worst first). */
@@ -27,6 +29,10 @@ export interface CategoryListProps {
   format: (n: number) => string;
   onEdit: (name: string) => void;
   onAdd: () => void;
+  /** Tick or untick "Paid as planned" for one expense of the month. */
+  onToggleCovered?: (name: string, covered: boolean) => void;
+  /** Same for every expense of a group (rows are the group's rows of the month). */
+  onToggleGroupCovered?: (rows: MonthRow[], covered: boolean) => void;
   groups: ExpenseGroup[];
   /** Expense name -> group id (names without an entry are ungrouped and listed under Other). */
   nameToGroup: Record<string, string>;
@@ -36,6 +42,18 @@ export interface CategoryListProps {
   onOrganise?: () => void;
   /** Group opened on first render (deep link from the dashboard). */
   initialOpenId?: string;
+}
+
+const OPEN_KEY = 'olai.expenses.groupsOpen';
+/** Open/closed state of the groups, kept for the browser session only. */
+function readOpenState(): Record<string, boolean> {
+  try {
+    const v: unknown = JSON.parse(sessionStorage.getItem(OPEN_KEY) || '{}');
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, boolean>) : {};
+  } catch { return {}; }
+}
+function writeOpenState(v: Record<string, boolean>): void {
+  try { sessionStorage.setItem(OPEN_KEY, JSON.stringify(v)); } catch { /* storage unavailable: state lasts until reload */ }
 }
 
 const TAG: Record<ItemStatus, { tone: Tone; icon: ReactElement }> = {
@@ -48,12 +66,13 @@ const TAG: Record<ItemStatus, { tone: Tone; icon: ReactElement }> = {
 /** One panel: collapsible group headers (worst first) with thin category rows beneath. The bars are the planned-vs-actual view. */
 export default function CategoryList({
   rows, totalRows, region, regionOptions, showRegionTabs, onRegionChange, regionName, regionSummary,
-  monthHasActuals, monthIsFuture, monthLabel, format, onEdit, onAdd,
+  monthHasActuals, monthIsFuture, monthLabel, format, onEdit, onAdd, onToggleCovered, onToggleGroupCovered,
   groups, nameToGroup, statusCtx, organiseCount = 0, onOrganise, initialOpenId,
 }: CategoryListProps) {
   const { t } = useTranslation();
   const listRef = useRef<HTMLUListElement>(null);
-  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const [toggled, setToggled] = useState<Record<string, boolean>>(readOpenState);
+  const setToggledSaved = (next: Record<string, boolean>) => { setToggled(next); writeOpenState(next); };
   const [attentionOn, setAttentionOn] = useState(false);
 
   const grouped = useMemo(() => groupExpenses(rows, nameToGroup, groups, statusCtx), [rows, nameToGroup, groups, statusCtx]);
@@ -64,6 +83,9 @@ export default function CategoryList({
 
   const isOpen = (id: string, attention: number): boolean =>
     toggled[id] ?? (attention > 0 || grouped.length === 1 || id === initialOpenId);
+
+  const allOpen = grouped.length > 0 && grouped.every((g) => isOpen(g.group.id, g.status.attention));
+  const toggleAll = () => setToggledSaved(Object.fromEntries(grouped.map((g) => [g.group.id, !allOpen])));
 
   const statusText = (r: MonthRow, status: ItemStatus): string => {
     const actual = r.actual ?? 0;
@@ -90,6 +112,18 @@ export default function CategoryList({
             >
               <span aria-hidden="true" style={{ display: 'inline-flex' }}><WarningOutlined /></span>
               {t('expensesPage.attentionFilter', { count: attentionCount })}
+            </button>
+          )}
+          {grouped.length > 1 && (
+            <button
+              type="button"
+              className="pp-exp-list__toggleall"
+              data-testid="groups-toggle-all"
+              aria-pressed={allOpen}
+              onClick={toggleAll}
+            >
+              {allOpen ? <UpOutlined aria-hidden="true" /> : <DownOutlined aria-hidden="true" />}
+              {allOpen ? t('expensesPage.collapseAll') : t('expensesPage.expandAll')}
             </button>
           )}
           {showRegionTabs && (
@@ -139,7 +173,11 @@ export default function CategoryList({
                   const visible = filterOn ? g.rows.filter((r) => g.statuses[r.name] === 'overdue' || g.statuses[r.name] === 'over') : g.rows;
                   return (
                     <GroupRow key={g.group.id} data={g} open={isOpen(g.group.id, g.status.attention)} index={gi} monthIsFuture={monthIsFuture} format={format}
-                      onToggle={() => setToggled((p) => ({ ...p, [g.group.id]: !isOpen(g.group.id, g.status.attention) }))}>
+                      onToggle={() => setToggledSaved({ ...toggled, [g.group.id]: !isOpen(g.group.id, g.status.attention) })}
+                      tick={onToggleGroupCovered && (
+                        <CoveredTick state={coveredState(g.rows)} testId={`group-covered-${g.group.id}`} label={t('expensesPage.coveredGroupAria', { name: groupDisplayName(g.group, t) })}
+                          onChange={(c) => onToggleGroupCovered(g.rows, c)} />
+                      )}>
                       <ul className="pp-exp-list__rows" role="list">
                         {visible.map((r, i) => {
                           const status = g.statuses[r.name];
@@ -166,6 +204,10 @@ export default function CategoryList({
                                 <span className="pp-exp-row__tag"><Chip size="sm" tone={tag.tone} icon={tag.icon}>{text}</Chip></span>
                                 <RightOutlined className="pp-exp-row__chev" aria-hidden="true" />
                               </button>
+                              {onToggleCovered && (
+                                <CoveredTick state={r.covered ? 'all' : 'none'} testId={`expense-covered-${r.name}`} label={t('expensesPage.coveredRowAria', { name: r.name })}
+                                  onChange={(c) => onToggleCovered(r.name, c)} />
+                              )}
                             </li>
                           );
                         })}

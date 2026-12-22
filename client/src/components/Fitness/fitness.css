@@ -54,15 +54,15 @@
 .ft-rings__score{font-size:28px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 .ft-rings__label{font-size:11px;font-weight:600;color:var(--pp-muted);line-height:1.2}
 .ft-legend{list-style:none;margin:0;padding:0;display:grid;gap:var(--pp-sp-1);min-width:0}
-.ft-legend__row{display:flex;align-items:center;gap:var(--pp-sp-3);flex-wrap:wrap;width:100%;min-height:44px;padding:var(--pp-sp-1) var(--pp-sp-2);border:0;border-radius:var(--pp-r-md);background:none;color:var(--pp-ink);font:inherit;text-align:start;cursor:pointer}
+.ft-legend__row{display:flex;align-items:center;gap:0 var(--pp-sp-2);flex-wrap:wrap;width:100%;min-height:44px;padding:var(--pp-sp-1) var(--pp-sp-2);border:0;border-radius:var(--pp-r-md);background:none;color:var(--pp-ink);font:inherit;text-align:start;cursor:pointer}
 .ft-legend__row:hover{background:color-mix(in srgb,var(--pp-ink) 5%,transparent)}
 .ft-legend__icon{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--pp-surface-2);color:var(--pp-a2);font-size:14px}
 .ft-legend__text{display:flex;flex-direction:column;min-width:0;flex:1 1 auto}
 .ft-legend__label{font-size:12px;color:var(--pp-muted)}
 .ft-legend__big{font-size:18px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ft-legend__big--name{font-size:15px;font-weight:700}
-.ft-legend__small{font-size:12px;color:var(--pp-muted)}
-.ft-legend__link{font-size:12px;font-weight:600;color:var(--pp-a2);text-decoration:underline}
+.ft-legend__small{flex:1 0 100%;padding-inline-start:calc(28px + var(--pp-sp-2));font-size:12px;color:var(--pp-muted)}
+.ft-legend__link{flex:1 0 100%;padding-inline-start:calc(28px + var(--pp-sp-2));font-size:12px;font-weight:600;color:var(--pp-a2);text-decoration:underline}
 
 /* Coach */
 .ft-coach{display:flex;align-items:center;gap:var(--pp-sp-3);min-height:72px;flex-wrap:wrap}
@@ -191,7 +191,7 @@
   .ft-plan{grid-column:8/-1;grid-row:4}
   .ft-weight{grid-column:1/8;grid-row:5}
   .ft-week{grid-column:8/-1;grid-row:5}
-  .ft-note{grid-column:1/-1}
+  .ft-goals,.ft-note{grid-column:1/-1}
 }
 @media(min-width:1200px){.ft{gap:var(--pp-sp-5)}}
 @media(max-width:480px){

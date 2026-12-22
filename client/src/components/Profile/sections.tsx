@@ -79,7 +79,7 @@ export function AppearanceSection({ onChange }: { onChange: Change }) {
       <h4 className="pp-appearance__h">{t('profile.language')}</h4>
       <p className="pp-appearance__hint">{t('profile.languageHint')}</p>
       <Select
-        value={i18n.language}
+        value={(i18n.resolvedLanguage || i18n.language || 'en').split('-')[0]}
         onChange={(code) => { void i18n.changeLanguage(code); onChange('locale', code); }}
         style={{ width: '100%' }}
         aria-label={t('profile.language')}

@@ -22,8 +22,15 @@
   .pp-ov-grid>[data-tile=todo]{grid-column:8/13;grid-row:2}
   .pp-ov-grid>[data-tile=goals]{grid-column:1/-1;grid-row:3;min-height:168px}
   .pp-ov-grid>[data-tile=week]{grid-column:1/-1;grid-row:4}
+  /* no budget set: compact tile, so Budget, Steps and To-Do share one row of equal small tiles */
+  .pp-ov-grid[data-budget=none]>[data-tile=budget]{grid-column:1/5;grid-row:1;min-height:0}
+  .pp-ov-grid[data-budget=none]>[data-tile=steps]{grid-column:5/9;grid-row:1}
+  .pp-ov-grid[data-budget=none]>[data-tile=todo]{grid-column:9/13;grid-row:1}
+  .pp-ov-grid[data-budget=none]>[data-tile=goals]{grid-row:2}
+  .pp-ov-grid[data-budget=none]>[data-tile=week]{grid-row:3}
 }
 @media(min-width:1200px){.pp-ov-grid{gap:20px}}
+.pp-ov-grid[data-budget=none]>[data-tile=budget] .pp-ov-tile__head{font-size:22px}
 .pp-ov-skel-head{height:72px}
 .pp-ov-grid--skel .pp-skeleton__card{height:auto;min-height:152px;border-radius:var(--pp-r-lg)}
 .pp-ov-grid--skel [data-tile=budget]{min-height:220px}
@@ -110,8 +117,11 @@
 .pp-ov-hero__stage .pp-bag{width:84%;height:84%;filter:drop-shadow(0 8px 14px color-mix(in srgb,var(--tone) 35%,transparent))}
 @keyframes pp-spin{to{rotate:360deg}}
 
-.pp-ov-tile[data-tile=steps]{--ring:72px}
-@media(min-width:769px){.pp-ov-tile[data-tile=steps]{--ring:112px}}
+.pp-ov-tile[data-tile=steps]{--ring:56px}
+.pp-ov-tile[data-tile=steps] .pp-ov-tile__body{flex-wrap:wrap}
+.pp-ov-tile[data-tile=steps] .pp-ov-tile__text{flex:1 0 auto}
+.pp-ov-tile[data-tile=steps] .pp-ov-tile__head{font-size:24px;overflow-wrap:normal}
+@media(min-width:769px){.pp-ov-tile[data-tile=steps]{--ring:112px}.pp-ov-tile[data-tile=steps] .pp-ov-tile__head{font-size:28px}}
 .pp-ov-tile[data-tile=steps] .pp-ov-tile__visual{width:var(--ring);height:var(--ring);max-height:none}
 .pp-ring{position:relative;display:block;width:100%;height:100%}
 .pp-ring.is-reached{animation:pp-ring-pop 400ms var(--pp-ease) 1}

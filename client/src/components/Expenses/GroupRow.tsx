@@ -13,10 +13,12 @@ export interface GroupRowProps {
   format: (n: number) => string;
   index: number;
   children: ReactNode;
+  /** "Paid as planned" tick for the whole group; rendered beside the header button. */
+  tick?: ReactNode;
 }
 
 /** Collapsible group header ROW (not a card) plus its body of thin rows. */
-export default function GroupRow({ data, open, onToggle, monthIsFuture, format, index, children }: GroupRowProps) {
+export default function GroupRow({ data, open, onToggle, monthIsFuture, format, index, children, tick }: GroupRowProps) {
   const { t } = useTranslation();
   const { group, status } = data;
   const name = groupDisplayName(group, t);
@@ -79,6 +81,7 @@ export default function GroupRow({ data, open, onToggle, monthIsFuture, format, 
           </Chip>
         </span>
       </button>
+      {tick}
       <div id={bodyId} className="pp-exp-gbody" data-open={open ? 'true' : 'false'} inert={!open}>
         <div className="pp-exp-gbody__inner">{children}</div>
       </div>

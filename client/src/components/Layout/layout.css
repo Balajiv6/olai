@@ -29,7 +29,8 @@
 .pp-topnav__list>li{flex:none}
 .pp-topnav__end,.pp-topnav__start{display:flex;align-items:center;gap:var(--pp-sp-2)}
 .pp-demobanner{display:flex;align-items:center;justify-content:center;gap:var(--pp-sp-3);padding:var(--pp-sp-2) var(--pp-sp-4);background:var(--pp-warn-bg);color:var(--pp-warn);font-size:13px;font-weight:600;border-bottom:1px solid var(--pp-line)}
-.pp-demobanner button{border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;min-height:44px}
+.pp-demobanner button{border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;min-height:44px;min-width:44px;flex:none;white-space:nowrap;padding:0 var(--pp-sp-1)}
+.pp-demobanner span{min-width:0}
 .pp-navgroup{position:relative}
 .pp-navitem{position:relative;z-index:1;display:inline-flex;align-items:center;gap:var(--pp-sp-2);height:40px;padding:0 var(--pp-sp-4);border:0;border-radius:var(--pp-r-full,999px);background:transparent;color:var(--pp-muted);font:inherit;font-size:14px;font-weight:600;line-height:1;white-space:nowrap;text-decoration:none;cursor:pointer;transition:color 160ms var(--pp-ease),translate 160ms var(--pp-ease),background 160ms var(--pp-ease),scale 280ms var(--pp-spring)}
 .pp-navitem::before{content:"";position:absolute;inset:-4px 0}
@@ -73,7 +74,7 @@
 .pp-mheader__side--end{justify-content:flex-end}
 .pp-iconbtn--sm{width:32px;height:32px;font-size:14px;color:var(--pp-muted)}
 .pp-iconbtn--sm:hover{color:var(--pp-bad)}
-.pp-mheader__title{max-width:46vw;border:0;background:transparent;font-family:inherit;cursor:pointer;min-height:44px;text-align:center;font-size:17px;font-weight:700;color:var(--pp-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-mheader__title{min-width:44px;max-width:46vw;border:0;background:transparent;font-family:inherit;cursor:pointer;min-height:44px;text-align:center;font-size:17px;font-weight:700;color:var(--pp-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* bottom tab bar: the single definition (inset moves to `bottom`, so no .safe-bottom class) */
 .pp-tabbar{position:fixed;left:12px;right:12px;bottom:calc(var(--pp-tabbar-gap) + env(safe-area-inset-bottom));z-index:1000;display:flex;flex-direction:row;align-items:stretch;box-sizing:border-box;height:var(--pp-tabbar-h);min-height:0;padding:4px 6px 6px;border-radius:28px;background:color-mix(in srgb,var(--pp-sheet) 86%,transparent);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--pp-line);box-shadow:var(--pp-shadow-card);transition:translate 200ms var(--pp-ease),opacity 200ms var(--pp-ease)}

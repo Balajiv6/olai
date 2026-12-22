@@ -44,7 +44,7 @@ describe('AreaGoals', () => {
   it('adds a personal goal with its own category and groups by it', async () => {
     const user = userEvent.setup();
     render(<Harness area="personal" />);
-    await user.click(screen.getByTestId('goals-add-personal'));
+    await user.click(screen.getByTestId('empty-state-action'));
     await user.type(screen.getByTestId('goal-form-name'), 'Learn Dutch');
     await user.type(within(screen.getByTestId('goal-form-category')).getByRole('combobox'), 'Growth');
     await user.click(screen.getByTestId('goal-form-save'));
@@ -57,7 +57,7 @@ describe('AreaGoals', () => {
   it('asks for a name, and for a date on a long-term goal, before saving', async () => {
     const user = userEvent.setup();
     render(<Harness area="personal" />);
-    await user.click(screen.getByTestId('goals-add-personal'));
+    await user.click(screen.getByTestId('empty-state-action'));
     await user.click(screen.getByTestId('goal-form-save'));
     expect(screen.getByTestId('goal-form-error')).toHaveTextContent('Enter a name.');
     await user.type(screen.getByTestId('goal-form-name'), 'House');
@@ -70,7 +70,7 @@ describe('AreaGoals', () => {
   it('a measured fitness goal needs a target value and saves its unit, start and checkpoints data', async () => {
     const user = userEvent.setup();
     render(<Harness area="fitness" />);
-    await user.click(screen.getByTestId('goals-add-fitness'));
+    await user.click(screen.getByTestId('empty-state-action'));
     await user.type(screen.getByTestId('goal-form-name'), 'Weight');
     await user.click(screen.getByTestId('goal-form-save'));
     expect(screen.getByTestId('goal-form-error')).toHaveTextContent('value you want to reach');

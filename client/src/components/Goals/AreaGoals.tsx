@@ -52,14 +52,14 @@ export default function AreaGoals({ area, locale, today = new Date() }: AreaGoal
 
   return (
     <div className="gl-area" data-testid={`area-goals-${area}`}>
-      <div className="gl-area__bar">
-        <Button type="primary" icon={<PlusOutlined />} data-testid={`goals-add-${area}`} onClick={() => setForm({ id: null })}>{t('goals.addGoal')}</Button>
-        {mine.length > 0 && (
+      {mine.length > 0 && (
+        <div className="gl-area__bar">
+          <Button type="primary" icon={<PlusOutlined />} data-testid={`goals-add-${area}`} onClick={() => setForm({ id: null })}>{t('goals.addGoal')}</Button>
           <Button icon={<AuditOutlined />} data-testid={`goals-review-${area}`} onClick={() => setReviewOpen(true)}>
             {t('goals.reviewButton')}{pending > 0 && isReviewSeason(today) ? ` (${pending})` : ''}
           </Button>
-        )}
-      </div>
+        </div>
+      )}
 
       {mine.length === 0 ? (
         <EmptyState icon={<AimOutlined />} title={t(area === 'fitness' ? 'goals.emptyFitness' : 'goals.emptyPersonal')} description={t('goals.emptyDesc')} actionLabel={t('goals.addGoal')} onAction={() => setForm({ id: null })} />

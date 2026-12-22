@@ -565,6 +565,8 @@ describe('ProfilePage', () => {
       enterPin();
       await waitFor(() => expect(post).toHaveBeenCalled());
       expect(saveJsPdfDoc).not.toHaveBeenCalled();
+      // Let the rejected verification settle before the second attempt, so it is not swallowed under load.
+      await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
       post.mockResolvedValueOnce({});
       enterPin();
       await waitFor(() => expect(saveJsPdfDoc).toHaveBeenCalled());

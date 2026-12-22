@@ -127,7 +127,8 @@ button.sv-hero__cell{cursor:pointer}
 .sv-mrow__mono{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:var(--pp-r-sm);background:color-mix(in srgb,var(--pp-a) 16%,transparent);font-weight:700}
 .sv-mrow__text{display:flex;flex-direction:column;min-width:0}
 .sv-mrow__text small{font-size:12px;color:var(--pp-muted)}
-.sv-mrow__name{min-height:24px;padding:0;border:0;background:transparent;color:var(--pp-ink);font:inherit;font-weight:600;text-align:start;cursor:pointer}
+.sv-mrow__name::after{content:'';position:absolute;inset:-10px 0}
+.sv-mrow__name{position:relative;min-height:24px;padding:0;border:0;background:transparent;color:var(--pp-ink);font:inherit;font-weight:600;text-align:start;cursor:pointer}
 .sv-mrow__amts{grid-column:2 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:var(--pp-sp-2);font-variant-numeric:tabular-nums}
 .sv-mrow__plan{display:inline-flex;align-items:center;color:var(--pp-muted);font-size:13px}
 .sv-mrow__edit{display:inline-grid;place-items:center;min-width:44px;min-height:44px;border:0;background:transparent;color:var(--pp-muted);cursor:pointer}

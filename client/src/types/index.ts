@@ -20,10 +20,22 @@ export interface ExpensePeriod {
   name: string;
 }
 
+/**
+ * One slice of an expense paid from a benefit (no `benefit` = salary). Give `percent` (0-100 of the expense) or a fixed
+ * `amount`. Whatever the shares do not cover is paid from salary, so an allocation always adds up to the expense.
+ */
+export interface FundingShare {
+  benefit?: string;
+  amount?: number;
+  percent?: number;
+}
+
 export interface Expense {
   name: string;
   amounts: Record<string, number>; // keyed by ExpensePeriod.id
   source: 'salary' | 'foodCard' | 'both';
+  /** Optional funding detail. Missing = derived from `source` / the category default. `[]` = explicitly all salary. */
+  funding?: FundingShare[];
   /** Expense group (parent category) id; missing = not organised yet. */
   groupId?: string;
   /** Set on items merged in from a shared family file: the sender's name. */
@@ -147,6 +159,8 @@ export interface RegionExpense {
   name: string;
   amount: number;
   source: 'salary' | 'foodCard' | 'both';
+  /** See `Expense.funding`. */
+  funding?: FundingShare[];
   /** Expense group id (same name in region 1 => the first defined id wins). */
   groupId?: string;
 }
@@ -166,6 +180,8 @@ export interface ExpenseGroup {
   order: number;
   /** 1-28; items not entered after this day of the current month are Overdue. */
   dueDay?: number;
+  /** Default funding of the expenses in this group (used by expenses that set none of their own). */
+  funding?: FundingShare[];
 }
 
 export interface LoanTransaction {
@@ -268,6 +284,8 @@ export interface ActualExpense {
   planned: number;
   actual: number | null;
   month: string;
+  /** "Paid as planned": `actual` follows the current plan (kept in sync when the plan changes). Cleared by a manual actual. */
+  coveredAsPlanned?: boolean;
 }
 
 export interface BudgetLimit {

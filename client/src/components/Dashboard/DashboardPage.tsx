@@ -287,12 +287,12 @@ function DashboardContent({ data }: { data: AppData }) {
 
       <section aria-labelledby="pp-ov-today-label">
         <h2 id="pp-ov-today-label" className="pp-ov-sectionlabel">{t('dashboardUi.sectionToday')}</h2>
-        <div className="pp-ov-grid">
+        <div className="pp-ov-grid" data-budget={status === 'none' ? 'none' : undefined}>
           <OverviewTile
-            testId="tile-budget" tileKey="budget" variant="hero" tone={budgetTone} label={t('dashboardUi.tileBudget')} index={0} attn={status === 'over'}
+            testId="tile-budget" tileKey="budget" variant={status === 'none' ? undefined : 'hero'} tone={budgetTone} label={t('dashboardUi.tileBudget')} index={0} attn={status === 'over'}
             icon={status === 'over' ? <WarningOutlined /> : <WalletOutlined />}
             headline={budgetHead} subline={budgetSub}
-            visual={<MoneyBag state={status} size="100%" label={bagLabel} />}
+            visual={<MoneyBag state={status} size={status === 'none' ? 40 : '100%'} label={bagLabel} />}
             ariaLabel={aria(t('dashboardUi.tileBudget'), [budgetHead, budgetChipText], openName(t('nav.expenses')), status === 'over')}
             onClick={() => navigate('/expenses')}
           />

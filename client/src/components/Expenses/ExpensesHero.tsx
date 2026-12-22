@@ -5,6 +5,7 @@ import { Chip, CountUp, type Tone } from '../ui';
 import HeroSummary from '../visuals/HeroSummary';
 import IncomePanel from './IncomePanel';
 import type { Income } from '../../types';
+import type { SourceLine } from '../../utils/expenseFunding';
 
 export interface ExpensesHeroProps {
   /** Long month name of the selected month. */
@@ -21,11 +22,12 @@ export interface ExpensesHeroProps {
   format: (n: number) => string;
   onAddIncome: () => void;
   onEditIncome: (index: number) => void;
+  sourceLines?: SourceLine[];
 }
 
 /** The month in five numbers: left to save, income (expands to its sources), planned, actual and the plan difference. */
 export default function ExpensesHero({
-  monthLabel, income, incomeList, planned, actual, hasActuals, diff, spent, format, onAddIncome, onEditIncome,
+  monthLabel, income, incomeList, planned, actual, hasActuals, diff, spent, format, onAddIncome, onEditIncome, sourceLines,
 }: ExpensesHeroProps) {
   const { t } = useTranslation();
   const [incomeOpen, setIncomeOpen] = useState(false);
@@ -88,7 +90,7 @@ export default function ExpensesHero({
         </div>
       </div>
 
-      <IncomePanel open={incomeOpen} income={incomeList} format={format} onEdit={onEditIncome} onAdd={onAddIncome} />
+      <IncomePanel open={incomeOpen} income={incomeList} format={format} onEdit={onEditIncome} onAdd={onAddIncome} sourceLines={sourceLines} />
     </section>
   );
 }

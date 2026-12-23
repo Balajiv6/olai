@@ -43,6 +43,8 @@ test('lose 5 kg: add the goal, get the daily target, track the day', async ({ pa
 
   await expect(page.getByTestId('goal-food-chicken')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('goal-food-fish')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('goal-menu-mix').click();
+  await page.getByTestId('goal-cheat-6').click();
   await shot(page, '3-goal-food');
   await page.getByTestId('goal-next').click();
 
@@ -87,12 +89,27 @@ test('lose 5 kg: add the goal, get the daily target, track the day', async ({ pa
   await expect(page.getByTestId('row-weight')).toContainText('82.9 kg');
   await expect(page.getByTestId('goal-card')).toContainText('82.9 kg now');
 
+  await expect(page.getByTestId('row-food')).toContainText('Protein');
+  await expect(page.getByTestId('row-food')).toContainText('Fibre');
+  await expect(page.getByTestId('row-gym')).toContainText('burned about');
+
   await page.getByTestId('today-plan').getByRole('button').first().click();
+  await expect(page.getByTestId('plan-total')).toContainText('Protein');
   await expect(page.getByTestId('plan-meal')).toHaveCount(4);
   await expect(page.getByTestId('plan-workout')).toBeVisible();
   await page.getByTestId('plan-meal-eaten').first().click();
   await shot(page, '7-plan');
-  await page.getByTestId('plan-sheet-close').click();
+  // Tomorrow can be looked at, not ticked.
+  await page.getByTestId('plan-day-1').click();
+  await expect(page.getByTestId('plan-meal')).toHaveCount(4);
+  await expect(page.getByTestId('plan-meal-eaten')).toHaveCount(0);
+  await shot(page, '12-tomorrow');
+  await page.getByTestId('plan-edit').click();
+  await expect(page.getByTestId('diet-plan')).toContainText('Protein');
+  await expect(page.getByTestId('diet-fibre')).toContainText('Fibre');
+  await shot(page, '13-edit-plan');
+  await page.getByTestId('plans-sheet-close').click();
+  if (await page.getByTestId('plan-sheet-close').count()) await page.getByTestId('plan-sheet-close').click();
   await shot(page, '8-today');
 });
 

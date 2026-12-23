@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildGoalPlan, buildMeals, buildWorkouts, defaultStartDate, foodAllowed, goalEndDate, goalFraction, goalNumbers, stepTarget, waterTargetMl,
+  buildGoalPlan, buildMeals, buildWorkouts, defaultStartDate, foodAllowed, goalEndDate, goalFraction, goalNumbers, stepTarget, waterTargetMl, workoutKcal,
 } from './fitnessGoal';
+import { BUILTIN_FOODS } from './diet/foods';
+import { dayNutrition, FIBRE_PER_100, fibreOf, fibreTarget, mealNutrients, shownTargets } from './diet/nutrition';
 import { foodIndex, mealTotals } from './diet/foods';
 import type { FitnessGoal } from '../types';
 
@@ -82,6 +84,55 @@ describe('meals', () => {
     expect(eaten({ diet: 'vegan' }).some((id) => /egg|omelette|yogurt|curd|paneer/.test(id))).toBe(false);
     expect(eaten({ avoid: 'rice, bananas' }).some((id) => /rice|banana/.test(id))).toBe(false);
     expect(foodAllowed('oats', { foods: [], diet: 'any', avoid: 'a' })).toBe(true);
+  });
+});
+
+describe('variety and cheat meal', () => {
+  const lunches = (g: Partial<FitnessGoal>) => buildMeals({ ...goal, ...g }, 2000, names, ids()).map((d) => d.meals[1].items.map((i) => i.foodId).join());
+
+  it('keeps five days the same and changes the weekend', () => {
+    const week = lunches({ menu: 'mix' });
+    expect(week).toHaveLength(7);
+    expect(new Set(week.slice(0, 5)).size).toBe(1);
+    expect(week[5]).not.toBe(week[0]);
+    expect(week[6]).not.toBe(week[5]);
+  });
+
+  it('puts one free dinner on the chosen day', () => {
+    const week = buildMeals({ ...goal, menu: 'same', cheatDay: 6 }, 2000, { ...names, cheat: 'Cheat' }, ids());
+    expect(week).toHaveLength(7);
+    expect(week[5].meals[3]).toMatchObject({ name: 'Cheat', items: [{ foodId: 'cheat-meal', grams: 300 }] });
+    expect(week.filter((d) => d.meals.some((m) => m.name === 'Cheat'))).toHaveLength(1);
+  });
+
+  it('estimates an hour of training by body weight', () => {
+    expect(workoutKcal(83.4)).toBe(330);
+  });
+});
+
+describe('nutrients', () => {
+  it('has fibre only for foods of the table', () => {
+    const ids_ = new Set(BUILTIN_FOODS.map((f) => f.id));
+    expect(Object.keys(FIBRE_PER_100).filter((k) => !ids_.has(k))).toEqual([]);
+    expect(fibreOf('oats', 50)).toBeCloseTo(5.3);
+    expect(fibreOf('salmon', 100)).toBe(0);
+    expect(fibreTarget(2200)).toBe(31);
+  });
+
+  it('sums the planned and the eaten part of a day', () => {
+    const diet = { days: buildMeals(goal, 2200, names, ids()) };
+    const first = diet.days[0].meals[0];
+    const out = dayNutrition(diet, '2027-01-04', [first.id]);
+    expect(out.eaten).toEqual(mealNutrients(first));
+    expect(out.planned.proteinG).toBeGreaterThan(out.eaten.proteinG);
+    expect(out.planned.fibreG).toBeGreaterThan(0);
+    expect(dayNutrition(undefined, '2027-01-04').planned.kcal).toBe(0);
+  });
+
+  it('shows the first targets before the plan has started', () => {
+    const later = { from: '2027-01-01', kcal: 2200, proteinG: 1, carbsG: 1, fatG: 1 };
+    expect(shownTargets([later], '2026-12-23')).toBe(later);
+    expect(shownTargets(undefined, '2026-12-23')).toBeUndefined();
   });
 });
 

@@ -15,8 +15,10 @@ import PlanSheet, { toggleWorkout } from './simple/PlanSheet';
 import WalkSheet from './simple/WalkSheet';
 import TodayWeightSheet from './simple/TodayWeightSheet';
 import { formatInt, formatKg, formatVolumeL } from './simple/format';
-import { goalFraction } from '../../utils/fitnessGoal';
-import { dayKey, isWorkoutDone, parseDayKey, plannedForDate, stepsForDay, weekKeys } from '../../utils/fitnessHub';
+import { goalFraction, workoutKcal } from '../../utils/fitnessGoal';
+import { dayNutrition, shownTargets } from '../../utils/diet/nutrition';
+import { nutrientLine } from './simple/nutrientLine';
+import { addDays, dayKey, isWorkoutDone, parseDayKey, plannedForDate, stepsForDay, weekKeys } from '../../utils/fitnessHub';
 import './fitness.css';
 import './simple/simple.css';
 
@@ -34,6 +36,11 @@ const Scale = () => (
   <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <rect x="3" y="3" width="18" height="18" rx="5" />
     <path d="M7.5 10a6 6 0 0 1 9 0M12 11.5l2-3" />
+  </svg>
+);
+const Plate = () => (
+  <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    <path d="M6 3v7M4 3v4a2 2 0 0 0 4 0V3M6 10v11M18 3c-2 1-3 3.5-3 7h3v11" />
   </svg>
 );
 const bar = (fraction: number) => <span className="fs-bar" aria-hidden="true"><i style={{ width: `${Math.round(Math.min(1, Math.max(0, fraction)) * 100)}%` }} /></span>;
@@ -58,15 +65,17 @@ export default function FitnessPage() {
   const locale = data.settings?.locale || i18n.language;
   const goal = m.prefs.goal;
   const sheet: Sheet | null = ALIASES[params.get('sheet') || ''] ?? null;
-  const openSheet = (s: Sheet) => {
+  const openSheet = (s: Sheet, day?: string) => {
     const next = new URLSearchParams(params);
     next.set('sheet', s);
+    if (day) next.set('day', day); else next.delete('day');
     setParams(next, { state: { ppSheet: true }, replace: !!sheet });
   };
   const closeSheet = () => {
     if ((location.state as { ppSheet?: boolean } | null)?.ppSheet) { navigate(-1); return; }
     const next = new URLSearchParams(params);
     next.delete('sheet');
+    next.delete('day');
     setParams(next, { replace: true });
   };
 
@@ -77,6 +86,14 @@ export default function FitnessPage() {
   const water = m.dayLog?.waterMl || 0;
   const meals = m.meals;
   const eaten = m.dayLog?.mealsDone || [];
+  const food = dayNutrition(m.fitnessPlan?.diet, m.key, eaten);
+  const target = shownTargets(m.fitnessPlan?.diet?.targets, m.key);
+  const toEat = target?.kcal ?? food.planned.kcal;
+  const eatenKcal = food.eaten.kcal + (m.dayLog?.extraKcal || 0);
+  const burn = formatInt(workoutKcal(nowKg) * m.planned.length, locale);
+  const dayParam = params.get('day') || '';
+  const planDate = /^\d{4}-\d{2}-\d{2}$/.test(dayParam) ? dayParam : m.key;
+  const tomorrow = dayKey(addDays(parseDayKey(m.key), 1));
   const longDate = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
 
   const addGlass = () => {
@@ -133,6 +150,7 @@ export default function FitnessPage() {
         <section className="ft-card fs-card fs-empty" data-testid="fitness-waiting">
           <p>{t('fitGoal.startsOn', { date: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(parseDayKey(goal.startDate)) })}</p>
           <Button onClick={() => { saveGoal({ ...goal, startDate: m.key }, false); }} data-testid="goal-start-today">{t('fitGoal.startNow')}</Button>
+          <Button type="link" onClick={() => openSheet('plan', goal.startDate)} data-testid="plan-preview">{t('fitGoal.seePlan')}</Button>
         </section>
       )}
 
@@ -147,8 +165,17 @@ export default function FitnessPage() {
               {row('water', <DropletIcon />,
                 <>{formatVolumeL(water, locale)} / {formatVolumeL(m.waterTarget ?? 0, locale)}{bar(water / (m.waterTarget || 1))}</>,
                 action('progress-water', t('fitGoal.glass'), <Icon component={GlassOfWater} />, addGlass))}
+              {row('food', <Icon component={Plate} />,
+                <>
+                  {t('fitGoal.eatToday', { kcal: formatInt(Math.round(toEat), locale) })} · {t('fitGoal.eatenSoFar', { kcal: formatInt(Math.round(eatenKcal), locale) })}
+                  {bar(eatenKcal / (toEat || 1))}
+                  <span className="ft-muted fs-sub">{nutrientLine(t, food.eaten, target)}</span>
+                </>,
+                action('progress-food', t('fitGoal.plan'), <RightOutlined />, () => openSheet('plan')))}
               {row('gym', <DumbbellIcon />,
-                m.planned.length ? m.planned.map((w) => w.name).join(', ') : t('fitGoal.restDay'),
+                m.planned.length
+                  ? <>{m.planned.map((w) => w.name).join(', ')}<span className="ft-muted fs-sub">{t(m.workoutDone ? 'fitGoal.burned' : 'fitGoal.burns', { kcal: burn })}</span></>
+                  : t('fitGoal.restDay'),
                 m.planned.length ? action('progress-gym', t('fitGoal.markWorkout'), <CheckOutlined />, () => m.planned.forEach((w) => toggleWorkout(m, w.dayId)), m.workoutDone) : null)}
               {row('weight', <Icon component={Scale} />,
                 <>{t('fitGoal.weightToday')}{weighedToday ? `: ${formatKg(nowKg, locale)} kg` : ''}</>,
@@ -160,6 +187,7 @@ export default function FitnessPage() {
             <h2 className="ft-card__title">{t('fitGoal.plan')}</h2>
             {meals.map((x) => planLink(x.id, eaten.includes(x.id), x.name))}
             {m.planned.map((w) => planLink(w.dayId, isWorkoutDone(m.dayLog, w), w.name))}
+            <Button type="link" onClick={() => openSheet('plan', tomorrow)} data-testid="plan-tomorrow">{t('fitGoal.seeTomorrow')}</Button>
           </section>
 
           <section className="ft-card fs-card" data-testid="week-card">
@@ -171,9 +199,10 @@ export default function FitnessPage() {
                 const done = key >= goal.startDate && key <= m.key
                   && ((planned.length > 0 && planned.every((w) => isWorkoutDone(log, w))) || stepsForDay(log, m.sessions, key).steps >= m.stepGoal);
                 return (
-                  <span key={key} className={`${done ? 'done' : ''}${key === m.key ? ' today' : ''}`}>
+                  <button key={key} type="button" className={`${done ? 'done' : ''}${key === m.key ? ' today' : ''}`} data-testid={`week-${key}`}
+                    aria-label={new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric' }).format(parseDayKey(key))} onClick={() => openSheet('plan', key)}>
                     {new Intl.DateTimeFormat(locale, { weekday: 'narrow' }).format(parseDayKey(key))}
-                  </span>
+                  </button>
                 );
               })}
             </div>
@@ -184,7 +213,7 @@ export default function FitnessPage() {
 
       {sheet === 'setup' && <GoalSheet goal={goal} locale={locale} onClose={closeSheet} />}
       {sheet === 'goal' && goal && <GoalDetailsSheet m={m} goal={goal} nowKg={nowKg} locale={locale} onClose={closeSheet} onChange={() => openSheet('setup')} onReminders={() => openSheet('reminders')} />}
-      {sheet === 'plan' && goal && <PlanSheet m={m} locale={locale} onClose={closeSheet} onEdit={() => openSheet('plans')} />}
+      {sheet === 'plan' && goal && <PlanSheet m={m} locale={locale} weightKg={nowKg} date={planDate} onDate={(d) => openSheet('plan', d)} onClose={closeSheet} onEdit={() => openSheet('plans')} />}
       {sheet === 'plans' && (
         <PlansSheet m={m} now={now} locale={locale} initialTab={params.get('sheet') === 'workout' || params.get('tab') === 'workout' ? 'workout' : 'diet'} onClose={closeSheet} onOpenTargets={() => openSheet('setup')} />
       )}

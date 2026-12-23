@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { useAppData } from '../../../context/AppContext';
 import { ResponsiveModal } from '../../ui';
 import type { FitnessCuisine, FitnessEntry, FitnessFood, FitnessGoal, FitnessSex } from '../../../types';
-import { buildGoalPlan, defaultStartDate, goalNumbers, type MealNames } from '../../../utils/fitnessGoal';
+import { buildGoalPlan, defaultStartDate, goalNumbers, menuOf, type MealNames } from '../../../utils/fitnessGoal';
+import { fibreTarget } from '../../../utils/diet/nutrition';
 import { recalcEntry } from '../../../utils/fitnessCalc';
 import { addDays, dayKey, parseDayKey } from '../../../utils/fitnessHub';
 import { formatInt, formatVolumeL } from './format';
@@ -13,7 +14,7 @@ const newId = () => Math.random().toString(36).slice(2, 10);
 
 export function useMealNames(): MealNames {
   const { t } = useTranslation();
-  return { breakfast: t('fitGoal.breakfast'), lunch: t('fitGoal.lunch'), snack: t('fitGoal.snack'), dinner: t('fitGoal.dinner') };
+  return { breakfast: t('fitGoal.breakfast'), lunch: t('fitGoal.lunch'), snack: t('fitGoal.snack'), dinner: t('fitGoal.dinner'), cheat: t('fitGoal.cheatMeal') };
 }
 
 /** Stores the goal and the plan built from it in one write. */
@@ -64,12 +65,13 @@ function toggle<T>(list: T[], v: T): T[] {
 interface Draft {
   kind: FitnessGoal['kind']; currentKg: number | null; targetKg: number | null; sex: FitnessSex | null; age: number | null; heightCm: number | null;
   waistCm: number | null; chestCm: number | null; startDate: string; gymDays: number[]; walk: FitnessGoal['walk']; cuisines: FitnessCuisine[];
-  foods: FitnessFood[]; diet: FitnessGoal['diet']; avoid: string; sameDaily: boolean;
+  foods: FitnessFood[]; diet: FitnessGoal['diet']; avoid: string; sameDaily: boolean; menu: NonNullable<FitnessGoal['menu']>; cheatDay?: number;
 }
 
 function toGoal(d: Draft): FitnessGoal {
   return {
     ...d,
+    sameDaily: d.menu === 'same',
     currentKg: d.currentKg ?? NaN,
     targetKg: d.kind === 'fit' ? d.currentKg ?? NaN : d.targetKg ?? NaN,
     sex: d.sex as FitnessSex,
@@ -87,9 +89,9 @@ export default function GoalSheet({ goal, locale, onClose }: { goal?: FitnessGoa
   const [step, setStep] = useState(1);
   const [error, setError] = useState('');
   const today = new Date();
-  const [d, setD] = useState<Draft>(() => (goal ? { ...goal, waistCm: goal.waistCm ?? null, chestCm: goal.chestCm ?? null } : {
+  const [d, setD] = useState<Draft>(() => (goal ? { ...goal, menu: menuOf(goal), waistCm: goal.waistCm ?? null, chestCm: goal.chestCm ?? null } : {
     kind: 'lose', currentKg: null, targetKg: null, sex: null, age: null, heightCm: null, waistCm: null, chestCm: null,
-    startDate: defaultStartDate(today), gymDays: [1, 3, 5], walk: 'some', cuisines: ['western'], foods: ['chicken', 'fish', 'eggs', 'dairy'], diet: 'any', avoid: '', sameDaily: true,
+    startDate: defaultStartDate(today), gymDays: [1, 3, 5], walk: 'some', cuisines: ['western'], foods: ['chicken', 'fish', 'eggs', 'dairy'], diet: 'any', avoid: '', sameDaily: true, menu: 'same',
   }));
   const set = (patch: Partial<Draft>) => { setD((p) => ({ ...p, ...patch })); setError(''); };
 
@@ -177,8 +179,11 @@ export default function GoalSheet({ goal, locale, onClose }: { goal?: FitnessGoa
             <Chips testId="goal-diet" selected={[d.diet]} onToggle={(diet) => set({ diet })} options={[{ value: 'any' as const, label: t('fitGoal.dietAny') }, { value: 'vegetarian' as const, label: t('fitGoal.vegetarian') }, { value: 'vegan' as const, label: t('fitGoal.vegan') }]} />
             <Label>{t('fitGoal.avoid')}</Label>
             <Input value={d.avoid} maxLength={120} placeholder={t('fitGoal.avoidHint')} aria-label={t('fitGoal.avoid')} data-testid="goal-avoid" onChange={(e) => set({ avoid: e.target.value })} />
-            <Label>{t('fitGoal.sameFood')}</Label>
-            <Chips testId="goal-same" selected={[d.sameDaily ? 'yes' : 'no']} onToggle={(v) => set({ sameDaily: v === 'yes' })} options={[{ value: 'yes', label: t('fitGoal.sameYes') }, { value: 'no', label: t('fitGoal.sameNo') }]} />
+            <Label>{t('fitGoal.menu')}</Label>
+            <Chips testId="goal-menu" selected={[d.menu]} onToggle={(menu) => set({ menu })} options={(['same', 'mix', 'varied'] as const).map((k) => ({ value: k, label: t(`fitGoal.menu_${k}`) }))} />
+            <p className="ft-muted">{t('fitGoal.repeatNote')}</p>
+            <Label>{t('fitGoal.cheatDay')}</Label>
+            <Chips testId="goal-cheat" selected={[d.cheatDay ?? 0]} onToggle={(n) => set({ cheatDay: n || undefined })} options={[{ value: 0, label: t('fitGoal.cheatNone') }, ...weekdays]} />
           </>
         )}
 
@@ -189,6 +194,10 @@ export default function GoalSheet({ goal, locale, onClose }: { goal?: FitnessGoa
               <div><dt>{t('fitGoal.water')}</dt><dd>{formatVolumeL(outcome.value.waterMl, locale)}</dd></div>
               <div><dt>{t('fitGoal.kcalNow')}</dt><dd>{formatInt(outcome.value.currentKcal, locale)}</dd></div>
               <div><dt>{t('fitGoal.kcalTarget')}</dt><dd data-testid="goal-kcal">{formatInt(outcome.value.targetKcal, locale)}</dd></div>
+              <div><dt>{t('fitGoal.protein')}</dt><dd>{outcome.value.macros.proteinG} g</dd></div>
+              <div><dt>{t('fitGoal.carbs')}</dt><dd>{outcome.value.macros.carbsG} g</dd></div>
+              <div><dt>{t('fitGoal.fat')}</dt><dd>{outcome.value.macros.fatG} g</dd></div>
+              <div><dt>{t('fitGoal.fibre')}</dt><dd>{fibreTarget(outcome.value.targetKcal)} g</dd></div>
               <div><dt>{d.gymDays.length ? t('fitGoal.gym') : t('fitGoal.home')}</dt><dd>{weekdays.filter((w) => (d.gymDays.length ? d.gymDays : [1, 3, 5]).includes(w.value)).map((w) => w.label).join(', ')}</dd></div>
             </dl>
             <p className="ft-muted">

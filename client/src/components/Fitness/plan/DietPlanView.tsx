@@ -7,8 +7,10 @@ import type { PlanDay } from '../../../types';
 import type { FitnessModel } from '../useFitnessModel';
 import type { PlanData } from './usePlanData';
 import MacroBars from './MacroBars';
+import { nutrientLine } from '../simple/nutrientLine';
 import { dayTotals, foodIndex, mealTotals, roundTotals } from '../../../utils/diet/foods';
-import { duplicateDay, planDayIndex, scaleDays, targetsForDay } from '../../../utils/diet/plan';
+import { fibreOf, fibreTarget, mealNutrients, shownTargets } from '../../../utils/diet/nutrition';
+import { duplicateDay, planDayIndex, scaleDays } from '../../../utils/diet/plan';
 import { buildDietTemplate } from '../../../utils/diet/templates';
 import { PLAN_CAPS } from '../../../utils/diet/sanitize';
 import { addDays, dayKey, formatClock, hhmmToMinutes, parseDayKey, weekKeys } from '../../../utils/fitnessHub';
@@ -41,7 +43,7 @@ export default function DietPlanView({ m, pd, now, locale, onEditItem, onEditMea
   const idx = Math.min(sel, Math.max(0, days.length - 1));
   const day = days[idx];
   const index = useMemo(() => foodIndex(diet?.customFoods), [diet?.customFoods]);
-  const dated = targetsForDay(diet?.targets, m.key);
+  const dated = shownTargets(diet?.targets, m.key);
   const target = dated ?? (m.kcalTarget ? { kcal: m.kcalTarget } : null);
   const n = (v: number) => formatInt(Math.round(v), locale);
   const week = weekKeys(now);
@@ -140,7 +142,7 @@ export default function DietPlanView({ m, pd, now, locale, onEditItem, onEditMea
                   <span className="fp-meal__name">{meal.name}</span>
                   <span className="fp-meal__kcal">{n(mt.kcal)} kcal</span>
                 </button>
-                <span className="fp-meal__macros">{`${t('dietPlan.pShort')} ${n(mt.proteinG)} g \u00b7 ${t('dietPlan.cShort')} ${n(mt.carbsG)} g \u00b7 ${t('dietPlan.fShort')} ${n(mt.fatG)} g`}</span>
+                <span className="fp-meal__macros">{nutrientLine(t, mealNutrients(meal, diet?.customFoods))}</span>
                 <ul className="fp-items">
                   {meal.items.map((it, k) => {
                     const f = index.get(it.foodId);
@@ -150,6 +152,7 @@ export default function DietPlanView({ m, pd, now, locale, onEditItem, onEditMea
                           <span className="fp-row__main">
                             <span className="fp-row__name">{f?.name ?? t('dietPlan.unknownFood')}</span>
                             <span className="fp-row__sub">{`${n(it.grams)} g`}</span>
+                            {f && <span className="fp-row__sub">{nutrientLine(t, { kcal: 0, proteinG: (f.proteinG * it.grams) / 100, carbsG: (f.carbsG * it.grams) / 100, fatG: (f.fatG * it.grams) / 100, fibreG: fibreOf(f.id, it.grams) })}</span>}
                           </span>
                           <span className="fp-row__kcal">{f ? `${n((f.kcal * it.grams) / 100)} kcal` : ''}</span>
                         </button>
@@ -174,6 +177,7 @@ export default function DietPlanView({ m, pd, now, locale, onEditItem, onEditMea
           {target && <Chip size="sm" tone={Math.abs(totals.kcal - target.kcal) <= target.kcal * 0.1 ? 'ok' : 'warn'}>{`${totals.kcal - target.kcal > 0 ? '+' : ''}${n(totals.kcal - target.kcal)} kcal`}</Chip>}
         </div>
         <MacroBars totals={totals} target={target} locale={locale} />
+        <p className="ft-muted" data-testid="diet-fibre">{`${t('fitGoal.fibre')} ${n((day?.meals ?? []).reduce((sum, x) => sum + mealNutrients(x, diet?.customFoods).fibreG, 0))}${target?.kcal ? ` / ${n(fibreTarget(target.kcal))}` : ''} g`}</p>
         {idx === todayIdx && (
           <div className="ft-sheet__inline">
             <label htmlFor="diet-extra" className="ft-muted">{t('fitnessHub.extraKcal')}</label>

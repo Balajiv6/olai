@@ -554,6 +554,10 @@ export interface FitnessGoal {
   diet: 'any' | 'vegetarian' | 'vegan';
   avoid: string;
   sameDaily: boolean;
+  /** Same food daily, 5 days the same and 2 different, or different every day. Missing: follows `sameDaily`. */
+  menu?: 'same' | 'mix' | 'varied';
+  /** ISO weekday (1 = Monday) whose dinner is a free meal. */
+  cheatDay?: number;
 }
 
 export interface FitnessPrefs {

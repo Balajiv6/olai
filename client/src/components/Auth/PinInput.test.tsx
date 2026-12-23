@@ -5,6 +5,7 @@ import { App } from 'antd';
 import { MemoryRouter } from 'react-router-dom';
 import PinInput from './PinInput';
 import { useResponsive } from '../../hooks/useResponsive';
+import { useAuth } from '../../context/AuthContext';
 
 // Mock useResponsive hook
 vi.mock('../../hooks/useResponsive', () => ({
@@ -332,5 +333,46 @@ describe('PinInput Component', () => {
   it('every keypad key has a test id and is at least a 44px target class', () => {
     render(<WrapperWithApp><PinInput onSubmit={onSubmitMock} title="Enter PIN" /></WrapperWithApp>);
     for (let i = 0; i <= 9; i++) expect(screen.getByTestId(`pin-key-${i}`)).toHaveClass('pp-key');
+  });
+  describe('automatic biometric prompt', () => {
+    const withBiometric = (biometricLogin: ReturnType<typeof vi.fn>) =>
+      (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+        biometricAvailable: true, biometricEnabled: true, biometricLogin, getBiometricType: vi.fn().mockResolvedValue('Face ID'),
+      });
+
+    it('asks for Face ID once as soon as the lock screen shows, and again only on the Face ID key', async () => {
+      const login = vi.fn().mockResolvedValue({ success: false });
+      withBiometric(login);
+      render(<WrapperWithApp><PinInput onSubmit={onSubmitMock} title="Enter PIN" /></WrapperWithApp>);
+      await waitFor(() => expect(login).toHaveBeenCalledTimes(1));
+      // a cancelled prompt shows no error and does not loop; the keypad still works
+      expect(screen.getByTestId('pin-error')).toHaveTextContent('');
+      await user.click(screen.getByTestId('pin-key-1'));
+      expect(login).toHaveBeenCalledTimes(1);
+      await user.click(screen.getByTestId('pin-key-biometric'));
+      await waitFor(() => expect(login).toHaveBeenCalledTimes(2));
+    });
+
+    it('asks again when the app returns from the background while still locked', async () => {
+      const login = vi.fn().mockResolvedValue({ success: false });
+      withBiometric(login);
+      render(<WrapperWithApp><PinInput onSubmit={onSubmitMock} title="Enter PIN" /></WrapperWithApp>);
+      await waitFor(() => expect(login).toHaveBeenCalledTimes(1));
+      document.dispatchEvent(new Event('visibilitychange'));
+      await waitFor(() => expect(login).toHaveBeenCalledTimes(2));
+    });
+
+    it('does not prompt when biometrics are off or while choosing a new PIN', async () => {
+      const login = vi.fn().mockResolvedValue({ success: false });
+      withBiometric(login);
+      render(<WrapperWithApp><PinInput onSubmit={onSubmitMock} title="New PIN" confirmMode /></WrapperWithApp>);
+      await new Promise((r) => setTimeout(r, 20));
+      expect(login).not.toHaveBeenCalled();
+    });
+
+    it('uses the fixed lock-screen layout', () => {
+      render(<WrapperWithApp><PinInput onSubmit={onSubmitMock} title="Enter PIN" /></WrapperWithApp>);
+      expect(screen.getByTestId('pin-screen')).toHaveClass('pp-auth--lock');
+    });
   });
 });

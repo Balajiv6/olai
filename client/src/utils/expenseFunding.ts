@@ -1,4 +1,4 @@
-import type { Expense, FundingShare, Income, RegionExpense } from '../types';
+import type { Expense, FundingShare, Income } from '../types';
 import type { MonthRow } from './expensesView';
 
 /** Key of the salary pool in allocations and source lines. */
@@ -136,20 +136,15 @@ export function buildSourceLines(
   return lines;
 }
 
-/** Share lookup by expense name: own funding or legacy source (region 1 first, then region 2), else the category default. */
+/** Share lookup by expense name: own funding or legacy source, else the category default. */
 export function buildSharesLookup(
   expenses: Expense[],
-  region2: RegionExpense[],
   nameToGroup: Record<string, string>,
   groupFunding: Record<string, FundingShare[] | undefined>,
   benefitTypes: string[],
 ): (name: string) => FundingShare[] {
   return (name) => {
-    const e1 = expenses.find((e) => e.name === name);
-    const e2 = region2.find((e) => e.name === name);
-    const withDetail = [e1, e2].find((e) => e && e.funding !== undefined);
-    const nonSalary = [e1, e2].find((e) => e && e.source !== 'salary');
-    const own = withDetail ?? nonSalary ?? e1 ?? e2;
+    const own = expenses.find((e) => e.name === name);
     return resolveShares({ funding: own?.funding, source: own?.source }, groupFunding[nameToGroup[name] ?? 'other'], benefitTypes);
   };
 }

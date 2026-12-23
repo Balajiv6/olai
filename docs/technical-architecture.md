@@ -281,7 +281,7 @@ App.tsx  (ThemeProvider > AuthProvider > AppProvider; public route /privacy-poli
 |
 +-- Routes
       /dashboard  DashboardPage: OverviewTile (Steps, To-Do, Budget, Goals), AttentionTile, QuickAddButton, MiniRing, MoneyBag
-      /expenses   ExpensesPage: ExpensesHero + IncomePanel, MonthStrip + MonthPill, CategoryList (GroupRow), OrganiseSheet, GroupStylePicker, expensesPdf
+      /expenses   ExpensesPage: ExpensesHero + IncomePanel, HistoryStrip + MonthPill, CategoryList (GroupRow), OrganiseSheet, GroupStylePicker, expensesPdf
       /savings    SavingsGoalsPage: SavingsHero, MonthPlanGrid (MonthTile), MonthSheet, QuickSaveSheet, GoalSheet (Vessel), TimelineDisclosure (Gantt)
       /loans      LoansPage: LoanHero (LoanFlow), EmiSplitChart + SplitRing, LoanSummary, PrepaymentsSheet, PastTransactionsSheet, EmiScheduleModal, LoanCalculatorModal
       /fitness    FitnessPage (state in useFitnessModel): QuickBar, TodayRings, CoachStrip, TodayHero/PlanTimeline, WeightCard, WeekCard;

@@ -12,7 +12,7 @@ vi.mock('../../hooks/useResponsive', () => ({ useResponsive: () => ({ isMobile: 
 vi.mock('../../utils/pdfExport', () => ({ downloadPdf: vi.fn(), downloadMultiTablePdf: vi.fn() }));
 vi.mock('../../utils/currency', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../utils/currency')>()),
-  formatCurrency: vi.fn((v: number) => `E${v}`),
+  formatMoney: vi.fn((v: number) => `E${v}`),
 }));
 
 import { useAppData } from '../../context/AppContext';
@@ -26,9 +26,9 @@ const goal = (id: string, over: Partial<SavingsGoal> = {}): SavingsGoal => ({
 });
 const base = (over: Partial<AppData> = {}): AppData => ({
   savingsGoals: [goal('a', { priority: 1 }), goal('b', { priority: 2 })], savingsStatus: [], goals: [], todos: [],
-  income: [{ name: 'A', salary: 3000, benefits: [] }], expenses: [{ name: 'Rent', amounts: { p1: 2000 }, source: 'salary' }], indiaExpenses: [], actualExpenses: [],
+  income: [{ name: 'A', salary: 3000, benefits: [] }], expenses: [{ name: 'Rent', amounts: { p1: 2000 }, source: 'salary' }], actualExpenses: [],
   activePeriodId: 'p1', expensePeriods: [{ id: 'p1', name: 'P1' }],
-  settings: { eurToInrRate: 90, displayCurrency: 'EUR', baseCurrencyCode: 'EUR', secondaryCurrencyCode: 'INR', appName: 'Test', users: [], configDropdowns: {} },
+  settings: { displayCurrency: 'EUR', baseCurrencyCode: 'EUR', appName: 'Test', users: [], configDropdowns: {} },
   ...over,
 } as unknown as AppData);
 
@@ -201,7 +201,8 @@ describe('Savings allocation, long-term goals, review (finance)', () => {
     renderPage();
     await user.click(screen.getByTestId('goal-card-a'));
     await user.click(screen.getByTestId('segmented-tab-edit'));
-    expect(within(screen.getByTestId('goal-form')).getByText('Long term', { selector: '.ant-select-content-value, .ant-select-selection-item' })).toBeInTheDocument();
+    // Selector-free on purpose: the class that holds the chosen label differs between antd versions.
+    expect(within(within(screen.getByTestId('goal-form')).getByTestId('goal-horizon')).getByText('Long term')).toBeInTheDocument();
     await user.click(screen.getByTestId('goal-save'));
     await waitFor(() => expect(updateData).toHaveBeenCalled());
     expect((lastPatch().savingsGoals as SavingsGoal[])[0]).toMatchObject({ id: 'a', horizon: 'long-term' });

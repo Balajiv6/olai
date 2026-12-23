@@ -19,10 +19,14 @@ describe('buildDemoData', () => {
     expect(demo.notes).toEqual([]);
     expect(demo.settings.userName).toBe('Sample User');
   });
-  it('keeps the structural settings so amounts show in the user currency', () => {
-    expect(demo.settings.baseCurrencyCode).toBe('USD');
-    expect(demo.settings.secondaryCurrencyCode).toBe('EUR');
-    expect(demo.savingsGoals[0].currency).toBe('USD');
+  it('is euro only: no secondary currency or rate, whatever the real settings say', () => {
+    expect(demo.settings.baseCurrencyCode).toBe('EUR');
+    expect(demo.settings.displayCurrency).toBe('EUR');
+    expect(demo.settings.secondaryCurrencyCode).toBeUndefined();
+    expect(demo.settings.eurToInrRate).toBeUndefined();
+    expect(demo.indiaExpenses).toBeUndefined();
+    expect(demo.savingsGoals[0].currency).toBe('EUR');
+    expect(demo.settings.regions).toEqual([{ id: 'region1', name: 'Belgium' }]);
   });
   it('is relative to the given date, in the stored month formats', () => {
     expect(demo.actualExpenses.every((e) => e.month === 'May 2031')).toBe(true);
@@ -63,9 +67,9 @@ describe('demo whitelist', () => {
     const json = JSON.stringify(demo);
     expect(json).not.toContain(S);
     ['777777', '888888', '123456789', '987654', '555555'].forEach((n) => expect(json).not.toContain(n));
-    expect(demo.settings.baseCurrencyCode).toBe('USD');
+    expect(demo.settings.baseCurrencyCode).toBe('EUR');
     expect(demo.settings.locale).toBe('nl');
-    expect(demo.settings.regions).toEqual([{ id: 'r1', name: 'Belgium' }]);
+    expect(demo.settings.regions).toEqual([{ id: 'region1', name: 'Belgium' }]);
     expect(Object.keys(demo)).not.toContain('someFutureField');
   });
 });

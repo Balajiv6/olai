@@ -5,23 +5,21 @@ import {
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import dayjs from 'dayjs';
 import { useAppData } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
-import { formatCurrency } from '../../utils/currency';
+import { formatMoney } from '../../utils/currency';
 import { useMask } from '../../context/PrivacyContext';
 import { formatInt } from '../../utils/format';
-import { buildBudgetSummaries, calculateBudgetTotals } from '../../utils/budgets';
+import { monthKeyOf, monthPlanSpent } from '../../utils/expensesView';
 import { DAILY_STEP_GOAL } from '../../constants/fitness';
 import {
-  budgetStatus, buildAttention, goalsNeedingAttention, nextEmi, overBudgetChips, overdueTodos,
-  stepsProgress, todaySteps, todosInAction, closestToLimit, pickGoalsForTile, BUDGET_NEAR_PERCENT,
+  buildAttention, goalsNeedingAttention, nextEmi, overdueTodos, stepsProgress, todaySteps, todosInAction, pickGoalsForTile,
 } from '../../utils/dashboardOverview';
 import { fillFraction } from '../../utils/visuals';
 import { activeTodos } from '../../utils/todoView';
 import { calendarContent, nextDaysItems } from '../../utils/calendar';
 import { dayKey } from '../../utils/fitnessHub';
-import { Chip, CountUp, EmptyState, ErrorState, type Tone } from '../ui';
+import { Amount, Chip, CountUp, EmptyState, ErrorState, type Tone } from '../ui';
 import { WalkingInCircleIcon } from '../Fitness/FitnessIcons';
 import type { AppData } from '../../types';
 import OverviewTile from './OverviewTile';
@@ -30,7 +28,6 @@ import QuickAddButton from './QuickAddButton';
 import MiniRing from './MiniRing';
 import Vessel from '../visuals/Vessel';
 import MoneyBag from '../visuals/MoneyBag';
-import { buildNameToGroup, groupDisplayName, resolveGroups } from '../../utils/expenseGroups';
 import './dashboard.css';
 
 export default function DashboardPage() {
@@ -44,7 +41,7 @@ export default function DashboardPage() {
         <div className="pp-ov" aria-busy="true" data-testid="dashboard-loading">
           <div className="pp-skeleton__card pp-ov-skel-head" />
           <div className="pp-ov-grid pp-ov-grid--skel" role="status" aria-busy="true" aria-label={t('ui.loading')} data-testid="skeleton">
-            {(['budget', 'steps', 'todo', 'goals'] as const).map((k) => <div key={k} className="pp-skeleton__card" data-tile={k} data-testid="skeleton-card" />)}
+            {(['month', 'steps', 'todo', 'goals'] as const).map((k) => <div key={k} className="pp-skeleton__card" data-tile={k} data-testid="skeleton-card" />)}
           </div>
         </div>
       );
@@ -67,18 +64,13 @@ function DashboardContent({ data }: { data: AppData }) {
 
   const today = new Date();
   const settings = data.settings;
-  const baseCurrencyCode = settings?.baseCurrencyCode || '';
-  const secondaryCurrencyCode = settings?.secondaryCurrencyCode || '';
-  const curr = settings?.displayCurrency || baseCurrencyCode;
-  const rate = settings?.eurToInrRate ?? 1;
   const locale = settings?.locale || i18n.language;
   const { mask } = useMask();
-  const fc = (amount: number, src: string = baseCurrencyCode) =>
-    mask(formatCurrency(amount, curr, rate, src, curr, baseCurrencyCode, secondaryCurrencyCode));
+  const raw = (amount: number) => formatMoney(amount);
+  const fc = (amount: number) => mask(raw(amount));
 
-  const monthKey = dayjs(today).format('MMMM YYYY');
-  const summaries = buildBudgetSummaries(data.budgetLimits || [], data.actualExpenses || [], monthKey);
-  const totals = calculateBudgetTotals(summaries);
+  // This month: planned vs spent, from the same rows the Expenses page lists. Actual months are "MMMM YYYY".
+  const month = monthPlanSpent(data.expenses || [], data.actualExpenses || [], monthKeyOf(today));
 
   const todos = activeTodos(data.todos || []);
   const overdueList = overdueTodos(todos, today);
@@ -162,39 +154,22 @@ function DashboardContent({ data }: { data: AppData }) {
     </span>
   ) : undefined;
 
-  // ---- Budget (hero)
-  const rawStatus = budgetStatus(summaries);
-  const status = rawStatus === 'under' && totals.remainingAmount < 0 ? 'over' : rawStatus;
-  const groups = resolveGroups(settings);
-  const nameToGroup = buildNameToGroup(data.expenses || [], data.indiaExpenses || [], groups);
-  const groupChips = overBudgetChips(summaries, nameToGroup, groups, (g) => groupDisplayName(g, t));
-  const hasGroupChip = groupChips.some((c) => c.kind === 'group');
-  const overChips = groupChips.map((c) => ({ key: c.key, label: c.label, percent: Math.round(c.percent) }));
-  const closest = closestToLimit(summaries, 3).map((c) => ({ label: c.category, percent: Math.round(c.percent) }));
-  const budgetHead = status === 'none' ? t('dashboardUi.budgetNone') : status === 'over' ? t('dashboardUi.budgetOver') : t('dashboardUi.budgetUnder');
-  const bagLabel = t(status === 'none' ? 'dashboardUi.moneyBagNone' : status === 'over' ? 'dashboardUi.moneyBagOver' : 'dashboardUi.moneyBagUnder');
+  // ---- This month (hero): planned, spent, left
+  const monthStatus = month.status;
+  const monthHead = monthStatus === 'none' ? t('dashboardUi.monthNone') : monthStatus === 'over' ? t('dashboardUi.monthOver') : month.hasActuals ? t('dashboardUi.monthWithin') : t('dashboardUi.monthNothingSpent');
+  const bagLabel = t(monthStatus === 'none' ? 'dashboardUi.monthBagNone' : monthStatus === 'over' ? 'dashboardUi.monthBagOver' : 'dashboardUi.monthBagUnder');
   const pctText = (n: number) => `${n}%`;
-  const MAX_OVER_CHIPS = hasGroupChip ? 3 : 6;
-  const budgetChips = status === 'over' ? overChips : status === 'under' ? closest : [];
-  const budgetSub = status === 'over'
-    ? (<span className="pp-ov-chips">
-        {overChips.length === 0 && <Chip tone="bad">{t('dashboardUi.budgetOverall')}</Chip>}
-        {overChips.slice(0, MAX_OVER_CHIPS).map((c) => <Chip key={c.key} tone="bad">{c.label} <CountUp value={c.percent} format={pctText} /></Chip>)}
-        {overChips.length > MAX_OVER_CHIPS && <Chip tone="bad">{t('dashboardUi.chipMore', { count: overChips.length - MAX_OVER_CHIPS })}</Chip>}
-      </span>)
-    : status === 'under'
-      ? (<>
-          <span>{t('dashboardUi.budgetUnderHint')}</span>
-          {closest.length > 0 && (
-            <span className="pp-ov-chips">
-              <span className="pp-sr">{t('dashboardUi.budgetClosest')}</span>
-              {closest.map((c) => <Chip key={c.label} tone={c.percent >= BUDGET_NEAR_PERCENT ? 'warn' : 'ok'}>{c.label} <CountUp value={c.percent} format={pctText} /></Chip>)}
-            </span>
-          )}
-        </>)
-      : <span>{t('dashboardUi.setBudgets')}</span>;
-  const budgetTone: Tone = status === 'over' ? 'bad' : status === 'under' ? 'ok' : 'neutral';
-  const budgetChipText = budgetChips.map((c) => `${c.label} ${c.percent}%`).join(', ');
+  const leftLabel = month.left < 0 ? t('dashboardUi.monthOverBy') : t('dashboardUi.monthLeft');
+  const monthSub = monthStatus === 'none' ? <span>{t('dashboardUi.monthNoneHint')}</span> : undefined;
+  const monthFigures = monthStatus === 'none' ? undefined : (
+    <span className="pp-ov-month" data-testid="month-figures">
+      <span className="pp-ov-month__fig"><small>{t('dashboardUi.monthPlanned')}</small><strong><Amount>{raw(month.planned)}</Amount></strong></span>
+      <span className="pp-ov-month__fig"><small>{t('dashboardUi.monthSpent')}</small><strong><Amount>{raw(month.spent)}</Amount></strong></span>
+      <span className={`pp-ov-month__fig${month.left < 0 ? ' pp-ov-month__fig--over' : ''}`}><small>{leftLabel}</small><strong><Amount>{raw(Math.abs(month.left))}</Amount></strong></span>
+    </span>
+  );
+  const monthTone: Tone = monthStatus === 'over' ? 'bad' : monthStatus === 'under' ? 'ok' : 'neutral';
+  const monthAriaParts = monthStatus === 'none' ? [monthHead] : [monthHead, `${t('dashboardUi.monthPlanned')} ${fc(month.planned)}`, `${t('dashboardUi.monthSpent')} ${fc(month.spent)}`, `${leftLabel} ${fc(Math.abs(month.left))}`];
 
   // ---- Goals (wide, vessel row)
   const goalsAttn = attentionGoals.length > 0;
@@ -252,8 +227,7 @@ function DashboardContent({ data }: { data: AppData }) {
     ? <button type="button" className="pp-ov-cta" data-testid="goal-empty-add" onClick={() => navigate('/savings?add=1')}>{t('dashboardUi.goalsEmptyAdd')}</button>
     : undefined;
 
-  const promotedCount = (status === 'over' ? 1 : 0) + (goalsAttn ? 1 : 0);
-  const anyAttention = attention.length > 0 || promotedCount > 0;
+  const anyAttention = attention.length > 0 || goalsAttn || monthStatus === 'over';
 
   return (
     <div className="pp-ov" data-testid="dashboard-page">
@@ -287,13 +261,13 @@ function DashboardContent({ data }: { data: AppData }) {
 
       <section aria-labelledby="pp-ov-today-label">
         <h2 id="pp-ov-today-label" className="pp-ov-sectionlabel">{t('dashboardUi.sectionToday')}</h2>
-        <div className="pp-ov-grid" data-budget={status === 'none' ? 'none' : undefined}>
+        <div className="pp-ov-grid" data-month={monthStatus === 'none' ? 'none' : undefined}>
           <OverviewTile
-            testId="tile-budget" tileKey="budget" variant={status === 'none' ? undefined : 'hero'} tone={budgetTone} label={t('dashboardUi.tileBudget')} index={0} attn={status === 'over'}
-            icon={status === 'over' ? <WarningOutlined /> : <WalletOutlined />}
-            headline={budgetHead} subline={budgetSub}
-            visual={<MoneyBag state={status} size={status === 'none' ? 40 : '100%'} label={bagLabel} />}
-            ariaLabel={aria(t('dashboardUi.tileBudget'), [budgetHead, budgetChipText], openName(t('nav.expenses')), status === 'over')}
+            testId="tile-month" tileKey="month" variant={monthStatus === 'none' ? undefined : 'hero'} tone={monthTone} label={t('dashboardUi.tileMonth')} index={0} attn={monthStatus === 'over'}
+            icon={monthStatus === 'over' ? <WarningOutlined /> : <WalletOutlined />}
+            headline={monthHead} subline={monthSub} extra={monthFigures}
+            visual={<MoneyBag state={monthStatus} size={monthStatus === 'none' ? 40 : '100%'} label={bagLabel} />}
+            ariaLabel={aria(t('dashboardUi.tileMonth'), monthAriaParts, openName(t('nav.expenses')), monthStatus === 'over')}
             onClick={() => navigate('/expenses')}
           />
           <OverviewTile

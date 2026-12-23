@@ -4,6 +4,18 @@ import type { DataService, Platform } from '../services/DataService';
 import { createDataService } from '../services/DataService';
 import { usePrivacy } from './PrivacyContext';
 import { buildDemoData } from '../utils/demoData';
+import { euroSettingsDefaults, migrateToEuroOnly } from '../utils/euroMigration';
+
+/** Loads the document and runs the euro-only migration once; the converted document is saved right away. */
+async function loadMigrated(service: DataService): Promise<AppData | null> {
+  const loaded = await service.getData();
+  if (!loaded) return loaded;
+  const { data, changed } = migrateToEuroOnly(loaded);
+  if (changed) {
+    try { await service.updateData(data); } catch { /* shown converted now, saved again on the next change */ }
+  }
+  return data;
+}
 
 interface AppContextType {
   data: AppData | null;
@@ -52,7 +64,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setIsOffline(service.isOffline());
 
         // Fetch initial data
-        const initialData = await service.getData();
+        const initialData = await loadMigrated(service);
         setData(initialData);
       } catch (err: any) {
         console.error('Failed to initialize data service:', err);
@@ -74,7 +86,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     setError(null);
     try {
-      const result = await serviceRef.current.getData();
+      const result = await loadMigrated(serviceRef.current);
       setData(result);
     } catch (err: any) {
       if (err.response?.status === 404) {
@@ -147,7 +159,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       goals: [],
       canSave: {},
       savingsStatus: [],
-      indiaExpenses: [],
       loanTransactions: [],
       homeLoan: {} as any,
       constructionTransactions: [],
@@ -164,8 +175,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       fitnessEntries: [],
       workoutPlans: [],
       settings: {
-        eurToInrRate: 1,
-        displayCurrency: '',
+        ...euroSettingsDefaults(),
         appName: '',
         users: [],
         configDropdowns: {

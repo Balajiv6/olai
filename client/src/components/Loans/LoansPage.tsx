@@ -8,13 +8,14 @@ import { useAppData } from '../../context/AppContext';
 import { useResponsive } from '../../hooks/useResponsive';
 import { useScrolledPast } from '../../hooks/useScrolledPast';
 import { useNow } from '../../hooks/useNow';
-import { formatDate, formatAmountInCurrency } from '../../utils/currency';
+import { formatDate, formatMoney } from '../../utils/currency';
+import { APP_CURRENCY } from '../../utils/euroMigration';
 import { useMask } from '../../context/PrivacyContext';
 import { formatDate as formatDateLocale, formatNumber } from '../../utils/format';
 import { downloadMultiTablePdf } from '../../utils/pdfExport';
 import { calculateEMI, generateEMISchedule, parseMonthKey } from '../../utils/emiCalculator';
 import {
-  applyEmiEdit, monthlyRateOf, loanCurrencyCode, YET_TO_PAY_DATE, groupPastTransactions, loanState, loanFlowAmounts, celebrationKey, hasCelebrated,
+  applyEmiEdit, monthlyRateOf, YET_TO_PAY_DATE, groupPastTransactions, loanState, loanFlowAmounts, celebrationKey, hasCelebrated,
   markCelebrated, emiSummaryOf, loanSummary, emiSplitSeries, emiSplitGranularity, monthsElapsed, closedMonthLabel,
   prepaymentRows, prepaymentTotals, prepaymentMarkers, scheduleRowsForPdf,
 } from '../../utils/loans';
@@ -284,18 +285,10 @@ export default function LoansPage() {
   const constructionTransactions = data.constructionTransactions || [];
   const emiSchedule = displayEmiSchedule;
   const isEmiAutoCalculated = !data.emiSchedule?.length && emiSchedule.length > 0;
-  const settings = data.settings || { eurToInrRate: 1, displayCurrency: '', baseCurrencyCode: '', secondaryCurrencyCode: '' };
-  const baseCurrencyCode = settings.baseCurrencyCode || '';
-  const secondaryCurrencyCode = settings.secondaryCurrencyCode || '';
-  const fc =(amount: number) => mask(formatAmountInCurrency(amount ?? 0, secondaryCurrencyCode));
+  const fc = (amount: number) => mask(formatMoney(amount ?? 0));
   /** Exports (PDF) always carry the real values, never the privacy mask. */
-  const fcRaw = (amount: number) => formatAmountInCurrency(amount ?? 0, secondaryCurrencyCode);
-
-  // Loan region currency: region index 0 is the base currency, anything else the secondary one
-  const regions = settings.regions || [];
-  const loanRegionCurrency = loanCurrencyCode(regions, emiParams.loanRegion, baseCurrencyCode, secondaryCurrencyCode);
-  const fcLoan = (amount: number) => mask(formatAmountInCurrency(amount ?? 0, loanRegionCurrency));
-  const fcLoanRaw = (amount: number) => formatAmountInCurrency(amount ?? 0, loanRegionCurrency);
+  const fcRaw = (amount: number) => formatMoney(amount ?? 0);
+  const fcLoan = fc;
 
   const statusLabel = (status: string) => STATUS_OPTIONS.find((o) => o.value === normalizeCostStatus(status))?.label || status;
 
@@ -370,7 +363,7 @@ export default function LoansPage() {
       await downloadMultiTablePdf({
         title: `${loanName} - ${t('loansV11.prepayTitle')}`,
         filename: `Loan_Prepayments_${dayjs().format('YYYY-MM-DD')}`,
-        tables: [prepayTable(fcLoanRaw)],
+        tables: [prepayTable(fcRaw)],
         additionalInfo: [`Generated on ${dayjs().format('DD MMM YYYY')}`],
       });
       message.success(t('common.done'));
@@ -609,12 +602,11 @@ export default function LoansPage() {
           onClose={() => setCalcOpen(false)}
           loanType={loanType}
           onLoanTypeChange={handleLoanTypeChange}
-          regions={regions}
           params={emiParams}
           setParams={setEmiParams}
           errors={emiParamsErrors}
           clearError={(k) => setEmiParamsErrors((e) => ({ ...e, [k]: '' }))}
-          currency={loanRegionCurrency}
+          currency={APP_CURRENCY}
           onGenerate={handleGenerateLoanDetails}
         />
       )}

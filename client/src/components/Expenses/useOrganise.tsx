@@ -13,9 +13,8 @@ export function useOrganise() {
   dataRef.current = data;
   const settings = data?.settings;
   const expenses = data?.expenses || [];
-  const region2 = data?.indiaExpenses || [];
   const groups = resolveGroups(settings);
-  const suggestions = migrateGroups(expenses, region2, groups);
+  const suggestions = migrateGroups(expenses, groups);
   const migrated = !!settings?.expenseGroupsMigrated;
 
   const setMigrated = (value: boolean) => {
@@ -24,16 +23,16 @@ export function useOrganise() {
 
   const apply = (map: Record<string, string>) => {
     if (!settings) return;
-    const next = applyGroupAssignments(expenses, region2, map);
+    const next = applyGroupAssignments(expenses, map);
     const names = Object.keys(map);
     const wasMigrated = migrated;
-    void updateData({ expenses: next.expenses, indiaExpenses: next.region2, settings: { ...settings, expenseGroupsMigrated: true } });
+    void updateData({ expenses: next, settings: { ...settings, expenseGroupsMigrated: true } });
     const key = 'organise-undo';
     const undo = () => {
       // Work on the CURRENT data (edits made during the undo window survive), not the arrays captured when Organise ran.
       const cur = dataRef.current;
-      const back = clearGroupAssignments(cur?.expenses || [], cur?.indiaExpenses || [], names);
-      void updateData({ expenses: back.expenses, indiaExpenses: back.region2, settings: { ...(cur?.settings || settings), expenseGroupsMigrated: wasMigrated } });
+      const back = clearGroupAssignments(cur?.expenses || [], names);
+      void updateData({ expenses: back, settings: { ...(cur?.settings || settings), expenseGroupsMigrated: wasMigrated } });
       message.destroy(key);
     };
     message.open({

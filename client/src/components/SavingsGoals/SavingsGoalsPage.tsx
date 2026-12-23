@@ -5,10 +5,10 @@ import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import { useAppData } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
-import { convertAmount, formatCurrency, toBaseAmount } from '../../utils/currency';
+import { formatMoney } from '../../utils/currency';
+import { APP_CURRENCY } from '../../utils/euroMigration';
 import { useMask } from '../../context/PrivacyContext';
 import { downloadMultiTablePdf } from '../../utils/pdfExport';
-import { buildGanttRows } from '../../utils/visuals';
 import {
   applyQuickSave, compactAmount, goalMonthRows, monthSavings, monthStatus, monthlySavingsCapacity, planStatus, relationOf, savingsHeroModel,
 } from '../../utils/savingsPlan';
@@ -35,10 +35,9 @@ import SavingsHero from './SavingsHero';
 import MonthPlanGrid from './MonthPlanGrid';
 import MonthSheet from './MonthSheet';
 import QuickSaveSheet from './QuickSaveSheet';
-import TimelineDisclosure from './TimelineDisclosure';
 import { STATUS_TONE, statusIcon, statusWords } from './MonthTile';
 import './savings.css';
-import { APP_NAME, displayAppName } from '../../utils/appBrand';
+import { displayAppName } from '../../utils/appBrand';
 
 const ymOf = (iso: string) => dayjs(iso).format('YYYY-MM');
 
@@ -89,36 +88,26 @@ export default function SavingsGoalsPage() {
   const droppedGoals = allGoals.filter((g) => g.droppedAt);
   /** Writes the live goals back together with the dropped ones, so dropping never loses data. */
   const writeGoals = (live: SavingsGoal[]) => updateData({ savingsGoals: [...live, ...droppedGoals] });
-  const settings = data.settings || { displayCurrency: '', baseCurrencyCode: '', secondaryCurrencyCode: '', eurToInrRate: 1, appName: APP_NAME };
-  const baseCurrencyCode = settings.baseCurrencyCode || '';
-  const secondaryCurrencyCode = settings.secondaryCurrencyCode || '';
-  const curr = settings.displayCurrency || baseCurrencyCode;
-  const rate = settings.eurToInrRate;
-  const fc = (amount: number, src: string = baseCurrencyCode) =>
-    mask(formatCurrency(amount, curr, rate, src, curr, baseCurrencyCode, secondaryCurrencyCode));
+  const fc = (amount: number) => mask(formatMoney(amount));
   /** PDF exports carry the real values, never the privacy mask. */
-  const fcRaw = (amount: number, src: string = baseCurrencyCode) => formatCurrency(amount, curr, rate, src, curr, baseCurrencyCode, secondaryCurrencyCode);
-  /** Amount in the display currency from a goal's own currency (guards a bad rate). */
-  const toDisp = (amount: number, from: string) => {
-    const base = toBaseAmount(amount, from, rate, baseCurrencyCode, secondaryCurrencyCode);
-    return curr === baseCurrencyCode || !(rate > 0) ? base : convertAmount(base, baseCurrencyCode, curr, rate, baseCurrencyCode, secondaryCurrencyCode);
-  };
-  /** Display-currency amount, already converted, so no further conversion is applied. */
-  const fd = (amount: number) => fc(amount, curr);
+  const fcRaw = (amount: number) => formatMoney(amount);
+  /** Single currency: no conversion between goals. */
+  const same = (amount: number) => amount;
+  const fd = fc;
 
   const sorted = [...savingsGoals].sort((a, b) => a.priority - b.priority);
-  const capacity = monthlySavingsCapacity(data, rate);
-  const ganttRows = buildGanttRows(savingsGoals);
+  const capacity = monthlySavingsCapacity(data);
   const sheetGoal = sheet?.id ? savingsGoals.find((g) => g.id === sheet.id) ?? null : null;
-  const hero = savingsHeroModel(savingsGoals, today, toDisp);
-  const leftForSavings = toDisp(monthSavings(data, rate, dayjs(today)).leftForSavings, baseCurrencyCode);
+  const hero = savingsHeroModel(savingsGoals, today);
+  const leftForSavings = monthSavings(data, dayjs(today)).leftForSavings;
   const allDone = savingsGoals.length > 0 && savingsGoals.every((g) => g.isAchieved);
   const hasOpen = savingsGoals.some((g) => !g.isAchieved);
   const curYm = dayjs(today).format('YYYY-MM');
-  const { fromBase, toBase: toBaseCur } = { fromBase: (n: number, c: string) => (!c || c === baseCurrencyCode || !(rate > 0) ? n : convertAmount(n, baseCurrencyCode, c, rate, baseCurrencyCode, secondaryCurrencyCode)), toBase: (n: number, c: string) => toBaseAmount(n, c || baseCurrencyCode, rate, baseCurrencyCode, secondaryCurrencyCode) };
+  const toBaseCur = same;
+  const fromBase = same;
   const suggestedSave = capacity;
-  const allocation = monthAllocation(savingsGoals, curYm, canSaveFor(data.canSave, curYm, suggestedSave), toBaseCur);
-  const fb = (n: number) => fc(n, baseCurrencyCode);
+  const allocation = monthAllocation(savingsGoals, curYm, canSaveFor(data.canSave, curYm, suggestedSave));
+  const fb = (n: number) => fc(n);
   const ctxFor = (g: AnyGoal) => ({ todos: data.todos || [], measured: measuredValueFor(g, data.fitnessEntries) });
   const horizonGroups = groupByHorizon(sorted, today);
   const pendingReview = reviewCandidates(allGoals, today).length;
@@ -152,7 +141,7 @@ export default function SavingsGoalsPage() {
         isAchieved: false,
         remainingAmount: values.targetAmount,
         amountSavedSoFar: 0,
-        currency: values.currency || baseCurrencyCode,
+        currency: APP_CURRENCY,
         monthlyPlan: [],
         actualPlan: [],
         area: 'finance',
@@ -169,7 +158,7 @@ export default function SavingsGoalsPage() {
 
   const handleDownloadPdf = async () => {
     try {
-      const appName = displayAppName(settings.appName);
+      const appName = displayAppName(data.settings?.appName);
       const monthRows = [...savingsGoals]
         .sort((a, b) => a.priority - b.priority)
         .flatMap((g) => goalMonthRows(g).map((r) => ({ ...r, goalTitle: g.title })));
@@ -181,9 +170,9 @@ export default function SavingsGoalsPage() {
             title: 'Goals Summary',
             columns: [
               { title: 'Goal', dataIndex: 'title' },
-              { title: 'Target', dataIndex: 'target', render: (_v, r) => fcRaw(r.targetAmount, r.currency) },
-              { title: 'Saved', dataIndex: 'saved', render: (_v, r) => fcRaw(r.amountSavedSoFar, r.currency) },
-              { title: 'Remaining', dataIndex: 'remaining', render: (_v, r) => fcRaw(r.remainingAmount, r.currency) },
+              { title: 'Target', dataIndex: 'target', render: (_v, r) => fcRaw(r.targetAmount) },
+              { title: 'Saved', dataIndex: 'saved', render: (_v, r) => fcRaw(r.amountSavedSoFar) },
+              { title: 'Remaining', dataIndex: 'remaining', render: (_v, r) => fcRaw(r.remainingAmount) },
               { title: 'Progress', dataIndex: 'progress', render: (_v, r) => `${Math.round((r.amountSavedSoFar / r.targetAmount) * 100)}%` },
               { title: 'Status', dataIndex: 'status', render: (_v, r) => (r.isAchieved ? 'Achieved' : 'In Progress') },
             ],
@@ -231,8 +220,8 @@ export default function SavingsGoalsPage() {
       const st = planStatus(cur.planned, cur.actual, 'current');
       return (
         <>
-          <span className="sv-goal-line__txt">{t('savingsV10.thisMonthLine', { saved: fc(cur.actual, g.currency), planned: fc(cur.planned, g.currency) })}</span>
-          <Chip size="sm" tone={STATUS_TONE[st.kind]} icon={statusIcon(st.kind)}>{statusWords(t, st, (n) => fc(n, g.currency))}</Chip>
+          <span className="sv-goal-line__txt">{t('savingsV10.thisMonthLine', { saved: fc(cur.actual), planned: fc(cur.planned) })}</span>
+          <Chip size="sm" tone={STATUS_TONE[st.kind]} icon={statusIcon(st.kind)}>{statusWords(t, st, (n) => fc(n))}</Chip>
         </>
       );
     }
@@ -261,7 +250,7 @@ export default function SavingsGoalsPage() {
             onClick={() => setSheet({ id: g.id })}
             visual={(
               <div className="sv-goal-vessel">
-                <Vessel name={g.title} saved={g.amountSavedSoFar} target={g.targetAmount} skin={theme.config.skin} format={(n) => fc(n, g.currency)} />
+                <Vessel name={g.title} saved={g.amountSavedSoFar} target={g.targetAmount} skin={theme.config.skin} format={(n) => fc(n)} />
                 {line && <div className="sv-goal-line" data-testid={`goal-month-line-${g.id}`}>{line}</div>}
               </div>
             )}
@@ -327,7 +316,7 @@ export default function SavingsGoalsPage() {
           </div>
           <div className="sv-main">
             <div className="sv-in" style={{ '--i': 2 } as CSSProperties}>
-              <MonthPlanGrid goals={savingsGoals} today={today} toBase={toDisp} locale={locale} currencyCode={curr} format={fd} onOpen={setMonthYm} />
+              <MonthPlanGrid goals={savingsGoals} today={today} toBase={same} locale={locale} currencyCode={APP_CURRENCY} format={fd} onOpen={setMonthYm} />
             </div>
 
             <div className="gl-view__bar sv-in" style={{ '--i': 3 } as CSSProperties}>
@@ -361,7 +350,6 @@ export default function SavingsGoalsPage() {
 
             <AllocationGrid goals={savingsGoals} months={gridMonths(addMonthsYm(curYm, -2), 14)} currentYm={curYm} locale={locale} toBase={toBaseCur} compact={(n) => compactAmount(n, locale)} onOpenMonth={setMonthYm} />
 
-            {view === 'list' && <TimelineDisclosure rows={ganttRows} defaultOpen={isDesktop} />}
           </div>
         </div>
       )}
@@ -371,8 +359,6 @@ export default function SavingsGoalsPage() {
           key={sheet.id ?? 'new'}
           goal={sheetGoal}
           fc={fc}
-          baseCurrencyCode={baseCurrencyCode}
-          secondaryCurrencyCode={secondaryCurrencyCode}
           onClose={() => setSheet(null)}
           onSave={handleSave}
           onDelete={handleDelete}
@@ -390,7 +376,7 @@ export default function SavingsGoalsPage() {
           toBase={toBaseCur}
           fromBase={fromBase}
           format={fb}
-          formatGoal={(n, c) => fc(n, c)}
+          formatGoal={(n) => fc(n)}
           onSave={saveAllocation}
           onClose={() => setAllocOpen(false)}
         />
@@ -407,7 +393,7 @@ export default function SavingsGoalsPage() {
           locale={locale}
           fc={fc}
           fmtBase={fd}
-          toBase={toDisp}
+          toBase={same}
           onClose={() => setMonthYm(null)}
           onCommit={commitGoals}
           onOpenGoal={(id) => setSheet({ id, tab: 'plan' })}
@@ -422,7 +408,7 @@ export default function SavingsGoalsPage() {
           today={today}
           fc={fc}
           fmtBase={fd}
-          toBase={toDisp}
+          toBase={same}
           onClose={() => setQuickOpen(false)}
           onSave={quickSave}
           onPlanMonth={() => { setQuickOpen(false); setMonthYm(curYm); }}

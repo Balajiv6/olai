@@ -16,7 +16,7 @@ vi.mock('../../hooks/useResponsive', () => ({
 }));
 
 vi.mock('../../utils/currency', () => ({
-  formatCurrency: vi.fn((v: number) => `C${Math.round(v * 100) / 100}`),
+  formatMoney: vi.fn((v: number) => `C${Math.round(v * 100) / 100}`),
 }));
 
 vi.mock('./expensesPdf', () => ({
@@ -39,8 +39,8 @@ const buildData = (): Partial<AppData> => ({
     { name: 'Rent', amounts: { default: 1200 }, source: 'salary' },
     { name: 'Groceries', amounts: { default: 300 }, source: 'foodCard' },
     { name: 'Transport', amounts: { default: 100 }, source: 'both' },
+    { name: 'Temple', amounts: { default: 50 }, source: 'salary' },
   ],
-  indiaExpenses: [{ name: 'Temple', amount: 5000, source: 'salary' }],
   actualExpenses: [
     { name: 'Rent', planned: 1200, actual: 1300, month: monthKey },
     { name: 'Groceries', planned: 300, actual: 280, month: monthKey },
@@ -48,12 +48,10 @@ const buildData = (): Partial<AppData> => ({
     { name: 'Rent', planned: 1200, actual: 1, month: 'January 1999' },
   ],
   settings: {
-    eurToInrRate: 100,
     displayCurrency: 'EUR',
     baseCurrencyCode: 'EUR',
-    secondaryCurrencyCode: 'INR',
     appName: 'Test App',
-    regions: [{ id: 'r1', name: 'Belgium' }, { id: 'r2', name: 'India' }],
+    regions: [{ id: 'r1', name: 'Belgium' }],
     users: [],
     configDropdowns: {
       expenseCategories: [], todoCategories: [], personalInfoTypes: [], credentialTypes: [], fitnessFields: [],
@@ -169,8 +167,8 @@ describe('ExpensesPage funding and covered', () => {
       setCtx({}, d);
       renderPage();
       await user.click(screen.getByTestId('expense-card-Temple'));
-      await user.clear(screen.getByLabelText(/Planned in India/));
-      await user.type(screen.getByLabelText(/Planned in India/), '7000');
+      await user.clear(screen.getByLabelText(/Planned \(EUR\)/));
+      await user.type(screen.getByLabelText(/Planned \(EUR\)/), '70');
       await user.click(screen.getByTestId('expense-save'));
       const temple = lastPatch().actualExpenses.filter((a: any) => a.name === 'Temple');
       expect(temple).toHaveLength(2);
@@ -198,7 +196,7 @@ describe('ExpensesPage funding and covered', () => {
       renderPage();
       await user.click(screen.getByTestId('add-expense'));
       await user.type(screen.getByLabelText('Name'), 'Gym');
-      await user.type(screen.getByLabelText(/Planned in Belgium/), '30');
+      await user.type(screen.getByLabelText(/Planned \(EUR\)/), '30');
       await user.click(screen.getByTestId('expense-source-r1-both'));
       const pct = screen.getByTestId('expense-funding-value-0');
       await user.clear(pct);
@@ -212,7 +210,7 @@ describe('ExpensesPage funding and covered', () => {
       renderPage();
       await user.click(screen.getByTestId('add-expense'));
       await user.type(screen.getByLabelText('Name'), 'Gym');
-      await user.type(screen.getByLabelText(/Planned in Belgium/), '30');
+      await user.type(screen.getByLabelText(/Planned \(EUR\)/), '30');
       await user.click(screen.getByTestId('expense-source-r1-both'));
       await user.click(screen.getByTestId('expense-funding-unit-amount'));
       const amt = screen.getByTestId('expense-funding-value-0');
@@ -227,7 +225,7 @@ describe('ExpensesPage funding and covered', () => {
       renderPage();
       await user.click(screen.getByTestId('add-expense'));
       await user.type(screen.getByLabelText('Name'), 'Gym');
-      await user.type(screen.getByLabelText(/Planned in Belgium/), '30');
+      await user.type(screen.getByLabelText(/Planned \(EUR\)/), '30');
       await user.click(screen.getByTestId('expense-source-r1-foodCard'));
       expect(screen.getByTestId('expense-funding')).toBeInTheDocument();
     });
@@ -243,7 +241,7 @@ describe('ExpensesPage funding and covered', () => {
       renderPage();
       await user.click(screen.getByTestId('add-expense'));
       await user.type(screen.getByLabelText('Name'), 'Gym');
-      await user.type(screen.getByLabelText(/Planned in Belgium/), '30');
+      await user.type(screen.getByLabelText(/Planned \(EUR\)/), '30');
       await user.tab();
       expect((screen.getByTestId('expense-funding-inherit') as HTMLInputElement).checked).toBe(true);
       expect(screen.queryByTestId('expense-source-r1-both')).toBeNull();
@@ -253,7 +251,7 @@ describe('ExpensesPage funding and covered', () => {
       mockUpdateData.mockClear();
       await user.click(screen.getByTestId('add-expense'));
       await user.type(screen.getByLabelText('Name'), 'Gym pass');
-      await user.type(screen.getByLabelText(/Planned in Belgium/), '10');
+      await user.type(screen.getByLabelText(/Planned \(EUR\)/), '10');
       await user.tab();
       await user.click(screen.getByTestId('expense-funding-inherit'));
       await user.click(screen.getByTestId('expense-save'));

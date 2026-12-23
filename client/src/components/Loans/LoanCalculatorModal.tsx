@@ -21,7 +21,6 @@ export interface LoanCalculatorModalProps {
   onClose: () => void;
   loanType: string;
   onLoanTypeChange: (type: string) => void;
-  regions: { name: string }[];
   params: EmiParams;
   setParams: Dispatch<SetStateAction<EmiParams>>;
   errors: EmiParamErrors;
@@ -34,7 +33,7 @@ export interface LoanCalculatorModalProps {
 const thousands = (v: unknown) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
 /** EMI calculator pop-up: same inputs and rules as before, opened from the header or the loan details card. */
-export default function LoanCalculatorModal({ onClose, loanType, onLoanTypeChange, regions, params, setParams, errors, clearError, currency, onGenerate }: LoanCalculatorModalProps) {
+export default function LoanCalculatorModal({ onClose, loanType, onLoanTypeChange, params, setParams, errors, clearError, currency, onGenerate }: LoanCalculatorModalProps) {
   const { t } = useTranslation();
   const typeOptions = [
     { value: 'Home Loan', label: t('loans.typeHome') },
@@ -61,9 +60,6 @@ export default function LoanCalculatorModal({ onClose, loanType, onLoanTypeChang
       <div className="ln-form-grid">
         <Field id="ln-type" label={t('loans.loanType')}>
           <Select id="ln-type" value={loanType} options={typeOptions} onChange={onLoanTypeChange} />
-        </Field>
-        <Field id="ln-region" label={t('loans.region')}>
-          <Select id="ln-region" value={params.loanRegion || undefined} placeholder={t('loans.selectRegion')} options={regions.map((r) => ({ value: r.name, label: r.name }))} onChange={(v) => setParams((p) => ({ ...p, loanRegion: v }))} />
         </Field>
         <Field id="ln-principal" label={t('loans.principalAmount', { currency })} error={errors.principal}>
           <InputNumber

@@ -4,6 +4,7 @@
  * `YYYY-MM`, amounts must be finite numbers, and nothing that is rendered as text can be an object.
  * Pure functions, no React.
  */
+import { migrateToEuroOnly } from './euroMigration';
 import type { AppData, CalendarEvent, Goal, GoalCheckpoint, GoalReview, MonthlyAllocation, NoteItem, PlanStep, SavingsGoal, TodoItem } from '../types';
 
 /** Files above this size are rejected before parsing. */
@@ -167,7 +168,7 @@ export function cleanEvent(o: Record<string, unknown>): CalendarEvent {
 const items = <T>(v: unknown, clean: (o: Record<string, unknown>) => T): T[] => arr(v).filter(isObj).map(clean);
 
 type Kind = 'array' | 'object' | 'string' | 'number';
-/** The only top-level keys a full backup may carry. */
+/** The only top-level keys a full backup may carry (`indiaExpenses` is legacy: old files still import, the migration converts it). */
 const BACKUP_KEYS: Record<keyof AppData, Kind> = {
   income: 'array', totalIncome: 'number', expenses: 'array', recurringExpenses: 'array', expensePeriods: 'array', activePeriodId: 'string',
   savingsGoals: 'array', goals: 'array', canSave: 'object', savingsStatus: 'array', indiaExpenses: 'array', loanTransactions: 'array',
@@ -182,6 +183,8 @@ export interface SanitizedBackup {
   counts: Record<string, number>;
   /** Top-level keys that were dropped (unknown or of the wrong type). */
   dropped: string[];
+  /** Records the euro-only migration kept unconverted because the file had no usable rate. */
+  needsReview: number;
 }
 
 /** Whitelists a parsed full backup. Returns null when it is not an object or holds nothing usable. */
@@ -214,5 +217,9 @@ export function sanitizeBackup(parsed: unknown): SanitizedBackup | null {
     if (Array.isArray(data[key])) counts[key] = (data[key] as unknown[]).length;
   }
   if (Object.keys(data).length === 0) return null;
-  return { data: data as Partial<AppData>, counts, dropped };
+  // Old files carry a secondary region in another currency: convert it to euro here so every import path is euro only.
+  const migrated = migrateToEuroOnly(data as Partial<AppData>);
+  const result = migrated.data as Record<string, unknown>;
+  for (const key of Object.keys(counts)) if (Array.isArray(result[key])) counts[key] = (result[key] as unknown[]).length;
+  return { data: result as Partial<AppData>, counts, dropped, needsReview: migrated.needsReview };
 }

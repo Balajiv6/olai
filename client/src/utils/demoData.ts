@@ -1,20 +1,14 @@
 import dayjs from 'dayjs';
 import type { AppData, AppSettings } from '../types';
+import { APP_CURRENCY, euroSettingsDefaults } from './euroMigration';
 
-/** The only real settings that reach demo mode: numbers and codes that make amounts render in the user's currency. */
-const NUMBER_SETTINGS = ['eurToInrRate'] as const;
-const TEXT_SETTINGS = ['displayCurrency', 'baseCurrencyCode', 'secondaryCurrencyCode', 'locale'] as const;
 const text = (v: unknown): string | undefined => (typeof v === 'string' && v.length <= 40 ? v : undefined);
 
-/** Builds the demo settings from an explicit whitelist, never by copying the real object. */
+/** Builds the demo settings from an explicit whitelist (only the language), never by copying the real object. */
 function demoSettings(real: AppSettings | undefined): AppSettings {
-  const out: Record<string, unknown> = {};
-  for (const k of NUMBER_SETTINGS) out[k] = typeof real?.[k] === 'number' && Number.isFinite(real[k]) ? real[k] : 1;
-  for (const k of TEXT_SETTINGS) { const v = text(real?.[k]); if (v !== undefined) out[k] = v; }
-  if (!('displayCurrency' in out)) out.displayCurrency = '';
-  if (Array.isArray(real?.regions)) {
-    out.regions = real.regions.filter((r) => r && typeof r.id === 'string').slice(0, 10).map((r) => ({ id: text(r.id) ?? '', name: text(r.name) ?? '' }));
-  }
+  const out: Record<string, unknown> = { ...euroSettingsDefaults() };
+  const locale = text(real?.locale);
+  if (locale !== undefined) out.locale = locale;
   out.users = [];
   out.configDropdowns = {
     expenseCategories: [], todoCategories: [], personalInfoTypes: ['Other'], credentialTypes: ['Other'], fitnessFields: [], noteCategories: [],
@@ -32,8 +26,7 @@ const EMPTY_CONSTRUCTION = {
 
 /**
  * Generic sample data for demo mode. Everything is relative to `now`, nothing personal is copied: only the
- * structural settings (currencies, regions, language) of the real document are kept so the screens render in the
- * user's own currency. Never written back to the real data.
+ * language of the real document is kept. Never written back to the real data.
  */
 export function buildDemoData(real: AppData | null, now: Date = new Date()): AppData {
   const today = dayjs(now);
@@ -54,7 +47,7 @@ export function buildDemoData(real: AppData | null, now: Date = new Date()): App
     activePeriodId: 'period1',
     savingsGoals: [{
       id: 'demo-goal-1', title: 'Holiday fund', targetAmount: 2400, priority: 1, isAchieved: false,
-      remainingAmount: 1800, amountSavedSoFar: 600, currency: settings.baseCurrencyCode || settings.displayCurrency || '',
+      remainingAmount: 1800, amountSavedSoFar: 600, currency: APP_CURRENCY,
       monthlyPlan: planMonths.map((m) => ({ month: m, amount: 300 })), actualPlan: [{ month: planMonths[0], amount: 300 }],
     }],
     goals: [
@@ -71,7 +64,6 @@ export function buildDemoData(real: AppData | null, now: Date = new Date()): App
     ],
     canSave: {},
     savingsStatus: [],
-    indiaExpenses: [],
     loanTransactions: [],
     homeLoan: {} as AppData['homeLoan'],
     constructionTransactions: [],

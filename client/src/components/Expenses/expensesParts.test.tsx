@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import '../../i18n';
 import { SlimBar, GlassHeader } from '../ui';
-import MonthStrip from './MonthStrip';
+import HistoryStrip from './HistoryStrip';
 import ExpensesHero from './ExpensesHero';
 import CategoryList from './CategoryList';
 import IncomePanel from './IncomePanel';
@@ -44,11 +44,21 @@ describe('GlassHeader', () => {
   });
 });
 
-describe('MonthStrip', () => {
-  const points = buildMonthSeries(expenses, [], actuals, months, 1, today);
+describe('HistoryStrip', () => {
+  const rows = [
+    ...actuals,
+    { name: 'Rent', planned: 1000, actual: 900, month: 'November 2026' },
+    { name: 'Food', planned: 200, actual: 100, month: 'November 2026' },
+    { name: 'Rent', planned: 1000, actual: 1000, month: 'October 2026' },
+    { name: 'Food', planned: 200, actual: 200, month: 'October 2026' },
+  ];
+  const points = buildMonthSeries(expenses, rows, months, today);
+  const strip = (over: Partial<React.ComponentProps<typeof HistoryStrip>> = {}) =>
+    render(<HistoryStrip points={points} selectedIso="2026-12" locale="en" format={fmt} onSelect={() => {}} {...over} />);
+
   it('marks the selected month, selects on click and moves focus with arrows only', () => {
     const onSelect = vi.fn();
-    render(<MonthStrip points={points} selectedIso="2026-12" income={3000} locale="en" format={fmt} onSelect={onSelect} />);
+    strip({ onSelect });
     expect(screen.getByTestId('strip-month-2026-12')).toHaveAttribute('aria-current', 'true');
     expect(screen.getByTestId('strip-month-2026-11')).not.toHaveAttribute('aria-current');
     expect(screen.getByTestId('strip-month-2026-12')).toHaveAttribute('tabindex', '0');
@@ -59,11 +69,38 @@ describe('MonthStrip', () => {
     fireEvent.click(screen.getByTestId('strip-month-2026-11'));
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ iso: '2026-11' }));
   });
-  it('labels planned-only and over-plan months in words', () => {
-    render(<MonthStrip points={points} selectedIso="2026-12" income={3000} locale="en" format={fmt} onSelect={() => {}} />);
-    expect(screen.getByTestId('strip-month-2026-12').getAttribute('aria-label')).toMatch(/over plan/);
-    expect(screen.getByTestId('strip-month-2026-05').getAttribute('aria-label')).toMatch(/planned only/);
-    expect(screen.getByTestId('strip-month-2026-05')).toHaveAttribute('data-kind', 'plannedOnly');
+
+  it('badges each month Over, Under or On plan in words with the difference, and dims months without data', () => {
+    strip();
+    const dec = screen.getByTestId('strip-month-2026-12');
+    expect(dec).toHaveAttribute('data-status', 'over');
+    expect(dec).toHaveTextContent('Over');
+    expect(dec).toHaveTextContent('$50');
+    expect(dec.getAttribute('aria-label')).toBe('December 2026: spent $1250 against a plan of $1200, over plan by $50');
+    const nov = screen.getByTestId('strip-month-2026-11');
+    expect(nov).toHaveAttribute('data-status', 'under');
+    expect(nov).toHaveTextContent('Under');
+    expect(nov.getAttribute('aria-label')).toMatch(/under plan by \$200/);
+    const oct = screen.getByTestId('strip-month-2026-10');
+    expect(oct).toHaveAttribute('data-status', 'on');
+    expect(oct).toHaveTextContent('On plan');
+    const may = screen.getByTestId('strip-month-2026-05');
+    expect(may).toHaveAttribute('data-status', 'nodata');
+    expect(may).toHaveClass('is-nodata');
+    expect(may.getAttribute('aria-label')).toMatch(/no spending entered/);
+    expect(may).not.toHaveTextContent('Over');
+  });
+
+  it('summarises the counted months and the average spent in the header', () => {
+    strip();
+    expect(screen.getByTestId('history-summary')).toHaveTextContent('1 of 3 tracked months over plan');
+    expect(screen.getByTestId('history-average')).toHaveTextContent('Average spent $1150');
+  });
+
+  it('says so when nothing is entered', () => {
+    strip({ points: buildMonthSeries(expenses, [], months, today) });
+    expect(screen.getByTestId('history-summary')).toHaveTextContent('No spending entered yet');
+    expect(screen.queryByTestId('history-average')).toBeNull();
   });
 });
 
@@ -136,15 +173,14 @@ describe('IncomePanel', () => {
 
 describe('CategoryList', () => {
   beforeEach(() => { sessionStorage.clear(); });
-  const allRows = buildMonthRows(expenses, [{ name: 'Temple', amount: 90, source: 'salary' }], actuals, 'December 2026', 90);
+  const allRows = buildMonthRows([...expenses, { name: 'Temple', amounts: { default: 1 }, source: 'salary' }], actuals, 'December 2026');
   const groups = resolveGroups(null);
   const nameToGroup = { Rent: 'monthly', Food: 'monthly', Temple: 'support' };
   const dueDay = dueDayResolver(groups, 10);
   // 20 Dec 2026 is after the due day (10): an item with nothing entered is Overdue.
   const statusCtx = { today, monthDate: new Date(2026, 11, 1), dueDay };
   const props = {
-    rows: sortByOverspend(allRows), totalRows: allRows.length, region: 'all' as const, regionOptions: [{ value: 'region1', label: 'R1' }, { value: 'region2', label: 'R2' }, { value: 'all', label: 'All' }],
-    showRegionTabs: true, onRegionChange: vi.fn(), regionName: 'R1', regionSummary: summarize(allRows), monthHasActuals: true, monthIsFuture: false,
+    rows: sortByOverspend(allRows), monthHasActuals: true, monthIsFuture: false,
     monthLabel: 'December 2026', format: fmt, onEdit: vi.fn(), onAdd: vi.fn(),
     groups, nameToGroup, statusCtx,
   };
@@ -168,7 +204,7 @@ describe('CategoryList', () => {
     expect(onEdit).toHaveBeenCalledWith('Food');
   });
   it('keeps a group without problems collapsed until toggled, and lists names without a group under Other', () => {
-    const rows = buildMonthRows(expenses, [], [{ name: 'Rent', planned: 1000, actual: 900, month: 'December 2026' }, { name: 'Food', planned: 200, actual: 200, month: 'December 2026' }], 'December 2026', 90);
+    const rows = buildMonthRows(expenses, [{ name: 'Rent', planned: 1000, actual: 900, month: 'December 2026' }, { name: 'Food', planned: 200, actual: 200, month: 'December 2026' }], 'December 2026');
     render(<CategoryList {...props} rows={rows} totalRows={rows.length} nameToGroup={{ Rent: 'monthly' }} />);
     expect(screen.getByTestId('group-toggle-monthly')).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByTestId('group-toggle-other')).toHaveAttribute('aria-expanded', 'false');
@@ -179,7 +215,7 @@ describe('CategoryList', () => {
     expect(screen.getByTestId('group-toggle-monthly')).toHaveAttribute('aria-expanded', 'false');
   });
   it('opens the group named by initialOpenId, and a single group opens by itself', () => {
-    const rows = buildMonthRows(expenses, [], [{ name: 'Rent', planned: 1000, actual: 900, month: 'December 2026' }, { name: 'Food', planned: 200, actual: 200, month: 'December 2026' }], 'December 2026', 90);
+    const rows = buildMonthRows(expenses, [{ name: 'Rent', planned: 1000, actual: 900, month: 'December 2026' }, { name: 'Food', planned: 200, actual: 200, month: 'December 2026' }], 'December 2026');
     const { rerender } = render(<CategoryList {...props} rows={rows} totalRows={2} nameToGroup={{ Rent: 'monthly' }} initialOpenId="other" />);
     expect(screen.getByTestId('group-toggle-other')).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByTestId('group-toggle-monthly')).toHaveAttribute('aria-expanded', 'false');
@@ -187,7 +223,7 @@ describe('CategoryList', () => {
     expect(screen.getByTestId('group-toggle-monthly')).toHaveAttribute('aria-expanded', 'true');
   });
   it('expand/collapse all flips every group, changes its label and is remembered for the session', () => {
-    const rows = buildMonthRows(expenses, [], [{ name: 'Rent', planned: 1000, actual: 900, month: 'December 2026' }, { name: 'Food', planned: 200, actual: 200, month: 'December 2026' }], 'December 2026', 90);
+    const rows = buildMonthRows(expenses, [{ name: 'Rent', planned: 1000, actual: 900, month: 'December 2026' }, { name: 'Food', planned: 200, actual: 200, month: 'December 2026' }], 'December 2026');
     const p = { ...props, rows, totalRows: 2, nameToGroup: { Rent: 'monthly' } };
     const { unmount } = render(<CategoryList {...p} />);
     const toggle = screen.getByTestId('groups-toggle-all');
@@ -211,7 +247,7 @@ describe('CategoryList', () => {
   it('paid-as-planned ticks: per row, per group (indeterminate when partial), outside the row button', () => {
     const onToggleCovered = vi.fn();
     const onToggleGroupCovered = vi.fn();
-    const rows = buildMonthRows(expenses, [], [{ name: 'Rent', planned: 1000, actual: 1000, month: 'December 2026', coveredAsPlanned: true }], 'December 2026', 90);
+    const rows = buildMonthRows(expenses, [{ name: 'Rent', planned: 1000, actual: 1000, month: 'December 2026', coveredAsPlanned: true }], 'December 2026');
     render(<CategoryList {...props} rows={rows} totalRows={2} nameToGroup={{ Rent: 'monthly', Food: 'monthly' }} onToggleCovered={onToggleCovered} onToggleGroupCovered={onToggleGroupCovered} />);
     const rent = screen.getByTestId('expense-covered-Rent') as HTMLInputElement;
     const food = screen.getByTestId('expense-covered-Food') as HTMLInputElement;
@@ -233,7 +269,7 @@ describe('CategoryList', () => {
   it('a fully covered group is checked and unticking asks to uncover', () => {
     const onToggleGroupCovered = vi.fn();
     const all = [{ name: 'Rent', planned: 1000, actual: 1000, month: 'December 2026', coveredAsPlanned: true }, { name: 'Food', planned: 200, actual: 200, month: 'December 2026', coveredAsPlanned: true }];
-    const rows = buildMonthRows(expenses, [], all, 'December 2026', 90);
+    const rows = buildMonthRows(expenses, all, 'December 2026');
     render(<CategoryList {...props} rows={rows} totalRows={2} nameToGroup={{ Rent: 'monthly', Food: 'monthly' }} onToggleGroupCovered={onToggleGroupCovered} />);
     const grp = screen.getByTestId('group-covered-monthly') as HTMLInputElement;
     expect(grp.checked).toBe(true);
@@ -256,7 +292,7 @@ describe('CategoryList', () => {
     expect(screen.getByTestId('expense-card-Food')).toBeInTheDocument();
   });
   it('has no attention chip when nothing is over or overdue', () => {
-    const rows = buildMonthRows(expenses, [], [{ name: 'Rent', planned: 1000, actual: 900, month: 'December 2026' }, { name: 'Food', planned: 200, actual: 200, month: 'December 2026' }], 'December 2026', 90);
+    const rows = buildMonthRows(expenses, [{ name: 'Rent', planned: 1000, actual: 900, month: 'December 2026' }, { name: 'Food', planned: 200, actual: 200, month: 'December 2026' }], 'December 2026');
     render(<CategoryList {...props} rows={rows} totalRows={2} />);
     expect(screen.queryByTestId('attention-filter')).toBeNull();
   });
@@ -277,29 +313,16 @@ describe('CategoryList', () => {
     fireEvent.click(screen.getByTestId('organise-open'));
     expect(onOrganise).toHaveBeenCalled();
   });
-  it('shows the region total only when filtered', () => {
-    const { rerender } = render(<CategoryList {...props} />);
-    expect(screen.queryByTestId('expenses-region-total')).toBeNull();
-    rerender(<CategoryList {...props} region="region1" />);
-    expect(screen.getByTestId('expenses-region-total')).toHaveTextContent('R1: planned $1201, actual $1250');
-  });
-  it('groups only the rows it is given, so a region filter applied before grouping hides the other region rows', () => {
-    const r1 = props.rows.filter((r) => r.inRegion1);
-    render(<CategoryList {...props} rows={r1} region="region1" />);
-    expect(screen.queryByTestId('expense-card-Temple')).toBeNull();
-    expect(screen.queryByTestId('group-support')).toBeNull();
-    expect(screen.getByTestId('group-monthly')).toBeInTheDocument();
-  });
-  it('hides the region tabs when asked and shows the empty state without rows', () => {
+  it('has no region tabs or region total, and shows the empty state without rows', () => {
     const onAdd = vi.fn();
-    render(<CategoryList {...props} rows={[]} totalRows={0} showRegionTabs={false} onAdd={onAdd} />);
+    render(<CategoryList {...props} rows={[]} onAdd={onAdd} />);
     expect(screen.queryByTestId('expenses-region-tabs')).toBeNull();
+    expect(screen.queryByTestId('expenses-region-total')).toBeNull();
     fireEvent.click(screen.getByTestId('empty-state-action'));
     expect(onAdd).toHaveBeenCalled();
   });
-  it('shows a filtered-empty line and the future / no-actuals hints', () => {
-    const { rerender } = render(<CategoryList {...props} rows={[]} region="region2" monthHasActuals={false} />);
-    expect(screen.getByText('Nothing in this region')).toBeInTheDocument();
+  it('shows the future / no-actuals hints', () => {
+    const { rerender } = render(<CategoryList {...props} monthHasActuals={false} />);
     expect(screen.getByTestId('expenses-list-hint')).toHaveTextContent('No actuals entered for December 2026 yet');
     rerender(<CategoryList {...props} monthHasActuals={false} monthIsFuture />);
     expect(screen.getByTestId('expenses-list-hint')).toHaveTextContent('Future month: plan only.');

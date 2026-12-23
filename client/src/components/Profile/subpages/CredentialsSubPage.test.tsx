@@ -82,7 +82,7 @@ describe('CredentialsSubPage', () => {
   it('adds a login through the pop-up form with validation', async () => {
     const p = setup({ items: [] });
     expect(screen.getByTestId('empty-state')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('fab-add-cred'));
+    fireEvent.click(screen.getByTestId('vault-add'));
     expect(screen.getByTestId('cred-modal')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('cred-save')); // no name
     expect(p.onItemsChange).not.toHaveBeenCalled();
@@ -134,7 +134,7 @@ describe('CredentialsSubPage', () => {
 
   it('still lets you add a credential without the PIN (nothing secret is shown)', () => {
     setup({ pinVerified: false });
-    fireEvent.click(screen.getByTestId('fab-add-cred'));
+    fireEvent.click(screen.getByTestId('vault-add'));
     expect(screen.getByTestId('cred-modal')).toBeInTheDocument();
   });
 
@@ -144,5 +144,15 @@ describe('CredentialsSubPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'PDF' }));
     expect(p.onBack).toHaveBeenCalled();
     expect(p.onPdf).toHaveBeenCalled();
+  });
+});
+
+describe('CredentialsSubPage person filter', () => {
+  it('filters credentials by the tapped person', () => {
+    const p = { items: [login, { ...card, belongsTo: 'Spouse' }], types: ['WIFI', 'Debit Card'], owners: ['Self', 'Spouse'], pinVerified: true, requestPin: vi.fn(), onItemsChange: vi.fn(), onPdf: vi.fn(), onBack: vi.fn() };
+    render(<App><CredentialsSubPage {...p} /></App>);
+    fireEvent.click(within(screen.getByTestId('vault-filter')).getByRole('button', { name: 'Self' }));
+    expect(screen.getByTestId('cred-card-g1')).toBeInTheDocument();
+    expect(screen.queryByTestId('cred-card-c1')).toBeNull();
   });
 });

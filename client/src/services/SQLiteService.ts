@@ -11,6 +11,7 @@ import type { DataService, AuthService, Platform } from './DataService';
 import { BiometricService } from './BiometricService';
 import { fileStorage } from './FileStorageService';
 import { hashPin, verifyPinHash, parseLockout, registerFailure, remainingLockMs, formatRemaining, EMPTY_LOCKOUT, type LockoutState } from '../utils/pinSecurity';
+import { euroSettingsDefaults } from '../utils/euroMigration';
 
 /** app_settings key holding the persisted lockout counter, so killing the app does not reset it. */
 const LOCKOUT_KEY = 'pin_lockout';
@@ -148,7 +149,6 @@ function getDefaultAppData(): AppData {
     activePeriodId: 'period1',
     savingsGoals: [],
     savingsStatus: [],
-    indiaExpenses: [],
     loanTransactions: [],
     homeLoan: {} as any,
     constructionTransactions: [],
@@ -163,10 +163,7 @@ function getDefaultAppData(): AppData {
     fitnessEntries: [],
     workoutPlans: [],
     settings: {
-      eurToInrRate: 1,
-      displayCurrency: '',
-      regions: [],
-      setupCompleted: false,
+      ...euroSettingsDefaults(),
       appName: '',
       users: [],
       configDropdowns: {

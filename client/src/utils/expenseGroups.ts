@@ -1,4 +1,4 @@
-import type { AppSettings, Expense, ExpenseGroup, RegionExpense } from '../types';
+import type { AppSettings, Expense, ExpenseGroup } from '../types';
 import { monthIndexOf, summarize, type MonthRow } from './expensesView';
 
 // Expense groups (parent categories) and the two-level status model (design-spec-v5 section 15).
@@ -92,12 +92,12 @@ export function suggestGroup(name: string, groups: ExpenseGroup[]): string {
 const validId = (id: string | undefined, groups: ExpenseGroup[]): id is string => !!id && groups.some((g) => g.id === id);
 
 /**
- * Group id per expense name. An explicit `groupId` wins (region 1 first, then region 2); an unknown id gives `other`.
+ * Group id per expense name. An explicit `groupId` wins (the first one defined wins); an unknown id gives `other`.
  * Names without any `groupId` are not listed: callers treat a missing key as `other` (ungrouped).
  */
-export function buildNameToGroup(expenses: Expense[], region2: RegionExpense[], groups: ExpenseGroup[]): Record<string, string> {
+export function buildNameToGroup(expenses: Expense[], groups: ExpenseGroup[]): Record<string, string> {
   const map: Record<string, string> = {};
-  [...expenses, ...region2].forEach((e) => {
+  expenses.forEach((e) => {
     if (e.groupId && !(e.name in map)) map[e.name] = validId(e.groupId, groups) ? e.groupId : OTHER_GROUP_ID;
   });
   return map;
@@ -106,13 +106,12 @@ export function buildNameToGroup(expenses: Expense[], region2: RegionExpense[], 
 /** Names without an explicit group id, with a suggestion each. `confident` = a keyword matched. */
 export function migrateGroups(
   expenses: Expense[],
-  region2: RegionExpense[],
   groups: ExpenseGroup[],
 ): { name: string; suggested: string; confident: boolean }[] {
   const grouped = new Set<string>();
   const seen = new Set<string>();
   const names: string[] = [];
-  [...expenses, ...region2].forEach((e) => {
+  expenses.forEach((e) => {
     if (e.groupId) grouped.add(e.name);
     if (!seen.has(e.name)) { seen.add(e.name); names.push(e.name); }
   });
@@ -122,30 +121,28 @@ export function migrateGroups(
   });
 }
 
-/** Writes `groupId` on every expense (both regions) whose name is in `map`. Pure: new arrays, untouched items keep their reference. */
+/** Writes `groupId` on every expense whose name is in `map`. Pure: new arrays, untouched items keep their reference. */
 export function applyGroupAssignments(
   expenses: Expense[],
-  region2: RegionExpense[],
   map: Record<string, string>,
-): { expenses: Expense[]; region2: RegionExpense[] } {
+): Expense[] {
   const assign = <T extends { name: string; groupId?: string }>(e: T): T => (e.name in map ? { ...e, groupId: map[e.name] } : e);
-  return { expenses: expenses.map(assign), region2: region2.map(assign) };
+  return expenses.map(assign);
 }
 
 /** Moves every expense of `groupId` to `other` (group deleted). Pure. */
 export function rehomeGroup(
   expenses: Expense[],
-  region2: RegionExpense[],
   groupId: string,
-): { expenses: Expense[]; region2: RegionExpense[] } {
+): Expense[] {
   const move = <T extends { groupId?: string }>(e: T): T => (e.groupId === groupId ? { ...e, groupId: OTHER_GROUP_ID } : e);
-  return { expenses: expenses.map(move), region2: region2.map(move) };
+  return expenses.map(move);
 }
 
 /** Number of distinct expense names currently in each group (names without an id count under `other`). */
-export function countByGroup(expenses: Expense[], region2: RegionExpense[], groups: ExpenseGroup[]): Record<string, number> {
-  const nameToGroup = buildNameToGroup(expenses, region2, groups);
-  const names = new Set([...expenses, ...region2].map((e) => e.name));
+export function countByGroup(expenses: Expense[], groups: ExpenseGroup[]): Record<string, number> {
+  const nameToGroup = buildNameToGroup(expenses, groups);
+  const names = new Set(expenses.map((e) => e.name));
   const counts: Record<string, number> = {};
   groups.forEach((g) => { counts[g.id] = 0; });
   names.forEach((n) => { const id = nameToGroup[n] ?? OTHER_GROUP_ID; counts[id] = (counts[id] ?? 0) + 1; });
@@ -248,19 +245,18 @@ export function groupExpenses(rows: MonthRow[], nameToGroup: Record<string, stri
 
 // ---------------------------------------------------------------- editing helpers (Settings editor, expense modal, Organise undo)
 
-/** Removes `groupId` from every expense (both regions) whose name is in `names`. Pure. */
+/** Removes `groupId` from every expense whose name is in `names`. Pure. */
 export function clearGroupAssignments(
   expenses: Expense[],
-  region2: RegionExpense[],
   names: string[],
-): { expenses: Expense[]; region2: RegionExpense[] } {
+): Expense[] {
   const set = new Set(names);
   const clear = <T extends { name: string; groupId?: string }>(e: T): T => {
     if (!set.has(e.name) || e.groupId === undefined) return e;
     const { groupId: _gone, ...rest } = e;
     return rest as T;
   };
-  return { expenses: expenses.map(clear), region2: region2.map(clear) };
+  return expenses.map(clear);
 }
 
 /** Inserts a new group just before `other` (the fallback stays last) and renumbers `order` 0..n. Pure. */

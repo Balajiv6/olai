@@ -48,7 +48,7 @@ export default function GoalTimeline({ goals, today, ctxFor, locale, onOpen }: G
           </div>
           {layout.rows.map((r) => (
             <div key={r.id} className="gl-tl__row" data-testid={`goal-timeline-row-${r.id}`}>
-              <button type="button" className="gl-tl__label" onClick={() => onOpen(r.id)} title={r.title}>{r.title}</button>
+              <button type="button" className="gl-tl__label" onClick={() => onOpen(r.id)} title={r.title}><span>{r.title}</span></button>
               <div className="gl-tl__track">
                 {layout.todayIndex >= 0 && <span className="gl-tl__today" style={{ gridColumn: layout.todayIndex + 1 }} aria-hidden="true" />}
                 <button

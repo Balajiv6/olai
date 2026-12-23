@@ -11,31 +11,31 @@
 }
 
 
-/* v8 grid (design spec 13.4): 2 columns <= 768, 12 columns above. DOM order = Budget, Steps, To-Do, Goals. */
+/* v8 grid (design spec 13.4): 2 columns <= 768, 12 columns above. DOM order = This month, Steps, To-Do, Goals. */
 .pp-ov-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pp-sp-3)}
-.pp-ov-grid>[data-tile=budget],.pp-ov-grid>[data-tile=goals],.pp-ov-grid>[data-tile=week]{grid-column:1/-1}
+.pp-ov-grid>[data-tile=month],.pp-ov-grid>[data-tile=goals],.pp-ov-grid>[data-tile=week]{grid-column:1/-1}
 @media(max-width:768px){.pp-ov-grid>[data-tile=goals][data-attn=true]{order:-1}}
 @media(min-width:769px){
   .pp-ov-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--pp-sp-4);grid-auto-rows:minmax(152px,auto)}
-  .pp-ov-grid>[data-tile=budget]{grid-column:1/8;grid-row:1/3;min-height:320px}
+  .pp-ov-grid>[data-tile=month]{grid-column:1/8;grid-row:1/3;min-height:320px}
   .pp-ov-grid>[data-tile=steps]{grid-column:8/13;grid-row:1}
   .pp-ov-grid>[data-tile=todo]{grid-column:8/13;grid-row:2}
   .pp-ov-grid>[data-tile=goals]{grid-column:1/-1;grid-row:3;min-height:168px}
   .pp-ov-grid>[data-tile=week]{grid-column:1/-1;grid-row:4}
-  /* no budget set: compact tile, so Budget, Steps and To-Do share one row of equal small tiles */
-  .pp-ov-grid[data-budget=none]>[data-tile=budget]{grid-column:1/5;grid-row:1;min-height:0}
-  .pp-ov-grid[data-budget=none]>[data-tile=steps]{grid-column:5/9;grid-row:1}
-  .pp-ov-grid[data-budget=none]>[data-tile=todo]{grid-column:9/13;grid-row:1}
-  .pp-ov-grid[data-budget=none]>[data-tile=goals]{grid-row:2}
-  .pp-ov-grid[data-budget=none]>[data-tile=week]{grid-row:3}
+  /* no plan yet: compact tile, so This month, Steps and To-Do share one row of equal small tiles */
+  .pp-ov-grid[data-month=none]>[data-tile=month]{grid-column:1/5;grid-row:1;min-height:0}
+  .pp-ov-grid[data-month=none]>[data-tile=steps]{grid-column:5/9;grid-row:1}
+  .pp-ov-grid[data-month=none]>[data-tile=todo]{grid-column:9/13;grid-row:1}
+  .pp-ov-grid[data-month=none]>[data-tile=goals]{grid-row:2}
+  .pp-ov-grid[data-month=none]>[data-tile=week]{grid-row:3}
 }
 @media(min-width:1200px){.pp-ov-grid{gap:20px}}
-.pp-ov-grid[data-budget=none]>[data-tile=budget] .pp-ov-tile__head{font-size:22px}
+.pp-ov-grid[data-month=none]>[data-tile=month] .pp-ov-tile__head{font-size:22px}
 .pp-ov-skel-head{height:72px}
 .pp-ov-grid--skel .pp-skeleton__card{height:auto;min-height:152px;border-radius:var(--pp-r-lg)}
-.pp-ov-grid--skel [data-tile=budget]{min-height:220px}
+.pp-ov-grid--skel [data-tile=month]{min-height:220px}
 .pp-ov-grid--skel [data-tile=goals]{min-height:168px}
-@media(min-width:769px){.pp-ov-grid--skel [data-tile=budget]{min-height:320px}}
+@media(min-width:769px){.pp-ov-grid--skel [data-tile=month]{min-height:320px}}
 
 /* glossy tile surface (13.4): tone-tinted gradient, specular top edge, corner glow, spotlight layer on ::after */
 .pp-ov-tile{--tone:var(--pp-muted);position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:var(--pp-sp-2);min-height:128px;min-width:0;padding:var(--pp-sp-4);border-radius:var(--pp-r-lg);background:linear-gradient(165deg,color-mix(in srgb,var(--tone) 12%,var(--pp-card)) 0%,var(--pp-card) 55%),var(--pp-surface-2);border:1px solid color-mix(in srgb,var(--tone) 22%,var(--pp-line));box-shadow:inset 0 1px 0 var(--pp-spec),var(--pp-shadow-card);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--pp-ink);font:inherit;text-align:start;cursor:pointer;transition:translate 200ms var(--pp-ease),box-shadow 200ms var(--pp-ease),scale 280ms var(--pp-spring)}
@@ -156,3 +156,11 @@
 .pp-ov-vessel:focus-visible,.pp-ov-viewall:focus-visible{outline:2px solid var(--pp-ring);outline-offset:2px}
 .pp-ov-viewall{flex:none;align-self:center;margin-inline-start:auto;min-height:44px;padding:0 var(--pp-sp-3);border:0;background:transparent;color:var(--pp-a);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
 .pp-ov-tile[data-tile=goals] .pp-ov-tile__body{align-items:flex-start}
+
+/* This month tile: Planned / Spent / Left figures */
+.pp-ov-month{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--pp-sp-2);margin-top:var(--pp-sp-2)}
+.pp-ov-month__fig{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pp-ov-month__fig small{font-size:12px;color:var(--pp-muted)}
+.pp-ov-month__fig strong{font-size:16px;font-weight:700;color:var(--pp-ink);overflow-wrap:anywhere}
+.pp-ov-month__fig--over strong{color:var(--pp-bad)}
+@media(max-width:380px){.pp-ov-month{grid-template-columns:1fr}}

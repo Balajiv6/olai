@@ -32,8 +32,6 @@ export interface GoalSheetProps {
   /** null = add mode. */
   goal: SavingsGoal | null;
   fc: (amount: number, currency?: string) => string;
-  baseCurrencyCode: string;
-  secondaryCurrencyCode: string;
   onClose: () => void;
   onSave: (values: GoalFormValues, existing: SavingsGoal | null) => Promise<void> | void;
   onDelete: (id: string) => void;
@@ -61,7 +59,7 @@ export function OutlookHint({ goal, fc }: { goal: SavingsGoal; fc: GoalSheetProp
   return null;
 }
 
-function GoalEditForm({ goal, baseCurrencyCode, secondaryCurrencyCode, onSave, onDelete, onClose }: Pick<GoalSheetProps, 'goal' | 'baseCurrencyCode' | 'secondaryCurrencyCode' | 'onSave' | 'onDelete' | 'onClose'>) {
+function GoalEditForm({ goal, onSave, onDelete, onClose }: Pick<GoalSheetProps, 'goal' | 'onSave' | 'onDelete' | 'onClose'>) {
   const { t } = useTranslation();
   const { modal } = App.useApp();
   const [form] = Form.useForm<GoalFormValues>();
@@ -83,7 +81,7 @@ function GoalEditForm({ goal, baseCurrencyCode, secondaryCurrencyCode, onSave, o
       data-testid="goal-form"
       initialValues={goal
         ? { title: goal.title, targetAmount: goal.targetAmount, priority: goal.priority, currency: goal.currency, amountSavedSoFar: goal.amountSavedSoFar, isAchieved: goal.isAchieved, horizon: horizonOf(goal, new Date()), targetDate: goal.targetDate }
-        : { currency: baseCurrencyCode, priority: 0, horizon: 'this-year' }}
+        : { priority: 0, horizon: 'this-year' }}
     >
       <Form.Item
         name="title"
@@ -104,9 +102,6 @@ function GoalEditForm({ goal, baseCurrencyCode, secondaryCurrencyCode, onSave, o
         ]}
       >
         <InputNumber style={{ width: '100%' }} min={0} precision={2} inputMode="decimal" />
-      </Form.Item>
-      <Form.Item name="currency" label={t('savings.currency')}>
-        <Select showSearch optionFilterProp="label" options={[baseCurrencyCode, secondaryCurrencyCode].map((code) => ({ value: code, label: code }))} />
       </Form.Item>
       <Form.Item name="horizon" label={t('goals.horizon')}>
         <Select data-testid="goal-horizon" options={[{ value: 'this-year', label: t('goals.thisYear') }, { value: 'long-term', label: t('goals.longTerm') }]} />
@@ -261,7 +256,7 @@ export default function GoalSheet(props: GoalSheetProps) {
           )}
 
           {(!goal || tab === 'edit') ? (
-            <GoalEditForm goal={goal} baseCurrencyCode={props.baseCurrencyCode} secondaryCurrencyCode={props.secondaryCurrencyCode} onSave={props.onSave} onDelete={props.onDelete} onClose={onClose} />
+            <GoalEditForm goal={goal} onSave={props.onSave} onDelete={props.onDelete} onClose={onClose} />
           ) : (
             <>
               <div className="sv-sheet__summary" data-testid="goal-summary">

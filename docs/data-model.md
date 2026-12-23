@@ -140,7 +140,7 @@ AppData (root)
 | `goals` | `Goal[]` | No | Fitness and personal goals (finance goals stay in `savingsGoals`). Same optional fields as below |
 | `canSave` | `Record<YYYY-MM, number>` | No | Typed "I can save" per month (base currency); missing month = suggested from income |
 | `savingsStatus` | `SavingsStatus[]` | Yes | Per-month savings tracking summary (derived) |
-| `indiaExpenses` | `IndiaExpense[]` | Yes | List of India-based recurring expenses in INR |
+| `indiaExpenses` | `IndiaExpense[]` | No | Legacy (euro-only app): old secondary-region list. Read by the euro-only migration, converted into `expenses` and cleared; new files omit it. |
 | `loanTransactions` | `LoanTransaction[]` | Yes | High-level loan disbursement records |
 | `homeLoan` | `HomeLoanCalculator` | Yes | Singleton home loan configuration and calculations |
 | `constructionTransactions` | `ConstructionTransaction[]` | Yes | Construction/interior spend ledger |
@@ -704,7 +704,7 @@ Global application settings singleton stored inside `AppData.settings`.
 
 | Field | Type | Required | Description | Constraints / Valid Values | Example |
 |---|---|---|---|---|---|
-| `eurToInrRate` | `number` | No | Legacy: EUR to INR exchange rate; superseded by dynamic region exchange rates in `regions[]` | > 0 | `92.5` |
+| `eurToInrRate` | `number` | No | Legacy (secondary = base x rate). Only read by the euro-only migration, then removed; never written by new versions. | > 0 | `92.5` |
 | `displayCurrency` | `string` | Yes | Preferred display currency code across the app (any ISO currency code) | Non-empty string | `"EUR"`, `"INR"` |
 | `appName` | `string` | Yes | Application display name (customisable) | String | `"Olai"` |
 | `userName` | `string` | No | Primary user's display name (used in profile and fitness tracking) | 2–100 letters/spaces | `"Asha"` |
@@ -721,7 +721,7 @@ Global application settings singleton stored inside `AppData.settings`.
 | `expenseGroupsMigrated` | `boolean` | No | `true` once the Organise sheet was confirmed or dismissed for good | `true` or `false` | `true` |
 | `expenseDueDay` | `number` | No | Default due day for groups without their own; items not entered after this day of the current month are Overdue (past months always are). Default 10 | 1-28 | `10` |
 | `plannerAutoArchiveDays` | `0 \| 7 \| 14 \| 30 \| 90` | No | Planner: completed items older than N days (by `completedAt`) are archived when the Planner opens. `0` or missing = off. Legacy done items without `completedAt` are never swept | One of the literals | `30` |
-| `setupCompleted` | `boolean` | No | Set to `true` after the user completes the first-time onboarding flow. Controls whether `RegionSetupScreen` is shown post-login. | `true` or `false`; defaults to `false` | `true` |
+| `setupCompleted` | `boolean` | No | Set to `true` after the user completes the first-time onboarding flow. Set once after the first run; there is no region setup screen any more. | `true` or `false`; defaults to `false` | `true` |
 | `biometricEnabled` | `boolean` | No | Whether biometric authentication (Touch ID / Face ID / Fingerprint) is enabled for this user | `true` or `false` | `true` |
 
 #### Region
@@ -1475,3 +1475,13 @@ One goal model for Finance, Fitness and Personal. Every new field is optional, s
 month x goal grid edit). Missing `area` means finance for a `SavingsGoal`; missing `style` is `measured` (finance) or
 `milestone`; a missing `horizon` is derived (due after this calendar year = long term). Logic: `client/src/utils/goals.ts`,
 `allocation.ts`, `goalTimeline.ts`.
+
+### Euro-only schema (version 2)
+
+The app is euro only (Belgium). `settings.schemaVersion = 2` marks a document that went through `migrateToEuroOnly`
+(`client/src/utils/euroMigration.ts`, server copy `server/src/utils/euroMigration.ts`). The migration runs on app load, on backup
+import and on the server GET/PUT, is idempotent and never drops data: secondary-region expenses (amount / rate) are merged into
+`expenses` by name, secondary-currency savings goals and a loan living in a secondary region are scaled by the rate, and each
+converted record keeps `migratedFrom { currency, amount, rate?, needsReview? }`. With a missing, zero or invalid rate the amount is
+kept unchanged and flagged `needsReview`. Legacy fields (`indiaExpenses`, `eurToInrRate`, `secondaryCurrencyCode`, per-goal
+`currency`, `loanRegion`) stay optional in the types so old backups, the server JSON files and the iOS app format still load.

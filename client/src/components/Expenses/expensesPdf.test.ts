@@ -23,12 +23,8 @@ import type { MonthRow } from '../../utils/expensesView';
 const ctx: PdfContext = {
   appName: 'My App!',
   fc: (n) => `B${n}`,
-  fcSecondary: (n) => `S${n}`,
-  rate: 10,
-  region1Name: 'Alpha',
-  region2Name: 'Beta',
 };
-const row = (name: string, planned: number, actual: number | null): MonthRow => ({ name, planned, actual, month: 'December 2026', inRegion1: true, inRegion2: false });
+const row = (name: string, planned: number, actual: number | null): MonthRow => ({ name, planned, actual, month: 'December 2026' });
 
 beforeEach(() => { calls.texts.length = 0; calls.tables.length = 0; vi.clearAllMocks(); });
 
@@ -52,36 +48,18 @@ describe('exportMonthlyPdf', () => {
 });
 
 describe('exportAllExpensesPdf', () => {
-  it('summarises the amount to send to region 2', async () => {
+  it('lists every expense with its planned amount and the total', async () => {
     await exportAllExpensesPdf(
       ctx,
-      [{ name: 'Rent', amounts: { default: 100 }, source: 'salary' }],
       [
-        { name: 'Dad care', amount: 100, source: 'salary' },
-        { name: 'Home Loan EMI', amount: 200, source: 'salary' },
-        { name: '13th EMI', amount: 300, source: 'salary' },
-        { name: 'Groceries', amount: 400, source: 'salary' },
+        { name: 'Rent', amounts: { default: 100 }, source: 'salary' },
+        { name: 'Groceries', amounts: { default: 40 }, source: 'salary' },
       ],
       '2026-12-20',
     );
-    expect(calls.tables).toHaveLength(3);
-    expect(calls.tables[2].body).toEqual([
-      ['Other Expenses + 13th EMI', 'B70'],
-      ['Parent Expenses', 'B10'],
-      ['For loan EMI', 'B20'],
-      ['', ''],
-      ['Total to Send', 'B100'],
-    ]);
-    expect(calls.texts).toContain('Grand Total (Alpha + Beta): B200');
+    expect(calls.tables).toHaveLength(1);
+    expect(calls.tables[0].body).toEqual([['Rent', 'B100'], ['Groceries', 'B40']]);
+    expect(calls.texts).toContain('Total expense: B140');
     expect(saveJsPdfDoc).toHaveBeenCalledWith(expect.anything(), 'My_App_All_Expenses_2026-12-20.pdf');
-
-    const styles = (index: number) => {
-      const c = { row: { index }, cell: { styles: {} as Record<string, unknown> } };
-      calls.tables[2].didParseCell(c);
-      return c.cell.styles;
-    };
-    expect(styles(6)).toMatchObject({ lineWidth: 0 });
-    expect(styles(7)).toMatchObject({ fontStyle: 'bold' });
-    expect(styles(1)).toEqual({});
   });
 });

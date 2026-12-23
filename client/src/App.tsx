@@ -9,7 +9,6 @@ import { PrivacyProvider } from './context/PrivacyContext';
 import PinInput from './components/Auth/PinInput';
 import AppLockGuard from './components/Auth/AppLockGuard';
 import ForgotPinScreen from './components/Auth/ForgotPinScreen';
-import RegionSetupScreen from './components/Auth/RegionSetupScreen';
 import AppLayout from './components/Layout/AppLayout';
 import DashboardPage from './components/Dashboard/DashboardPage';
 import SavingsGoalsPage from './components/SavingsGoals/SavingsGoalsPage';
@@ -22,7 +21,6 @@ import FitnessPage from './components/Fitness/FitnessPage';
 import PrivacyPolicyPage from './components/Legal/PrivacyPolicyPage';
 import { validateName } from './utils/validation';
 import { APP_NAME } from './utils/appBrand';
-import type { Region } from './types';
 import { ThemeProvider, ThemedConfigProvider } from './context/ThemeContext';
 
 const { Text } = Typography;
@@ -150,8 +148,8 @@ function NameInputScreen({ onConfirm }: { onConfirm: (name: string) => void }) {
   );
 }
 
-// Component to check if region setup is needed after authentication
-function AppWithRegionSetup() {
+// The signed-in app: first run goes straight from PIN creation to the dashboard (euro only, no region setup).
+function AppShell() {
   const { data, loading, updateData } = useAppData();
   const { storedUserName, biometricAvailable, biometricEnabled, toggleBiometric, getBiometricType } = useAuth();
   const { message } = AntApp.useApp();
@@ -159,6 +157,15 @@ function AppWithRegionSetup() {
   const [showBiometricPrompt, setShowBiometricPrompt] = useState(false);
   const [biometricType, setBiometricType] = useState('Biometric');
   const [enrolling, setEnrolling] = useState(false);
+
+  // First run: the name chosen next to the PIN becomes the profile name, then the document is marked as set up.
+  const needsFirstRun = !!data && data.settings?.setupCompleted === false;
+  const firstRunSaved = React.useRef(false);
+  useEffect(() => {
+    if (!needsFirstRun || !data || firstRunSaved.current) return;
+    firstRunSaved.current = true;
+    void updateData({ settings: { ...data.settings, userName: data.settings.userName || storedUserName || undefined, setupCompleted: true } });
+  }, [needsFirstRun, data, storedUserName, updateData]);
 
   useEffect(() => {
     const checkBiometricPrompt = async () => {
@@ -210,67 +217,6 @@ function AppWithRegionSetup() {
     );
   }
 
-  const settings = data.settings;
-  
-  // Show region setup only if the one-time onboarding has never been completed.
-  // setupCompleted is set to true after the first RegionSetupScreen.onComplete fires.
-  // hasRegionsConfigured is a backward-compatibility fallback for users who set up
-  // before the setupCompleted flag existed.
-  const hasRegionsConfigured = settings?.regions && settings.regions.length >= 1;
-
-  if (settings?.setupCompleted === false && !hasRegionsConfigured) {
-    return (
-      <>
-        <RegionSetupScreen
-          userName={storedUserName || 'User'}
-          onComplete={async (regions: Region[], baseCurrency: string, secondaryCurrency: string, exchangeRate: number) => {
-            // Save regions, currency settings, and mark onboarding as complete
-            await updateData({
-              settings: {
-                ...settings,
-                regions,
-                baseCurrencyCode: baseCurrency,
-                secondaryCurrencyCode: secondaryCurrency,
-                displayCurrency: baseCurrency,
-                eurToInrRate: exchangeRate,
-                userName: storedUserName || undefined,
-                setupCompleted: true,
-              },
-            });
-          }}
-        />
-        
-        {/* Biometric Enrollment Modal */}
-        <Modal
-          open={showBiometricPrompt}
-          onCancel={handleRemindLater}
-          footer={[
-            <Button key="skip" onClick={handleSkipBiometric}>
-              {t('biometricEnroll.dontAskAgain')}
-            </Button>,
-            <Button key="later" onClick={handleRemindLater}>
-              {t('biometricEnroll.remindLater')}
-            </Button>,
-            <Button key="enable" type="primary" loading={enrolling} onClick={handleEnableBiometric}>
-              {t('biometricEnroll.enable', { biometricType })}
-            </Button>,
-          ]}
-          closable={false}
-          centered
-        >
-          <div style={{ textAlign: 'center', padding: '20px 0' }}>
-            <SafetyOutlined style={{ fontSize: 56, color: '#52a87a', marginBottom: 16 }} />
-            <h2 style={{ marginBottom: 8 }}>{t('biometricEnroll.title', { biometricType })}</h2>
-            <Text type="secondary">
-              {t('biometricEnroll.body', { biometricType })}
-            </Text>
-          </div>
-        </Modal>
-      </>
-    );
-  }
-
-  // Regions are configured (or user has existing data), show main app
   return (
     <>
       <Routes>
@@ -375,10 +321,10 @@ function AuthGate() {
     );
   }
 
-  // Step 3: After authentication, check if regions are set up
+  // Step 3: signed in
   return (
     <AppProvider>
-      <AppWithRegionSetup />
+      <AppShell />
     </AppProvider>
   );
 }

@@ -17,7 +17,7 @@ test.describe('Profile Page - General Tab', () => {
 
   test('renders the profile page with general tab', async ({ page }) => {
     await expect(page).toHaveURL(/\/profile/);
-    await expect(page.getByText(/general|region|currencies/i).first()).toBeVisible();
+    await expect(page.getByText(/general|settings/i).first()).toBeVisible();
   });
 
   test('shows Profile section with name, email, phone', async ({ page }) => {
@@ -37,21 +37,9 @@ test.describe('Profile Page - General Tab', () => {
   });
 
 
-  test('shows Regions section', async ({ page }) => {
-    await expect(page.getByText(/regions/i).first()).toBeVisible();
-  });
-
-  test('can open Add Region modal', async ({ page }) => {
-    const addRegionBtn = page.getByRole('button', { name: /add region/i }).first();
-    if (await addRegionBtn.count() > 0) {
-      await addRegionBtn.click({ force: true });
-      await expect(page.locator('.ant-modal')).toBeVisible();
-      await page.locator('.ant-modal').getByRole('button', { name: /cancel/i }).click();
-    }
-  });
-
-  test('shows Currency settings', async ({ page }) => {
-    await expect(page.getByText(/currencies|currency|eur|inr/i).first()).toBeVisible();
+  test('has no region or currency settings (euro only)', async ({ page }) => {
+    await expect(page.getByTestId('settings-tile-currency')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /add region/i })).toHaveCount(0);
   });
 
   test('Change PIN section exists', async ({ page }) => {

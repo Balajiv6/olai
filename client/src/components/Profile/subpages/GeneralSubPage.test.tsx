@@ -17,18 +17,17 @@ vi.mock('../../../context/AuthContext', () => ({
   useAuth: () => ({ getRecoveryEmailStatus, updateRecoveryEmail }),
 }));
 
-const settings = { userName: 'Asha Rao', nickname: '', email: '', phone: '', address: '', baseCurrencyCode: 'EUR', secondaryCurrencyCode: 'INR', eurToInrRate: 90, displayCurrency: 'EUR', users: [], configDropdowns: {} } as unknown as AppSettings;
-const regions = [{ id: 'r1', name: 'Belgium' }, { id: 'r2', name: 'India' }, { id: 'r3', name: 'Spain' }];
+const settings = { userName: 'Asha Rao', nickname: '', email: '', phone: '', address: '', baseCurrencyCode: 'EUR', displayCurrency: 'EUR', users: [], configDropdowns: {} } as unknown as AppSettings;
 
 function makeProps(over: Partial<React.ComponentProps<typeof GeneralSubPage>> = {}): React.ComponentProps<typeof GeneralSubPage> {
   return {
-    settings, baseCurrencyCode: 'EUR', secondaryCurrencyCode: 'INR', regions,
+    settings,
     pinState: { current: '', new1: '', new2: '' }, biometricAvailable: true, biometricEnabled: false, biometricType: 'Face ID',
     benefitTypes: ['Food Card'], familyMembers: ['Self', 'Spouse'], personalCount: 3, credentialCount: 2,
-    handleChangeSetting: vi.fn(), handleEditRegion: vi.fn(), handleDeleteRegion: vi.fn(), setRegionModal: vi.fn(), setPinState: vi.fn(),
+    handleChangeSetting: vi.fn(), setPinState: vi.fn(),
     handlePinChange: vi.fn(), handleBiometricToggle: vi.fn(), handleExportJson: vi.fn(), handleExportPdf: vi.fn(), handleImportJson: vi.fn(),
-    handleGdprExport: vi.fn(), handleClearData: vi.fn(), handleShareFamily: vi.fn(), setBenefitModal: vi.fn(), handleDeleteBenefitType: vi.fn(), setFamilyModal: vi.fn(),
-    handleDeleteFamilyMember: vi.fn(), handleShareProfileDetails: vi.fn(), onOpenSub: vi.fn(),
+    handleClearData: vi.fn(), handleShareFamily: vi.fn(), setBenefitModal: vi.fn(), handleDeleteBenefitType: vi.fn(),
+    handleShareProfileDetails: vi.fn(), onOpenSub: vi.fn(),
     account: { name: 'Asha Rao', initials: 'AR', photoUrl: undefined, appName: 'Test', uploadPhoto: vi.fn(() => false), removePhoto: vi.fn().mockResolvedValue(undefined), logout: vi.fn() },
     ...over,
   };
@@ -55,21 +54,26 @@ beforeEach(() => {
 });
 
 describe('Settings tile menu', () => {
-  it('shows the account card, the sections in order, and one-line current values with no tables', () => {
+  it('has exactly two groups, My Vault and one flat Settings list, with one-line current values and no tables', () => {
     setup();
     expect(screen.getByTestId('account-name')).toHaveTextContent('Asha Rao');
-    const order = ['section-appearance', 'section-privacy', 'section-data-group', 'section-personal', 'section-credentials', 'section-settings', 'section-about-group'];
-    const nodes = order.map((id) => screen.getByTestId(id));
-    nodes.slice(1).forEach((n, i) => expect(nodes[i].compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
-    for (const k of ['currency', 'family', 'groups', 'security', 'personal', 'credentials', 'about']) {
-      expect(screen.getByTestId(`settings-tile-${k}`)).toBeInTheDocument();
+    const groups = ['section-vault', 'section-settings'].map((id) => screen.getByTestId(id));
+    expect(groups[0].compareDocumentPosition(groups[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(Array.from(document.querySelectorAll('.pp-ssec__title')).map((n) => n.textContent)).toEqual(['My Vault', 'Settings']);
+    const vault = within(groups[0]);
+    for (const k of ['personal', 'credentials', 'family']) expect(vault.getByTestId(`settings-tile-${k}`)).toBeInTheDocument();
+    for (const k of ['language', 'groups', 'benefits', 'security', 'appearance', 'about', 'legal']) {
+      expect(within(groups[1]).getByTestId(`settings-tile-${k}`)).toBeInTheDocument();
     }
-    expect(screen.getByTestId('settings-tile-currency')).toHaveTextContent('EUR / INR');
-    expect(screen.getByTestId('settings-tile-currency')).toHaveTextContent('3 regions');
+    expect(screen.getByTestId('settings-tile-language')).toHaveTextContent('English');
+    // euro only: no currency or region row at all
+    expect(screen.queryByTestId('settings-tile-currency')).toBeNull();
+    expect(screen.queryByTestId('region-list')).toBeNull();
     expect(screen.getByTestId('settings-tile-personal')).toHaveTextContent('3 records');
     expect(screen.getByTestId('settings-tile-credentials')).toHaveTextContent('2 logins');
     expect(screen.getByTestId('settings-tile-credentials')).toHaveTextContent('PIN');
-    expect(screen.getByTestId('settings-tile-family')).toHaveTextContent('2 members');
+    expect(screen.getByTestId('settings-tile-family')).toHaveTextContent('2 of 5 people');
+    expect(screen.getByTestId('settings-tile-benefits')).toHaveTextContent('1 benefit types');
     expect(document.querySelector('table')).toBeNull();
   });
 
@@ -129,12 +133,23 @@ describe('Settings tile menu', () => {
     expect(screen.getByTestId('account-card')).toHaveTextContent('No e-mail added');
   });
 
-  it('personal info and credentials tiles open sub-pages', () => {
+  it('the My Vault rows open the personal info, credentials and family screens', () => {
     const p = setup();
     fireEvent.click(screen.getByTestId('settings-tile-personal'));
     fireEvent.click(screen.getByTestId('settings-tile-credentials'));
+    fireEvent.click(screen.getByTestId('settings-tile-family'));
     expect(p.onOpenSub).toHaveBeenNthCalledWith(1, 'personal');
     expect(p.onOpenSub).toHaveBeenNthCalledWith(2, 'credentials');
+    expect(p.onOpenSub).toHaveBeenNthCalledWith(3, 'family');
+  });
+
+  it('language is its own row and pop-up, not part of Appearance', () => {
+    setup();
+    fireEvent.click(screen.getByTestId('settings-tile-language'));
+    expect(within(screen.getByTestId('settings-modal-language')).getByRole('combobox', { name: 'Language' })).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('settings-modal-language-close'));
+    fireEvent.click(screen.getByTestId('settings-tile-appearance'));
+    expect(within(screen.getByTestId('settings-modal-appearance')).queryByRole('combobox', { name: 'Language' })).toBeNull();
   });
 
   it('the Edit button opens a pop-up that edits settings and shares', () => {
@@ -149,50 +164,13 @@ describe('Settings tile menu', () => {
     expect(screen.queryByTestId('settings-modal-profile')).toBeNull();
   });
 
-  it('currency pop-up lists regions and disables delete at two regions', () => {
+  it('the benefit types pop-up manages benefit types through the edit dialog', () => {
     const p = setup();
-    fireEvent.click(screen.getByTestId('settings-tile-currency'));
-    const list = screen.getByTestId('region-list');
-    expect(within(list).getByText('Spain')).toBeInTheDocument();
-    fireEvent.click(within(list).getByRole('button', { name: /Edit Spain/ }));
-    expect(p.handleEditRegion).toHaveBeenCalledWith(regions[2]);
-    fireEvent.click(within(list).getByRole('button', { name: /Add Region/ }));
-    expect(p.setRegionModal).toHaveBeenCalledWith({ visible: true, name: '' });
-  });
-
-  it('deleting a region asks for confirmation first', async () => {
-    const p = setup();
-    fireEvent.click(screen.getByTestId('settings-tile-currency'));
-    fireEvent.click(within(screen.getByTestId('region-list')).getByRole('button', { name: /Delete Spain/ }));
-    expect(p.handleDeleteRegion).not.toHaveBeenCalled();
-    const btns = await waitFor(() => { const el = document.querySelector('.ant-modal-confirm-btns'); if (!el) throw new Error('none'); return el as HTMLElement; });
-    fireEvent.click(within(btns).getByRole('button', { name: 'Delete' }));
-    await waitFor(() => expect(p.handleDeleteRegion).toHaveBeenCalledWith('r3'));
-  });
-
-  it('region delete is disabled with only two regions', () => {
-    setup(makeProps({ regions: regions.slice(0, 2) }));
-    fireEvent.click(screen.getByTestId('settings-tile-currency'));
-    expect(within(screen.getByTestId('region-list')).getByRole('button', { name: /Delete India/ })).toBeDisabled();
-  });
-
-  it('family pop-up manages members and benefit types through the edit dialogs', () => {
-    const p = setup();
-    fireEvent.click(screen.getByTestId('settings-tile-family'));
-    fireEvent.click(within(screen.getByTestId('family-list')).getByRole('button', { name: /Edit Spouse/ }));
-    expect(p.setFamilyModal).toHaveBeenCalledWith({ visible: true, editIndex: 1, name: 'Spouse' });
-    fireEvent.click(within(screen.getByTestId('family-list')).getByRole('button', { name: /Add Family Member/ }));
-    expect(p.setFamilyModal).toHaveBeenCalledWith({ visible: true, name: '' });
+    fireEvent.click(screen.getByTestId('settings-tile-benefits'));
     fireEvent.click(within(screen.getByTestId('benefit-list')).getByRole('button', { name: /Edit Food Card/ }));
     expect(p.setBenefitModal).toHaveBeenCalledWith({ visible: true, editIndex: 0, name: 'Food Card' });
     fireEvent.click(within(screen.getByTestId('benefit-list')).getByRole('button', { name: /Add Benefit Type/ }));
     expect(p.setBenefitModal).toHaveBeenCalledWith({ visible: true, name: '' });
-  });
-
-  it('family list stops at five members and cannot delete the last one', () => {
-    setup(makeProps({ familyMembers: ['A', 'B', 'C', 'D', 'E'] }));
-    fireEvent.click(screen.getByTestId('settings-tile-family'));
-    expect(within(screen.getByTestId('family-list')).getByRole('button', { name: /Max 5/ })).toBeDisabled();
   });
 
   it('security pop-up stores the auto-lock delay (default 1 min)', () => {
@@ -246,10 +224,10 @@ describe('Settings tile menu', () => {
 
   it('the Data section lists the backup, share and erase rows directly (no pop-up), erase last and in the danger tone', () => {
     const p = setup();
-    const section = screen.getByTestId('section-data-group');
-    const rows = ['data-export', 'data-import', 'data-share', 'data-pdf', 'data-gdpr', 'data-erase'].map((id) => within(section).getByTestId(id));
+    const section = screen.getByTestId('section-settings');
+    const rows = ['data-export', 'data-import', 'data-share', 'data-pdf', 'data-erase'].map((id) => within(section).getByTestId(id));
     rows.slice(1).forEach((n, i) => expect(rows[i].compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
-    expect(rows[5]).toHaveClass('pp-srow--danger');
+    expect(rows[4]).toHaveClass('pp-srow--danger');
     expect(screen.queryByTestId('settings-tile-data')).toBeNull();
     expect(screen.queryByTestId('settings-modal-data')).toBeNull();
 
@@ -257,11 +235,9 @@ describe('Settings tile menu', () => {
     fireEvent.click(rows[2]);
     fireEvent.click(rows[3]);
     fireEvent.click(rows[4]);
-    fireEvent.click(rows[5]);
     expect(p.handleExportJson).toHaveBeenCalled();
     expect(p.handleShareFamily).toHaveBeenCalled();
     expect(p.handleExportPdf).toHaveBeenCalled();
-    expect(p.handleGdprExport).toHaveBeenCalled();
     expect(p.handleClearData).toHaveBeenCalled();
   });
 
@@ -277,10 +253,19 @@ describe('Settings tile menu', () => {
     expect(p.handleImportJson).toHaveBeenCalled();
   });
 
-  it('about pop-up opens the privacy policy', () => {
+  it('about is a pop-up and legal is a plain row that opens the privacy policy', () => {
     setup();
     fireEvent.click(screen.getByTestId('settings-tile-about'));
-    fireEvent.click(screen.getByTestId('open-privacy'));
+    expect(screen.getByTestId('section-about')).toHaveTextContent('stored locally');
+    fireEvent.click(screen.getByTestId('settings-modal-about-close'));
+    fireEvent.click(screen.getByTestId('settings-tile-legal'));
     expect(screen.getByTestId('privacy-page')).toBeInTheDocument();
+  });
+
+  it('keeps the flat Settings order: basics, privacy and security, data, appearance, about, legal', () => {
+    setup();
+    const ids = ['settings-tile-language', 'privacy-hide-row', 'settings-tile-security', 'data-export', 'data-erase', 'settings-tile-appearance', 'settings-tile-about', 'settings-tile-legal'];
+    const nodes = ids.map((id) => screen.getByTestId(id));
+    nodes.slice(1).forEach((n, i) => expect(nodes[i].compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
   });
 });

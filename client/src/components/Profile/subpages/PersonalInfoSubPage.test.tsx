@@ -63,9 +63,9 @@ describe('PersonalInfoSubPage', () => {
     expect(p.onBack).toHaveBeenCalled();
   });
 
-  it('adds a record from the FAB, requiring a name', () => {
+  it('adds a record from the plus in the nav bar, requiring a name', () => {
     const p = setup();
-    fireEvent.click(screen.getByTestId('fab-add-pi'));
+    fireEvent.click(screen.getByTestId('vault-add'));
     fireEvent.click(screen.getByTestId('pi-save'));
     expect(p.onItemsChange).not.toHaveBeenCalled();
     fireEvent.change(screen.getByTestId('pi-form-name'), { target: { value: 'Licence' } });
@@ -137,5 +137,22 @@ describe('PersonalInfoSubPage', () => {
     setup();
     fireEvent.click(screen.getByTestId('pi-card-p1'));
     expect(within(screen.getByTestId('pi-attachment')).getByRole('button', { name: /Upload/ })).toBeInTheDocument();
+  });
+});
+
+describe('PersonalInfoSubPage person filter', () => {
+  it('shows one chip per person and filters the list; All brings everything back', () => {
+    setup({ owners: ['Self', 'Spouse'], items: [passport, { ...bank, belongsTo: 'Spouse' }] });
+    const filter = screen.getByTestId('vault-filter');
+    fireEvent.click(within(filter).getByRole('button', { name: 'Spouse' }));
+    expect(screen.queryByTestId('pi-card-p1')).toBeNull();
+    expect(screen.getByTestId('pi-card-b1')).toBeInTheDocument();
+    fireEvent.click(within(filter).getByRole('button', { name: 'All' }));
+    expect(screen.getByTestId('pi-card-p1')).toBeInTheDocument();
+  });
+
+  it('hides the filter with a single person', () => {
+    setup();
+    expect(screen.queryByTestId('vault-filter')).toBeNull();
   });
 });

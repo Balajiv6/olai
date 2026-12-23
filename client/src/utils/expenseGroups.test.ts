@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Expense, ExpenseGroup, RegionExpense } from '../types';
+import type { Expense, ExpenseGroup } from '../types';
 import {
   DEFAULT_GROUPS, OTHER_GROUP_ID, applyGroupAssignments, buildNameToGroup, clearGroupAssignments, countByGroup, dueDayResolver, groupDisplayName,
   groupExpenses, groupStatus, insertGroup, isPastDue, itemStatus, migrateGroups, moveGroup, rehomeGroup, resolveDueDay, resolveGroups,
@@ -8,9 +8,8 @@ import {
 import { buildMonthRows, type MonthRow } from './expensesView';
 
 const row = (name: string, planned: number, actual: number | null, month = 'December 2031'): MonthRow =>
-  ({ name, planned, actual, month, inRegion1: true, inRegion2: false });
+  ({ name, planned, actual, month });
 const exp = (name: string, amount: number, groupId?: string): Expense => ({ name, amounts: { default: amount }, source: 'salary', ...(groupId ? { groupId } : {}) });
-const reg2 = (name: string, amount: number, groupId?: string): RegionExpense => ({ name, amount, source: 'salary', ...(groupId ? { groupId } : {}) });
 
 // arbitrary fixed "today": 15 December 2031
 const TODAY = new Date(2031, 11, 15);
@@ -101,60 +100,53 @@ describe('suggestGroup', () => {
 
 describe('buildNameToGroup / migrateGroups', () => {
   const groups = DEFAULT_GROUPS;
-  it('lets an explicit group id win, region 1 first, and maps unknown ids to other', () => {
+  it('lets an explicit group id win (the first one defined) and maps unknown ids to other', () => {
     const map = buildNameToGroup(
-      [exp('Rent', 1, 'monthly'), exp('Old', 1, 'gone'), exp('Plain', 1)],
-      [reg2('Rent', 5, 'card'), reg2('Sent', 5, 'support'), reg2('Plain', 5, 'emi')],
+      [exp('Rent', 1, 'monthly'), exp('Old', 1, 'gone'), exp('Plain', 1), exp('Rent', 5, 'card'), exp('Plain', 5, 'emi'), exp('Sent', 5, 'support')],
       groups,
     );
     expect(map).toEqual({ Rent: 'monthly', Old: OTHER_GROUP_ID, Sent: 'support', Plain: 'emi' });
   });
   it('lists names without a group id once, with a suggestion and confidence', () => {
-    const r = migrateGroups([exp('Groceries', 1), exp('Rent', 1, 'monthly'), exp('Netflix', 1)], [reg2('Groceries', 5), reg2('Rent', 5), reg2('Parents', 5)], groups);
+    const r = migrateGroups([exp('Groceries', 1), exp('Rent', 1, 'monthly'), exp('Netflix', 1), exp('Groceries', 5), exp('Rent', 5), exp('Parents', 5)], groups);
     expect(r).toEqual([
       { name: 'Groceries', suggested: 'monthly', confident: true },
       { name: 'Netflix', suggested: OTHER_GROUP_ID, confident: false },
       { name: 'Parents', suggested: 'support', confident: true },
     ]);
   });
-  it('treats a name as grouped when either region has the id', () => {
-    expect(migrateGroups([exp('A', 1)], [reg2('A', 1, 'card')], groups)).toEqual([]);
+  it('treats a name as grouped when any entry of it has the id', () => {
+    expect(migrateGroups([exp('A', 1), exp('A', 1, 'card')], groups)).toEqual([]);
   });
   it('is not confident when the keyword group was deleted', () => {
-    const r = migrateGroups([exp('Groceries', 1)], [], groups.filter((g) => g.id !== 'monthly'));
+    const r = migrateGroups([exp('Groceries', 1)], groups.filter((g) => g.id !== 'monthly'));
     expect(r).toEqual([{ name: 'Groceries', suggested: OTHER_GROUP_ID, confident: false }]);
   });
 });
 
 describe('applyGroupAssignments / clearGroupAssignments / rehomeGroup', () => {
-  it('writes group ids on both regions without mutating the inputs', () => {
+  it('writes group ids without mutating the inputs', () => {
     const e = [exp('A', 1), exp('B', 1)];
-    const r = [reg2('A', 5)];
     const frozenE = JSON.stringify(e);
-    const out = applyGroupAssignments(e, r, { A: 'card' });
-    expect(out.expenses[0].groupId).toBe('card');
-    expect(out.region2[0].groupId).toBe('card');
-    expect(out.expenses[1]).toBe(e[1]);
-    expect(out.expenses).not.toBe(e);
+    const out = applyGroupAssignments(e, { A: 'card' });
+    expect(out[0].groupId).toBe('card');
+    expect(out[1]).toBe(e[1]);
+    expect(out).not.toBe(e);
     expect(JSON.stringify(e)).toBe(frozenE);
     expect(e[0].groupId).toBeUndefined();
   });
   it('clears assignments for the given names only', () => {
     const e = [exp('A', 1, 'card'), exp('B', 1, 'emi')];
-    const out = clearGroupAssignments(e, [reg2('A', 5, 'card')], ['A']);
-    expect('groupId' in out.expenses[0]).toBe(false);
-    expect(out.expenses[1].groupId).toBe('emi');
-    expect(out.region2[0].groupId).toBeUndefined();
+    const out = clearGroupAssignments(e, ['A']);
+    expect('groupId' in out[0]).toBe(false);
+    expect(out[1].groupId).toBe('emi');
     expect(e[0].groupId).toBe('card');
   });
   it('re-homes a deleted group to other and counts names per group', () => {
-    const e = [exp('A', 1, 'card'), exp('B', 1, 'card'), exp('C', 1, 'emi'), exp('D', 1)];
-    const r = [reg2('A', 5, 'card'), reg2('E', 5, 'support')];
-    const out = rehomeGroup(e, r, 'card');
-    expect(out.expenses.map((x) => x.groupId)).toEqual([OTHER_GROUP_ID, OTHER_GROUP_ID, 'emi', undefined]);
-    expect(out.region2[0].groupId).toBe(OTHER_GROUP_ID);
-    expect(out.region2[1].groupId).toBe('support');
-    const counts = countByGroup(e, r, DEFAULT_GROUPS);
+    const e = [exp('A', 1, 'card'), exp('B', 1, 'card'), exp('C', 1, 'emi'), exp('D', 1), exp('E', 5, 'support')];
+    const out = rehomeGroup(e, 'card');
+    expect(out.map((x) => x.groupId)).toEqual([OTHER_GROUP_ID, OTHER_GROUP_ID, 'emi', undefined, 'support']);
+    const counts = countByGroup(e, DEFAULT_GROUPS);
     expect(counts).toMatchObject({ card: 2, emi: 1, support: 1, monthly: 0, other: 1 });
   });
 });
@@ -296,18 +288,16 @@ describe('groupExpenses', () => {
     expect(future[0].status.state).toBe('notEntered');
     expect(future[0].status.attention).toBe(0);
   });
-  it('works on real month rows including a region 2 amount converted by the rate, and a zero rate contributes nothing', () => {
-    const e = [exp('Sent', 0, 'support'), exp('Rent', 1000, 'monthly')];
-    const r2 = [reg2('Sent', 8000, 'support')];
-    const names = buildNameToGroup(e, r2, groups);
-    const withRate = buildMonthRows(e, r2, [{ name: 'Sent', planned: 100, actual: 130, month: 'December 2031' }], 'December 2031', 80);
-    const g = groupExpenses(withRate, names, groups, ctx);
+  it('works on real month rows: a planned amount is bucketed into its group and compared with the entered actual', () => {
+    const e = [exp('Sent', 100, 'support'), exp('Rent', 1000, 'monthly')];
+    const names = buildNameToGroup(e, groups);
+    const rows = buildMonthRows(e, [{ name: 'Sent', planned: 100, actual: 130, month: 'December 2031' }], 'December 2031');
+    const g = groupExpenses(rows, names, groups, ctx);
     const support = g.find((x) => x.group.id === 'support');
     expect(support?.planned).toBe(100);
     expect(support?.status.state).toBe('over');
-    const noRate = buildMonthRows(e, r2, [], 'December 2031', 0);
-    expect(groupExpenses(noRate, names, groups, ctx).find((x) => x.group.id === 'support')?.planned).toBe(0);
     // planned 0 and nothing entered is never overdue
-    expect(groupExpenses(noRate, names, groups, ctx).find((x) => x.group.id === 'support')?.status.state).toBe('notEntered');
+    const zero = buildMonthRows([exp('Sent', 0, 'support')], [], 'December 2031');
+    expect(groupExpenses(zero, buildNameToGroup([exp('Sent', 0, 'support')], groups), groups, ctx).find((x) => x.group.id === 'support')?.status.state).toBe('notEntered');
   });
 });

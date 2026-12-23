@@ -21,10 +21,10 @@ async function login(userName = 'User') {
 }
 
 /** Write a raw (possibly legacy) data file for "User", then GET it through the API. */
-async function migrate(raw: unknown) {
-  const agent = await login();
+async function migrate(raw: unknown, agent?: ReturnType<typeof request.agent>) {
+  const a = agent ?? (await login());
   fs.writeFileSync(dataFile('user'), JSON.stringify(raw));
-  const res = await agent.get('/api/data');
+  const res = await a.get('/api/data');
   expect(res.status).toBe(200);
   return res.body;
 }
@@ -36,7 +36,9 @@ describe('data migration (GET /api/data)', () => {
   it('defaults missing source on expenses and india expenses, and amounts on expenses', async () => {
     const d = await migrate({ expenses: [{ name: 'Rent' }], indiaExpenses: [{ name: 'Mom', amount: 5 }] });
     expect(d.expenses[0]).toMatchObject({ source: 'salary', amounts: {} });
-    expect(d.indiaExpenses[0].source).toBe('salary');
+    // the secondary list is converted into the main list (see the euro-only tests below)
+    expect(d.expenses.find((e: any) => e.name === 'Mom')).toMatchObject({ source: 'salary' });
+    expect(d.indiaExpenses).toEqual([]);
   });
 
   it('keeps the card fields for card credentials and the login fields for the rest', async () => {
@@ -131,16 +133,17 @@ describe('data migration (GET /api/data)', () => {
     expect(d.workoutPlans[0].person).toBe('Asha Kumar');
   });
 
-  it('new data has no hardcoded currency and triggers the first-run region setup', async () => {
+  it('new data is euro / Belgium from the start: no region setup, no secondary currency or rate', async () => {
     const d = await migrate({});
     expect(d.settings).toMatchObject({
-      setupCompleted: false,
-      displayCurrency: '',
-      baseCurrencyCode: '',
-      secondaryCurrencyCode: '',
-      regions: [],
-      eurToInrRate: 1,
+      displayCurrency: 'EUR',
+      baseCurrencyCode: 'EUR',
+      regions: [{ id: 'region1', name: 'Belgium' }],
+      schemaVersion: 2,
     });
+    expect(d.settings).not.toHaveProperty('secondaryCurrencyCode');
+    expect(d.settings).not.toHaveProperty('eurToInrRate');
+    expect(d.indiaExpenses).toBeUndefined();
   });
 
   it.each([
@@ -243,3 +246,73 @@ describe('per-user data files (PUT /api/data)', () => {
     expect(saved.todos[0].id).toBe('t1');
   });
 });
+
+describe('euro-only migration (GET and PUT /api/data)', () => {
+  const legacy = (settings: Record<string, unknown> = {}) => ({
+    expenses: [{ name: 'Rent', amounts: { default: 1000 }, source: 'salary' }, { name: 'Food', amounts: { default: 300 }, source: 'salary' }],
+    expensePeriods: [{ id: 'period1', name: 'Period 1' }],
+    indiaExpenses: [{ name: 'Food', amount: 900, source: 'both' }, { name: 'Temple', amount: 450, source: 'salary' }],
+    savingsGoals: [{ id: 'g', title: 'House', currency: 'INR', targetAmount: 9000, remainingAmount: 9000, amountSavedSoFar: 0, monthlyPlan: [], actualPlan: [] }],
+    settings: { eurToInrRate: 90, baseCurrencyCode: 'EUR', secondaryCurrencyCode: 'INR', displayCurrency: 'INR', regions: [{ id: 'a', name: 'Belgium' }, { id: 'b', name: 'India' }], users: [], configDropdowns: {}, ...settings },
+  });
+
+  it('converts the secondary list with base = secondary / rate, merges by name and keeps a tag', async () => {
+    const d = await migrate(legacy());
+    expect(d.indiaExpenses).toEqual([]);
+    expect(d.expenses.find((e: any) => e.name === 'Food')).toMatchObject({ amounts: { default: 310 }, migratedFrom: { currency: 'INR', amount: 900, rate: 90 } });
+    expect(d.expenses.find((e: any) => e.name === 'Temple')).toMatchObject({ amounts: { default: 5, period1: 5 }, source: 'salary' });
+    expect(d.expenses.find((e: any) => e.name === 'Rent').amounts).toEqual({ default: 1000 });
+    expect(d.savingsGoals[0]).toMatchObject({ currency: 'EUR', targetAmount: 100, migratedFrom: { currency: 'INR', amount: 9000, rate: 90 } });
+  });
+
+  it('normalises settings to EUR / Belgium with the schema version and drops the secondary fields', async () => {
+    const d = await migrate(legacy());
+    expect(d.settings).toMatchObject({ baseCurrencyCode: 'EUR', displayCurrency: 'EUR', schemaVersion: 2, regions: [{ id: 'a', name: 'Belgium' }] });
+    expect(d.settings).not.toHaveProperty('eurToInrRate');
+    expect(d.settings).not.toHaveProperty('secondaryCurrencyCode');
+  });
+
+  it.each([['missing', undefined], ['zero', 0], ['negative', -3], ['not a number', 'abc']])('keeps amounts and flags them when the rate is %s (never divides)', async (_n, rate) => {
+    const raw = legacy();
+    if (rate === undefined) delete (raw.settings as any).eurToInrRate; else (raw.settings as any).eurToInrRate = rate;
+    const d = await migrate(raw);
+    const temple = d.expenses.find((e: any) => e.name === 'Temple');
+    expect(temple.amounts.default).toBe(450);
+    expect(temple.migratedFrom).toMatchObject({ amount: 450, needsReview: true });
+    expect(d.savingsGoals[0]).toMatchObject({ currency: 'EUR', targetAmount: 9000, migratedFrom: { needsReview: true } });
+    expect(JSON.stringify(d)).not.toMatch(/Infinity|NaN|null,"needsReview"/);
+  });
+
+  it('is idempotent: GET of an already migrated file returns the same document', async () => {
+    const agent = await login();
+    const first = await migrate(legacy(), agent);
+    const second = await migrate(first, agent);
+    expect(second.expenses).toEqual(first.expenses);
+    expect(second.savingsGoals).toEqual(first.savingsGoals);
+    expect(second.settings).toEqual(first.settings);
+  });
+
+  it('converts a loan that lives in the secondary region, and leaves a base-region loan alone', async () => {
+    const loan = (region: string) => ({ ...legacy({}), indiaExpenses: [], savingsGoals: [], homeLoan: { loanPrincipal: 9000000, loanSanctioned: 9000000, annualInterestRate: 0.09, loanRegion: region, emiAmount: 90000 }, emiSchedule: [{ month: 'Jan 2030', emiAmount: 90000, closingBalance: 8900000, paid: false }] });
+    const agent = await login();
+    const india = await migrate(loan('India'), agent);
+    expect(india.homeLoan).toMatchObject({ loanPrincipal: 100000, emiAmount: 1000, annualInterestRate: 0.09, migratedFrom: { currency: 'INR', rate: 90 } });
+    expect(india.emiSchedule[0]).toMatchObject({ emiAmount: 1000, closingBalance: 98888.89 });
+    const be = await migrate(loan('Belgium'), agent);
+    expect(be.homeLoan.loanPrincipal).toBe(9000000);
+  });
+
+  it('PUT migrates a stale client body that still sends the secondary fields, so the file never holds them', async () => {
+    const agent = await login();
+    fs.writeFileSync(dataFile('user'), JSON.stringify({ expenses: [{ name: 'Rent', amounts: { default: 10 }, source: 'salary' }], settings: { schemaVersion: 2, baseCurrencyCode: 'EUR', displayCurrency: 'EUR', regions: [{ id: 'a', name: 'Belgium' }], users: [], configDropdowns: {} } }));
+    const body = legacy();
+    const put = await agent.put('/api/data').send({ indiaExpenses: body.indiaExpenses, settings: body.settings, expenses: body.expenses });
+    expect(put.status).toBe(200);
+    const onDisk = JSON.parse(fs.readFileSync(dataFile('user'), 'utf-8'));
+    expect(onDisk.indiaExpenses).toEqual([]);
+    expect(onDisk.settings.eurToInrRate).toBeUndefined();
+    expect(onDisk.settings.schemaVersion).toBe(2);
+    expect(onDisk.expenses.find((e: any) => e.name === 'Temple').amounts.default).toBe(5);
+  });
+});
+

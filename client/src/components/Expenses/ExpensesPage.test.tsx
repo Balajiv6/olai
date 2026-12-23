@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
+import { render, cleanup, screen, waitFor, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from 'antd';
 import { MemoryRouter, useLocation } from 'react-router-dom';
@@ -16,7 +16,7 @@ vi.mock('../../hooks/useResponsive', () => ({
 }));
 
 vi.mock('../../utils/currency', () => ({
-  formatCurrency: vi.fn((v: number) => `C${Math.round(v * 100) / 100}`),
+  formatMoney: vi.fn((v: number) => `C${Math.round(v * 100) / 100}`),
 }));
 
 vi.mock('./expensesPdf', () => ({
@@ -39,8 +39,9 @@ const buildData = (): Partial<AppData> => ({
     { name: 'Rent', amounts: { default: 1200 }, source: 'salary' },
     { name: 'Groceries', amounts: { default: 300 }, source: 'foodCard' },
     { name: 'Transport', amounts: { default: 100 }, source: 'both' },
+    // was a secondary-region item (5000 at a rate of 100) before the euro-only change
+    { name: 'Temple', amounts: { default: 50 }, source: 'salary' },
   ],
-  indiaExpenses: [{ name: 'Temple', amount: 5000, source: 'salary' }],
   actualExpenses: [
     { name: 'Rent', planned: 1200, actual: 1300, month: monthKey },
     { name: 'Groceries', planned: 300, actual: 280, month: monthKey },
@@ -48,12 +49,10 @@ const buildData = (): Partial<AppData> => ({
     { name: 'Rent', planned: 1200, actual: 1, month: 'January 1999' },
   ],
   settings: {
-    eurToInrRate: 100,
     displayCurrency: 'EUR',
     baseCurrencyCode: 'EUR',
-    secondaryCurrencyCode: 'INR',
     appName: 'Test App',
-    regions: [{ id: 'r1', name: 'Belgium' }, { id: 'r2', name: 'India' }],
+    regions: [{ id: 'r1', name: 'Belgium' }],
     users: [],
     configDropdowns: {
       expenseCategories: [], todoCategories: [], personalInfoTypes: [], credentialTypes: [], fitnessFields: [],
@@ -132,7 +131,7 @@ describe('ExpensesPage', () => {
     });
 
     it('shows an empty state with an add action when nothing is planned', async () => {
-      setCtx({}, { ...buildData(), expenses: [], indiaExpenses: [] });
+      setCtx({}, { ...buildData(), expenses: [] });
       renderPage();
       expect(screen.getByText('No expenses this month')).toBeInTheDocument();
       expect(screen.queryByTestId('expense-card-Rent')).toBeNull();
@@ -199,7 +198,8 @@ describe('ExpensesPage', () => {
       renderPage();
       await user.click(screen.getByTestId('month-next'));
       expect(label()).toHaveTextContent('January 2027');
-      expect(screen.getByTestId('strip-month-2027-01')).toHaveAttribute('aria-current', 'true');
+      // The history strip only covers past months and this one, so the future month is not in it.
+      expect(screen.queryByTestId('strip-month-2027-01')).toBeNull();
     });
 
     it('stops 12 months after today', async () => {
@@ -315,7 +315,7 @@ describe('ExpensesPage', () => {
     });
   });
 
-  describe('12-month strip', () => {
+  describe('spending history strip', () => {
     it('shows 12 months ending this month with the current one selected', () => {
       renderPage();
       const items = screen.getAllByTestId(/^strip-month-\d{4}-\d{2}$/);
@@ -324,7 +324,10 @@ describe('ExpensesPage', () => {
       expect(items[0]).toHaveAttribute('data-testid', `strip-month-${dayjs().subtract(11, 'month').format('YYYY-MM')}`);
       expect(items[11]).toHaveAttribute('aria-current', 'true');
       expect(items[11].getAttribute('aria-label')).toMatch(/over plan/);
-      expect(items[10].getAttribute('aria-label')).toMatch(/planned only/);
+      expect(items[11]).toHaveAttribute('data-status', 'over');
+      expect(items[10].getAttribute('aria-label')).toMatch(/no spending entered/);
+      expect(items[10]).toHaveAttribute('data-status', 'nodata');
+      expect(screen.getByTestId('history-summary')).toHaveTextContent('1 of 1 tracked months over plan');
     });
 
     it('selecting a month in the strip changes the page month', async () => {
@@ -337,22 +340,22 @@ describe('ExpensesPage', () => {
       expect(screen.getByTestId('expenses-stat-diff')).toHaveTextContent('Planned only');
     });
 
-    it('re-anchors the window when the selected month is in the future', async () => {
+    it('never shows future months: moving ahead keeps the same 12 past months with none selected', async () => {
       const user = userEvent.setup();
       renderPage();
       await user.click(screen.getByTestId('month-next'));
-      const iso = dayjs().add(1, 'month').format('YYYY-MM');
-      expect(screen.getByTestId(`strip-month-${iso}`)).toHaveAttribute('aria-current', 'true');
-      expect(screen.getAllByTestId(/^strip-month-\d{4}-\d{2}$/)).toHaveLength(12);
+      const items = screen.getAllByTestId(/^strip-month-\d{4}-\d{2}$/);
+      expect(items).toHaveLength(12);
+      expect(items[11]).toHaveAttribute('data-testid', `strip-month-${dayjs().format('YYYY-MM')}`);
+      expect(items.some((i) => i.getAttribute('aria-current') === 'true')).toBe(false);
     });
   });
 
   describe('category list', () => {
     it('lists groups worst first, rows worst first inside, with Over by, Under by, On track and Overdue', () => {
       const d = buildData();
-      // Rent, Groceries, Transport in Monthly; Temple (region 2) in Support. Today is the 20th, after the due day.
-      d.expenses = d.expenses!.map((e) => ({ ...e, groupId: 'monthly' }));
-      d.indiaExpenses = d.indiaExpenses!.map((e) => ({ ...e, groupId: 'support' }));
+      // Rent, Groceries, Transport in Monthly; Temple in Support. Today is the 20th, after the due day.
+      d.expenses = d.expenses!.map((e) => ({ ...e, groupId: e.name === 'Temple' ? 'support' : 'monthly' }));
       setCtx({}, d);
       renderPage();
       expect(screen.getByTestId('group-support')).toHaveAttribute('data-status', 'overdue');
@@ -388,46 +391,24 @@ describe('ExpensesPage', () => {
       expect(rows[1]).toHaveAttribute('data-testid', 'expense-card-Rent');
     });
 
-    it('region filter sits in the list header and shows a filtered subtotal', async () => {
-      const user = userEvent.setup();
-      renderPage();
-      const list = screen.getByTestId('expenses-list');
-      expect(within(list).getByTestId('expenses-region-tabs')).toHaveTextContent('Belgium');
-      expect(within(list).getByTestId('expenses-region-tabs')).toHaveTextContent('India');
-      expect(screen.queryByTestId('expenses-region-total')).toBeNull();
-
-      await user.click(screen.getByTestId('segmented-tab-region2'));
-      expect(screen.getByTestId('expense-card-Temple')).toBeInTheDocument();
-      expect(screen.queryByTestId('expense-card-Rent')).toBeNull();
-      expect(screen.getByTestId('expenses-region-total')).toHaveTextContent('India: planned C50, actual –');
-      // the hero keeps the month total of every region
-      expect(screen.getByTestId('expenses-stat-planned')).toHaveTextContent('C1650');
-
-      await user.click(screen.getByTestId('segmented-tab-region1'));
-      expect(screen.queryByTestId('expense-card-Temple')).toBeNull();
-      expect(screen.getByTestId('expenses-region-total')).toHaveTextContent('Belgium: planned C1600, actual C1680');
-
-      await user.click(screen.getByTestId('segmented-tab-all'));
-      expect(screen.getByTestId('expense-card-Temple')).toBeInTheDocument();
-      expect(screen.queryByTestId('expenses-region-total')).toBeNull();
-    });
-
-    it('falls back to generic region labels when none are configured', () => {
-      const d = buildData();
-      d.settings = { ...d.settings!, regions: undefined } as AppData['settings'];
-      setCtx({}, d);
-      renderPage();
-      expect(screen.getByTestId('segmented-tab-region1')).toHaveTextContent('Region 1');
-      expect(screen.getByTestId('segmented-tab-region2')).toHaveTextContent('Region 2');
-    });
-
-    it('hides the region tabs with a single region and no region 2 expenses', () => {
-      const d = buildData();
-      d.settings = { ...d.settings!, regions: [{ id: 'r1', name: 'Belgium' }] } as AppData['settings'];
-      d.indiaExpenses = [];
-      setCtx({}, d);
+    it('has no region or currency filter: one list in euro, hero total covers every expense', () => {
       renderPage();
       expect(screen.queryByTestId('expenses-region-tabs')).toBeNull();
+      expect(screen.queryByTestId('expenses-region-total')).toBeNull();
+      expect(screen.getByTestId('expense-card-Temple')).toBeInTheDocument();
+      expect(screen.getByTestId('expense-card-Rent')).toBeInTheDocument();
+      expect(screen.getByTestId('expenses-stat-planned')).toHaveTextContent('C1650');
+    });
+
+    it('does not show the unconverted notice for converted expenses, and shows it for flagged ones', () => {
+      renderPage();
+      expect(screen.queryByTestId('expenses-needs-rate')).toBeNull();
+      const d = buildData();
+      d.expenses = [...d.expenses!, { name: 'Care', amounts: { default: 450 }, source: 'salary', migratedFrom: { currency: 'INR', amount: 450, needsReview: true } }];
+      setCtx({}, d);
+      cleanup();
+      renderPage();
+      expect(screen.getByTestId('expenses-needs-rate')).toHaveTextContent('1 expense(s) were moved here from another currency');
     });
 
     it('rows are focusable buttons that open the editor', async () => {
@@ -483,7 +464,7 @@ describe('ExpensesPage', () => {
       expect(screen.queryByTestId('expense-delete')).toBeNull();
       await user.click(screen.getByTestId('expense-save'));
       expect(screen.getByText('Expense name is required')).toBeInTheDocument();
-      expect(screen.getByText('Enter a planned amount for at least one region.')).toBeInTheDocument();
+      expect(screen.getByText('Enter a planned amount.')).toBeInTheDocument();
       expect(mockUpdateData).not.toHaveBeenCalled();
       await user.click(screen.getByText('Cancel'));
       await waitFor(() => expect(screen.queryByTestId('expense-modal')).toBeNull());
@@ -494,41 +475,26 @@ describe('ExpensesPage', () => {
       renderPage();
       await user.click(screen.getByTestId('add-expense'));
       await user.type(screen.getByLabelText('Name'), 'Phone');
-      await user.type(screen.getByLabelText(/Planned in Belgium/), '2000000');
+      await user.type(screen.getByLabelText(/Planned \(EUR\)/), '2000000');
       await user.click(screen.getByTestId('expense-save'));
       expect(screen.getByText('Amount must be between 0-1,000,000')).toBeInTheDocument();
       expect(mockUpdateData).not.toHaveBeenCalled();
     });
 
-    it('adds a region 1 expense with its source and an actual for the viewed month', async () => {
+    it('adds an expense with its source and an actual for the viewed month', async () => {
       const user = userEvent.setup();
       renderPage();
       await user.click(screen.getByTestId('add-expense'));
       await user.type(screen.getByLabelText('Name'), '  Phone ');
-      await user.type(screen.getByLabelText(/Planned in Belgium/), '20');
+      await user.type(screen.getByLabelText(/Planned \(EUR\)/), '20');
       await user.click(screen.getByTestId('expense-source-r1-foodCard'));
       await user.type(screen.getByLabelText(/Actual this month/), '25');
       await user.click(screen.getByTestId('expense-save'));
       const patch = lastPatch();
       expect(patch.expenses.at(-1)).toEqual({ name: 'Phone', amounts: { default: 20 }, source: 'foodCard', groupId: 'monthly' });
-      expect(patch.indiaExpenses).toHaveLength(1);
+      expect(patch.indiaExpenses).toBeUndefined();
       expect(patch.actualExpenses.at(-1)).toEqual({ name: 'Phone', planned: 20, actual: 25, month: monthKey });
       await waitFor(() => expect(screen.queryByTestId('expense-modal')).toBeNull());
-    });
-
-    it('adds a region 2 expense converting planned with the rate', async () => {
-      const user = userEvent.setup();
-      renderPage();
-      await user.click(screen.getByTestId('add-expense'));
-      await user.type(screen.getByLabelText('Name'), 'Temple trip');
-      await user.type(screen.getByLabelText(/Planned in India/), '900');
-      await user.click(screen.getByTestId('expense-source-r2-both'));
-      await user.type(screen.getByLabelText(/Actual this month/), '12');
-      await user.click(screen.getByTestId('expense-save'));
-      const patch = lastPatch();
-      expect(patch.indiaExpenses.at(-1)).toEqual({ name: 'Temple trip', amount: 900, source: 'both', groupId: 'other' });
-      expect(patch.expenses).toHaveLength(3);
-      expect(patch.actualExpenses.at(-1)).toEqual({ name: 'Temple trip', planned: 9, actual: 12, month: monthKey });
     });
 
     it('adds without an actual: no actual row is created', async () => {
@@ -536,7 +502,7 @@ describe('ExpensesPage', () => {
       renderPage();
       await user.click(screen.getByTestId('add-expense'));
       await user.type(screen.getByLabelText('Name'), 'Gym');
-      await user.type(screen.getByLabelText(/Planned in Belgium/), '30');
+      await user.type(screen.getByLabelText(/Planned \(EUR\)/), '30');
       await user.click(screen.getByTestId('expense-save'));
       expect(lastPatch().actualExpenses).toHaveLength(4);
       expect(lastPatch().expenses.at(-1)).toEqual({ name: 'Gym', amounts: { default: 30 }, source: 'salary', groupId: 'monthly' });
@@ -547,10 +513,10 @@ describe('ExpensesPage', () => {
       renderPage();
       await user.click(screen.getByTestId('expense-card-Rent'));
       expect(screen.getByLabelText('Name')).toHaveValue('Rent');
-      expect(screen.getByLabelText(/Planned in Belgium/)).toHaveValue('1200.00');
+      expect(screen.getByLabelText(/Planned \(EUR\)/)).toHaveValue('1200.00');
       expect(screen.getByLabelText(/Actual this month/)).toHaveValue('1300.00');
       expect(screen.getByTestId('expense-delete')).toBeInTheDocument();
-      const planned = screen.getByLabelText(/Planned in Belgium/);
+      const planned = screen.getByLabelText(/Planned \(EUR\)/);
       await user.clear(planned);
       await user.type(planned, '1250');
       const actual = screen.getByLabelText(/Actual this month/);
@@ -591,34 +557,33 @@ describe('ExpensesPage', () => {
       expect(patch.actualExpenses.some((a: any) => a.name === 'Rent')).toBe(false);
     });
 
-    it('clearing a region amount removes it from that region; clearing the actual stores null', async () => {
+    it('editing the planned amount keeps the other amounts; clearing the actual stores null', async () => {
       const user = userEvent.setup();
       renderPage();
       await user.click(screen.getByTestId('expense-card-Temple'));
-      expect(screen.getByLabelText(/Planned in Belgium/)).toHaveValue('');
-      await user.clear(screen.getByLabelText(/Planned in India/));
-      await user.type(screen.getByLabelText(/Planned in Belgium/), '10');
+      expect(screen.getByLabelText(/Planned \(EUR\)/)).toHaveValue('50.00');
+      await user.clear(screen.getByLabelText(/Planned \(EUR\)/));
+      await user.type(screen.getByLabelText(/Planned \(EUR\)/), '10');
       await user.click(screen.getByTestId('expense-save'));
-      expect(lastPatch().indiaExpenses).toEqual([]);
-      expect(lastPatch().expenses.at(-1)).toEqual({ name: 'Temple', amounts: { default: 10 }, source: 'salary' });
+      expect(lastPatch().expenses.find((e: any) => e.name === 'Temple')).toEqual({ name: 'Temple', amounts: { default: 10 }, source: 'salary' });
+      expect(lastPatch().indiaExpenses).toBeUndefined();
 
       mockUpdateData.mockClear();
       await user.click(screen.getByTestId('expense-card-Groceries'));
       await user.clear(screen.getByLabelText(/Actual this month/));
       await user.click(screen.getByTestId('expense-save'));
       expect(lastPatch().actualExpenses[1]).toMatchObject({ name: 'Groceries', actual: null });
-      expect(lastPatch().expenses).toHaveLength(3);
+      expect(lastPatch().expenses).toHaveLength(4);
     });
 
-    it('deletes after confirmation from every region and removes its actuals', async () => {
+    it('deletes after confirmation and removes its actuals', async () => {
       const user = userEvent.setup();
       renderPage();
       await user.click(screen.getByTestId('expense-card-Rent'));
       await user.click(screen.getByTestId('expense-delete'));
       await user.click(await confirmOk());
       await waitFor(() => expect(mockUpdateData).toHaveBeenCalled());
-      expect(lastPatch().expenses.map((e: any) => e.name)).toEqual(['Groceries', 'Transport']);
-      expect(lastPatch().indiaExpenses).toHaveLength(1);
+      expect(lastPatch().expenses.map((e: any) => e.name)).toEqual(['Groceries', 'Transport', 'Temple']);
       expect(lastPatch().actualExpenses.some((a: any) => a.name === 'Rent')).toBe(false);
       expect(lastPatch().actualExpenses.length).toBeGreaterThan(0);
       expect(await screen.findByText('Expense deleted.')).toBeInTheDocument();
@@ -629,18 +594,18 @@ describe('ExpensesPage', () => {
       renderPage();
       await user.click(screen.getByTestId('add-expense'));
       await user.type(screen.getByLabelText('Name'), ' rent ');
-      await user.type(screen.getByLabelText(/Planned in Belgium/), '20');
+      await user.type(screen.getByLabelText(/Planned \(EUR\)/), '20');
       await user.click(screen.getByTestId('expense-save'));
       expect(screen.getByText('An expense with this name already exists')).toBeInTheDocument();
       expect(mockUpdateData).not.toHaveBeenCalled();
     });
 
-    it('rejects a duplicate of a region 2 expense name', async () => {
+    it('rejects a duplicate of an existing expense name whatever its case', async () => {
       const user = userEvent.setup();
       renderPage();
       await user.click(screen.getByTestId('add-expense'));
       await user.type(screen.getByLabelText('Name'), 'temple');
-      await user.type(screen.getByLabelText(/Planned in Belgium/), '20');
+      await user.type(screen.getByLabelText(/Planned \(EUR\)/), '20');
       await user.click(screen.getByTestId('expense-save'));
       expect(screen.getByText('An expense with this name already exists')).toBeInTheDocument();
       expect(mockUpdateData).not.toHaveBeenCalled();
@@ -835,7 +800,7 @@ describe('ExpensesPage', () => {
       const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
       await user.click(await screen.findByText('All expenses'));
       expect(await screen.findByText('Failed to generate PDF.')).toBeInTheDocument();
-      expect(exportAllExpensesPdf).toHaveBeenCalledWith(expect.anything(), expect.any(Array), expect.any(Array), dayjs().format('YYYY-MM-DD'));
+      expect(exportAllExpensesPdf).toHaveBeenCalledWith(expect.anything(), expect.any(Array), dayjs().format('YYYY-MM-DD'));
       spy.mockRestore();
     });
   });

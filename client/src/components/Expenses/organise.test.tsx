@@ -27,9 +27,9 @@ const baseData = (over: Partial<AppData> = {}): AppData => ({
     { name: 'Rent', amounts: { default: 1000 }, source: 'salary' },
     { name: 'Visa bill', amounts: { default: 200 }, source: 'salary' },
     { name: 'Gadget', amounts: { default: 50 }, source: 'salary' },
+    { name: 'Parents', amounts: { default: 100 }, source: 'salary' },
   ],
-  indiaExpenses: [{ name: 'Parents', amount: 9000, source: 'salary' }],
-  settings: { eurToInrRate: 90, displayCurrency: 'EUR', baseCurrencyCode: 'EUR', secondaryCurrencyCode: 'INR', appName: 'T', users: [], configDropdowns: {} },
+  settings: { displayCurrency: 'EUR', baseCurrencyCode: 'EUR', appName: 'T', users: [], configDropdowns: {} },
   ...over,
 } as unknown as AppData);
 
@@ -176,7 +176,7 @@ describe('useOrganise', () => {
     renderProbe();
     expect(screen.getByTestId('count')).toHaveTextContent('4');
     expect(screen.getByTestId('banner')).toHaveTextContent('true');
-    // Parents is a region 2 item; keyword "parents" -> support. Gadget has no keyword -> other
+    // Keyword "parents" -> support. Gadget has no keyword -> other
     expect(screen.getByTestId('names')).toHaveTextContent('Rent>monthly,Visa bill>card,Gadget>other,Parents>support');
   });
 
@@ -200,8 +200,8 @@ describe('useOrganise', () => {
     renderProbe();
     await user.click(screen.getByTestId('apply'));
     const applied = mockUpdateData.mock.calls[0][0];
-    expect(applied.expenses.map((e: { name: string; groupId?: string }) => [e.name, e.groupId])).toEqual([['Rent', 'monthly'], ['Visa bill', 'card'], ['Gadget', undefined]]);
-    expect(applied.indiaExpenses[0].groupId).toBeUndefined();
+    expect(applied.expenses.map((e: { name: string; groupId?: string }) => [e.name, e.groupId])).toEqual([['Rent', 'monthly'], ['Visa bill', 'card'], ['Gadget', undefined], ['Parents', undefined]]);
+    expect(applied.indiaExpenses).toBeUndefined();
     expect(applied.settings.expenseGroupsMigrated).toBe(true);
 
     const undo = await screen.findByTestId('organise-undo');
@@ -223,7 +223,6 @@ describe('useOrganise', () => {
     // The store now holds the applied data plus an expense added during the undo window.
     setCtx(baseData({
       expenses: [...applied.expenses, { name: 'Added later', amounts: { default: 5 }, source: 'salary', groupId: 'other' }],
-      indiaExpenses: applied.indiaExpenses,
       settings: applied.settings,
     }));
     view.rerender(<App><Probe /></App>);
@@ -236,7 +235,7 @@ describe('useOrganise', () => {
   });
 
   it('does nothing without settings', async () => {
-    setCtx({ expenses: [], indiaExpenses: [] } as unknown as AppData);
+    setCtx({ expenses: [] } as unknown as AppData);
     renderProbe();
     await userEvent.setup().click(screen.getByTestId('apply'));
     await userEvent.setup().click(screen.getByTestId('never'));
@@ -251,7 +250,6 @@ describe('ExpenseGroupsEditor (Settings)', () => {
       { name: 'Visa bill', amounts: { default: 200 }, source: 'salary', groupId: 'card' },
       { name: 'Gym', amounts: { default: 30 }, source: 'salary', groupId: 'card' },
     ],
-    indiaExpenses: [],
     ...over,
   } as never);
   const renderEditor = () => render(<App><ExpenseGroupsEditor /></App>);

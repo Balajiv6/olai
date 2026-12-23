@@ -4,6 +4,7 @@ import path from 'path';
 import { AppData } from '../types';
 import { DATA_DIR } from '../config';
 import { normalizeRate } from '../utils/rate';
+import { euroSettingsDefaults, migrateToEuroOnly } from '../utils/euroMigration';
 import { deleteUserAttachments } from './attachments';
 import { checkSessionPin, getUserByName } from './auth';
 import { AUTH_FILE, readAuth, writeAuth } from '../services/authStore';
@@ -271,14 +272,9 @@ function migrateData(raw: any): Partial<AppData> {
 
   // Ensure settings exist with all fields
   if (!raw.settings) {
-    // Brand-new data: no currency or regions yet, so the app shows the first-run region setup.
+    // Brand-new data: euro only (Belgium), no region setup step.
     raw.settings = {
-      eurToInrRate: 1,
-      displayCurrency: '',
-      baseCurrencyCode: '',
-      secondaryCurrencyCode: '',
-      regions: [],
-      setupCompleted: false,
+      ...euroSettingsDefaults(),
       appName: '',
       users: [],
       configDropdowns: {
@@ -355,7 +351,8 @@ function migrateData(raw: any): Partial<AppData> {
     }
   }
 
-  return raw;
+  // Euro only: secondary-region data (expenses, goals, loan, rate) is converted once; see utils/euroMigration.ts.
+  return migrateToEuroOnly(raw).data;
 }
 
 // GET /api/data
@@ -371,7 +368,8 @@ router.put('/', (req: Request, res: Response) => {
   const username = getUsername(req);
   const current = readData(username);
   const migrated = migrateData(current);
-  const updated = { ...migrated, ...req.body };
+  // A stale client may still send the secondary-region fields: migrate the merged document again.
+  const updated = migrateToEuroOnly({ ...migrated, ...req.body }).data;
   writeData(updated, username);
   res.json({ success: true });
 });

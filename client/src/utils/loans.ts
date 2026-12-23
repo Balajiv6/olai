@@ -3,16 +3,6 @@ import type { ConstructionTransaction, EMIEntry, HomeLoanCalculator } from '../t
 import { calculateEMI, formatMonthKey, parseMonthKey } from './emiCalculator';
 import { clamp01, loanProgress } from './visuals';
 
-/** Currency code of a loan: the base currency when its region is the first region, otherwise the secondary one. */
-export function loanCurrencyCode(
-  regions: { name: string }[] | undefined,
-  loanRegion: string | undefined,
-  baseCurrencyCode: string,
-  secondaryCurrencyCode: string,
-): string {
-  return (regions || []).findIndex((r) => r.name === loanRegion) === 0 ? baseCurrencyCode : secondaryCurrencyCode;
-}
-
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /**

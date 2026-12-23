@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useAppData } from '../../context/AppContext';
 import { useMask } from '../../context/PrivacyContext';
-import { convertAmount, formatCurrency, toBaseAmount } from '../../utils/currency';
+import { formatMoney } from '../../utils/currency';
 import { isSavingsGoal, measuredValueFor, type AnyGoal, type PlanContext } from '../../utils/goals';
 import type { Goal, SavingsGoal, TodoItem } from '../../types';
 
@@ -35,19 +35,9 @@ export function useGoalStore() {
   return { data, savings, goals, todos, ctxFor, commit, remove, commitMany, updateData };
 }
 
-/** Currency formatters for the goal screens, in the user's display currency (privacy mask applied). */
+/** Money formatter for the goal screens (euro, privacy mask applied). */
 export function useGoalMoney() {
-  const { data } = useAppData();
   const { mask } = useMask();
-  const settings = data?.settings;
-  const base = settings?.baseCurrencyCode || '';
-  const second = settings?.secondaryCurrencyCode || '';
-  const curr = settings?.displayCurrency || base;
-  const rate = settings?.eurToInrRate ?? 1;
-  /** Amount in its own currency, shown in the display currency. */
-  const fc = (amount: number, src: string = base) => mask(formatCurrency(amount, curr, rate, src, curr, base, second));
-  /** Goal currency to the base currency (a bad rate leaves it unchanged). */
-  const toBase = (amount: number, from: string) => toBaseAmount(amount, from || base, rate, base, second);
-  const fromBase = (amount: number, to: string) => (!to || to === base || !(rate > 0) ? amount : convertAmount(amount, base, to, rate, base, second));
-  return { fc, toBase, fromBase, base, curr };
+  const fc = (amount: number) => mask(formatMoney(amount));
+  return { fc };
 }

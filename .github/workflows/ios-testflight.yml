@@ -75,11 +75,36 @@ jobs:
           PB=/usr/libexec/PlistBuddy
           add() { $PB -c "Add :$1 string $2" Info.plist 2>/dev/null || $PB -c "Set :$1 $2" Info.plist; }
           add NSFaceIDUsageDescription "Olai uses Face ID to unlock the app."
+          add NSCameraUsageDescription "Olai uses the camera to take your profile photo."
+          add NSPhotoLibraryUsageDescription "Olai lets you choose a profile photo from your photo library."
           add NSMicrophoneUsageDescription "Olai uses the microphone for voice entry."
           add NSSpeechRecognitionUsageDescription "Olai turns your speech into text for quick entries."
           add NSHealthShareUsageDescription "Olai reads your step count from Apple Health."
           add NSHealthUpdateUsageDescription "Olai does not write to Apple Health; the Health library it uses requires this notice."
           $PB -c "Add :ITSAppUsesNonExemptEncryption bool false" Info.plist 2>/dev/null || $PB -c "Set :ITSAppUsesNonExemptEncryption false" Info.plist
+
+      - name: Add the HealthKit entitlement
+        working-directory: client/ios/App
+        run: |
+          # Without com.apple.developer.healthkit iOS refuses every Apple Health request.
+          cat > App/App.entitlements <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>com.apple.developer.healthkit</key><true/>
+            <key>com.apple.developer.healthkit.access</key><array/>
+          </dict></plist>
+          EOF
+          plutil -lint App/App.entitlements
+          # Point every build configuration of the App target at it. CocoaPods ships the xcodeproj gem.
+          ruby -e '
+            require "xcodeproj"
+            proj = Xcodeproj::Project.open("App.xcodeproj")
+            target = proj.targets.find { |t| t.name == "App" } or abort("App target not found")
+            target.build_configurations.each { |c| c.build_settings["CODE_SIGN_ENTITLEMENTS"] = "App/App.entitlements" }
+            proj.save
+          '
+          grep -c 'CODE_SIGN_ENTITLEMENTS = App/App.entitlements' App.xcodeproj/project.pbxproj
 
       - name: Write the App Store Connect API key
         run: |
@@ -94,11 +119,12 @@ jobs:
           xcodebuild archive "${TARGET[@]}" -scheme App -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Olai.xcarchive" \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}"
-        # Archived unsigned on purpose: signing here needs a development profile, which needs a registered device.
-        # The export step below signs with the distribution certificate.
+        # Ad-hoc signed ("-") on purpose: a real signature here needs a development profile, which needs a registered
+        # device. The ad-hoc signature still embeds the entitlements (HealthKit) in the binary; the export step below
+        # re-signs with the distribution certificate and keeps them.
 
       - name: Export and upload to TestFlight
         run: |

@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { App } from 'antd';
 import { LeftOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
@@ -53,9 +53,11 @@ export default function PinInput({ onSubmit, title, subtitle, confirmMode, onFor
     setTimeout(() => setShake(false), 500);
   };
 
-  const handleBiometricAuth = async () => {
-    if (!biometricAvailable || !biometricEnabled || confirmMode) return;
-    
+  const biometricBusy = useRef(false);
+
+  const handleBiometricAuth = async (auto = false) => {
+    if (!biometricAvailable || !biometricEnabled || confirmMode || biometricBusy.current) return;
+    biometricBusy.current = true;
     setLoading(true);
     try {
       const result = await biometricLogin();
@@ -63,18 +65,34 @@ export default function PinInput({ onSubmit, title, subtitle, confirmMode, onFor
         // Navigate to dashboard so the user always lands on the main screen,
         // regardless of what URL was active when the app was locked.
         navigate('/dashboard', { replace: true });
-      } else {
+      } else if (!auto) {
         message.error(result.error || t('auth.biometricFailed'));
         triggerShake();
       }
     } catch (error) {
       console.error('Biometric auth error:', error);
-      message.error(t('auth.biometricFailed'));
-      triggerShake();
+      if (!auto) {
+        message.error(t('auth.biometricFailed'));
+        triggerShake();
+      }
     } finally {
+      biometricBusy.current = false;
       setLoading(false);
     }
   };
+
+  // Prompt Face ID / biometrics by itself as soon as the lock screen shows, and again when the app returns from the
+  // background while still locked. Once per show: a cancelled prompt is not repeated; the keypad key retries.
+  const autoPrompt = useRef(handleBiometricAuth);
+  autoPrompt.current = handleBiometricAuth;
+  const canAutoPrompt = biometricAvailable && biometricEnabled && !confirmMode;
+  useEffect(() => {
+    if (!canAutoPrompt) return;
+    void autoPrompt.current(true);
+    const onVisible = () => { if (document.visibilityState === 'visible') void autoPrompt.current(true); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [canAutoPrompt]);
 
   const handleDigit = async (digit: string) => {
     const newPin = currentPin + digit;
@@ -176,8 +194,8 @@ export default function PinInput({ onSubmit, title, subtitle, confirmMode, onFor
   );
 
   return (
-    <div className="pp-auth" data-testid="pin-screen">
-      <div className="pp-auth__panel">
+    <div className="pp-auth pp-auth--lock" data-testid="pin-screen">
+      <div className="pp-auth__panel pp-auth__panel--lock">
         <div className="pp-auth__logo">
           <img src="/logo.png" alt={APP_NAME} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
         </div>
@@ -197,8 +215,8 @@ export default function PinInput({ onSubmit, title, subtitle, confirmMode, onFor
           {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(digitKey)}
 
           {showBiometric ? (
-            <button type="button" className="pp-key pp-key--ghost" data-testid="pin-key-biometric" disabled={loading} onClick={handleBiometricAuth}
-              title={`Use ${biometricType}`} aria-label={t('authUi.biometricKey', { biometricType })}>
+            <button type="button" className="pp-key pp-key--ghost" data-testid="pin-key-biometric" disabled={loading} onClick={() => handleBiometricAuth()}
+              title={t('authUi.biometricKey', { biometricType })} aria-label={t('authUi.biometricKey', { biometricType })}>
               <FingerprintIcon />
             </button>
           ) : (

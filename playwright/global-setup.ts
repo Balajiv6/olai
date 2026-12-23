@@ -4,8 +4,7 @@ import { resetE2EData } from './helpers/testDataCleanup';
 /**
  * Global setup runs once before all tests.
  * 1. Resets account lockout
- * 2. Ensures the test user's app data has setupCompleted=true so the
- *    Region Setup Screen does not block all page tests.
+ * 2. Ensures the test user's app data has setupCompleted=true and a user name.
  */
 async function globalSetup() {
   console.log('🔧 Running global setup: resetting throwaway e2e data...');
@@ -51,7 +50,7 @@ async function ensureSetupCompleted(): Promise<void> {
     const setCookie = loginResp.headers.get('set-cookie') || '';
     const cookieHeader = setCookie.split(';')[0]; // "connect.sid=<value>"
 
-    // Update app data to mark setup as complete with basic region configuration
+    // Update app data to mark setup as complete (euro only: no region or currency setup)
     const dataResp = await fetch(`${API_URL}/data`, {
       method: 'PUT',
       headers: {
@@ -62,7 +61,6 @@ async function ensureSetupCompleted(): Promise<void> {
         settings: {
           setupCompleted: true,
           userName: 'Test User',
-          eurToInrRate: 100,
           displayCurrency: 'EUR',
         },
       }),

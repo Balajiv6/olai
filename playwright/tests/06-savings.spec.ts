@@ -109,12 +109,8 @@ test.describe('Savings Goals Page', () => {
     await expect(sheet).not.toBeVisible();
   });
 
-  test('the timeline sits behind a disclosure toggle', async ({ page }) => {
-    const toggle = page.getByTestId('timeline-toggle');
-    if (await toggle.count() === 0) test.skip(true, 'no goal has a monthly plan');
-    const before = await toggle.getAttribute('aria-expanded');
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', before === 'true' ? 'false' : 'true');
+  test('has no second timeline under the list', async ({ page }) => {
+    await expect(page.getByTestId('timeline-toggle')).toHaveCount(0);
   });
 
   test('has an export PDF action when goals exist', async ({ page }) => {

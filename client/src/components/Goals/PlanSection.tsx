@@ -41,7 +41,7 @@ export default function PlanSection({ goal, locale, today }: PlanSectionProps) {
   const progress = planProgress(goal, ctx);
   const curYm = dayjs(today).format('YYYY-MM');
   const stepKind: PlanStepKind = finance ? 'amount' : goal.style === 'measured' ? 'target' : 'step';
-  const money = (n: number) => fc(n, finance ? goal.currency : undefined);
+  const money = (n: number) => fc(n);
   const titleOf = (s: StepView) => s.title || t('goals.saveFor', { month: monthLabel(s.ym ?? '', locale) });
 
   const apply = async (next: AnyGoal, todos?: Parameters<typeof store.commit>[1]) => { await store.commit(next, todos); };

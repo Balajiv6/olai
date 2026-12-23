@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { toneClass, type Tone } from '../ui/types';
 
-export type TileKey = 'budget' | 'steps' | 'todo' | 'goals' | 'week';
+export type TileKey = 'month' | 'steps' | 'todo' | 'goals' | 'week';
 
 export interface OverviewTileProps {
   testId: string;
@@ -12,7 +12,7 @@ export interface OverviewTileProps {
   /** Decorative visual (ring, bag); every visual needs a text twin in headline/subline. */
   visual?: ReactNode;
   tone?: Tone;
-  /** Full sentence read by screen readers, e.g. "Budget: under budget. Open expenses". */
+  /** Full sentence read by screen readers, e.g. "This month: within plan. Open expenses". */
   ariaLabel: string;
   /** Omit together with `action` to render a non-interactive group (used when the tile owns its own buttons). */
   onClick?: () => void;

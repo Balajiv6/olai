@@ -4,17 +4,13 @@ import {
   DeleteOutlined, EditOutlined, LockOutlined, MailOutlined, PlusOutlined, ShareAltOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import type { AppSettings, Region } from '../../types';
-import { COMMON_CURRENCIES } from '../../constants/currencies';
+import type { AppSettings } from '../../types';
 import i18n, { SUPPORTED_LANGUAGES } from '../../i18n';
 import { useAuth } from '../../context/AuthContext';
-import { Chip } from '../ui';
 import AppearanceCard from '../shared/AppearanceCard';
 import { Field } from './forms';
+import { displayAppName } from '../../utils/appBrand';
 import { AUTO_LOCK_OPTIONS, getAutoLockMinutes, setAutoLockMinutes } from '../../utils/autoLock';
-
-const currencyOptions = COMMON_CURRENCIES.map((c) => ({ value: c.code, label: `${c.symbol}  ${c.code} - ${c.name}` }));
 
 type Change = (field: string, value: unknown) => void;
 
@@ -71,12 +67,14 @@ export function ProfileDetailsSection({ settings, onChange, onShare }: { setting
   );
 }
 
-export function AppearanceSection({ onChange }: { onChange: Change }) {
+export function AppearanceSection() {
+  return <AppearanceCard />;
+}
+
+export function LanguageSection({ onChange }: { onChange: Change }) {
   const { t } = useTranslation();
   return (
-    <>
-      <AppearanceCard />
-      <h4 className="pp-appearance__h">{t('profile.language')}</h4>
+    <div data-testid="section-language">
       <p className="pp-appearance__hint">{t('profile.languageHint')}</p>
       <Select
         value={(i18n.resolvedLanguage || i18n.language || 'en').split('-')[0]}
@@ -85,58 +83,17 @@ export function AppearanceSection({ onChange }: { onChange: Change }) {
         aria-label={t('profile.language')}
         options={SUPPORTED_LANGUAGES.map((l) => ({ value: l.code, label: `${l.nativeLabel} (${l.label})` }))}
       />
-    </>
-  );
-}
-
-export function CurrencySection({ base, secondary, regions, onChange, onAddRegion, onEditRegion, onDeleteRegion }: {
-  base: string; secondary: string; regions: Region[]; onChange: Change;
-  onAddRegion: () => void; onEditRegion: (region: Region) => void; onDeleteRegion: (id: string) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <div className="pp-form" data-testid="section-currency">
-      <div className="pp-chiprow">
-        <Chip tone="accent">{base || '—'}</Chip>
-        <Chip>{secondary || '—'}</Chip>
-      </div>
-      <Field label={t('profile.baseCurrencyCode')}>
-        <Select showSearch value={base} optionFilterProp="label" options={currencyOptions} style={{ width: '100%' }}
-          onChange={(code) => { onChange('baseCurrencyCode', code); onChange('displayCurrency', code); }} />
-      </Field>
-      <Field label={t('profile.secondaryCurrencyCode')}>
-        <Select showSearch value={secondary} optionFilterProp="label" options={currencyOptions} style={{ width: '100%' }}
-          onChange={(code) => onChange('secondaryCurrencyCode', code)} />
-      </Field>
-      <h4 className="pp-appearance__h">{t('profile.regions')}</h4>
-      <p className="pp-appearance__hint">{t('profile.regionsHint')}</p>
-      <EditableList
-        testId="region-list"
-        rows={regions.map((r) => r.name)}
-        onAdd={onAddRegion}
-        onEdit={(i) => onEditRegion(regions[i])}
-        onDelete={(i) => onDeleteRegion(regions[i].id)}
-        canDelete={regions.length > 2}
-        addLabel={t('profile.addRegion')}
-      />
     </div>
   );
 }
 
-export function FamilySection({ benefitTypes, familyMembers, onAddBenefit, onEditBenefit, onDeleteBenefit, onAddFamily, onEditFamily, onDeleteFamily }: {
-  benefitTypes: string[]; familyMembers: string[];
+export function BenefitTypesSection({ benefitTypes, onAddBenefit, onEditBenefit, onDeleteBenefit }: {
+  benefitTypes: string[];
   onAddBenefit: () => void; onEditBenefit: (i: number) => void; onDeleteBenefit: (i: number) => void;
-  onAddFamily: () => void; onEditFamily: (i: number) => void; onDeleteFamily: (i: number) => void;
 }) {
   const { t } = useTranslation();
   return (
-    <div data-testid="section-family">
-      <h4 className="pp-appearance__h">{t('profile.familyMembers')}</h4>
-      <p className="pp-appearance__hint">{t('profile.familyMembersHint')}</p>
-      <EditableList testId="family-list" rows={familyMembers} onAdd={onAddFamily} onEdit={onEditFamily} onDelete={onDeleteFamily}
-        canDelete={familyMembers.length > 1} addDisabled={familyMembers.length >= 5}
-        addLabel={familyMembers.length >= 5 ? t('profile.addFamilyMemberMax') : t('profile.addFamilyMember')} />
-      <h4 className="pp-appearance__h">{t('profile.benefitTypes')}</h4>
+    <div data-testid="section-benefits">
       <p className="pp-appearance__hint">{t('profile.benefitTypesHint')}</p>
       <EditableList testId="benefit-list" rows={benefitTypes} onAdd={onAddBenefit} onEdit={onEditBenefit} onDelete={onDeleteBenefit} addLabel={t('profile.addBenefitType')} />
     </div>
@@ -249,11 +206,10 @@ export function SecuritySection({ pinState, setPinState, onChangePin, biometric,
 
 export function AboutSection() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   return (
     <div data-testid="section-about">
+      <h4 className="pp-appearance__h">{displayAppName()}</h4>
       <p className="pp-appearance__hint">{t('profile.legalHint')}</p>
-      <Button type="primary" onClick={() => navigate('/privacy-policy')} block data-testid="open-privacy">{t('profile.privacyTerms')}</Button>
     </div>
   );
 }

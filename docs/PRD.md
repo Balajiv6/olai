@@ -7,14 +7,14 @@ Source of truth for behaviour: the code. Per-page design rules: `docs/design-spe
 ## Product Vision
 
 Olai is a secure personal life manager: money (income, expenses, savings, home loan), plans (tasks, appointments,
-notes), fitness and personal records, in one app. It is region-flexible, currency-flexible and profile-driven, with no
-country-specific hardcoding. It runs as a web app, wrapped for iOS/Android with Capacitor (on-device SQLite, offline),
+notes), fitness and personal records, in one app. It is euro only (Belgium) and profile-driven: no region or currency choice, no
+secondary currency, no conversion. It runs as a web app, wrapped for iOS/Android with Capacitor (on-device SQLite, offline),
 and as a separate native SwiftUI iPhone app (`ios-native/`, see its README). Long-term goal: App Store distribution
 (India, Belgium/EU, US).
 
 ## Objectives
 
-1. No hardcoded region, currency, date or name assumptions.
+1. One currency (EUR) and one region (Belgium), both defined once in `utils/euroMigration.ts`; no hardcoded dates or names.
 2. One profile area for settings, personal info and credentials.
 3. "What do I act on today?" first: a dashboard of actions, not a report.
 4. Calm, glossy, mobile-first UI in dark and light themes, usable offline and in four languages.
@@ -31,7 +31,7 @@ and as a separate native SwiftUI iPhone app (`ios-native/`, see its README). Lon
 | Loans (v11) | Home-to-bank flow (ownership fills the home, debt stack shrinks in the bank), EMI split chart with prepayment flag pins (made = solid, planned = dashed), prepayments sheet, past transactions sheet, "Property and loan" summary, EMI calculator, schedule with prepayment rows and an "Only prepayments" switch. |
 | Planner (v12) | `/planner` with Tasks kanban (Planned / In progress / Completed; drag, swipe lanes, move sheet), Appointments, Notes. Voice dictation creates a task, appointment or note with a confirm bar. Archive for completed items (restore with undo, delete, empty, optional auto-archive after 7/14/30/90 days). |
 | Fitness (v13) | One page at `/fitness`: quick bar, three rings (steps, water, calories), coach strip, today plan, weight card, week card. Sheets (`?sheet=steps|water|weight|diet|workout|targets|reminders`). Targets from the Mifflin-St Jeor equation with safety floors (calories never below 1500 kcal male / 1200 kcal female; water 1500-4000 ml), reminders engine (water, stand, daily, workout, meal; local notifications on device, in-app banner on web). Always labelled "estimate, not medical advice". |
-| Profile | General (profile, currency and regions, expense groups, PIN, biometrics, backup/restore, appearance, planner auto-archive, danger zone), Personal Info, Credentials. Legal: privacy policy route `/privacy-policy`. |
+| Profile | General (profile, expense groups, PIN, biometrics, backup/restore, appearance, planner auto-archive, danger zone), Personal Info, Credentials. Legal: privacy policy route `/privacy-policy`. |
 | Platform | Languages `en`, `fr`, `nl`, `hi`. Web = Express + JSON files; mobile = on-device SQLite, offline; PIN lock and Face ID/Touch ID. New logo (four-quadrant hub mark). |
 
 Removed or merged since earlier releases: `/todos` and `/notes` (redirect into `/planner`), `/settings` and `/personal-info`
@@ -42,7 +42,7 @@ layout, the recurring-expense UI, the table-based pages and the old Todo/Notes/S
 
 ### In Scope (Completed)
 
-1. Region and currency onboarding; any base and secondary currency; user-defined regions.
+1. Euro-only: a new user goes from name and PIN straight to the app. Older secondary-region data is converted once (see FR-2).
 2. Unified profile (`/profile`) with General, Personal Info and Credentials.
 3. Finance: income with benefits, planned vs actual expenses, groups, budgets, savings goals and month plan, loans/EMI.
 4. Planner, fitness assistant, reminders and local notifications.
@@ -57,17 +57,22 @@ market-specific modules, AI insights, household mode. Not built: data encryption
 
 Detailed requirements: `docs/functional-requirements.md` and `docs/business-requirements.md`.
 
-### FR-1 Onboarding Region Setup
-1. User selects one or more regions during setup; currencies are suggested from them.
-2. The user continues only after region selection (and a name and PIN).
+### FR-1 Onboarding
+1. A new user enters a name and a PIN and lands in the app. There is no region or currency step.
 
-### FR-2 Dynamic Currency Model
-1. Any base and secondary currency code; the rate is user-set (`eurToInrRate` is the legacy key name: secondary = base x rate).
-2. All labels, charts, exports and the PDF use the configured currencies and region names.
+### FR-2 Euro-only Currency Model
+1. The currency is always EUR and the region Belgium. There is no secondary currency, exchange rate, second expense list or
+   per-record currency in the UI, the PDF exports or the share bundle. Money is formatted by `formatMoney` (`utils/currency.ts`).
+2. Legacy data (`indiaExpenses`, `settings.eurToInrRate` where secondary = base x rate, `secondaryCurrencyCode`, goals in another
+   currency, a loan in the secondary region) is converted once by the pure `migrateToEuroOnly` (`utils/euroMigration.ts`; server
+   copy in `server/src/utils/euroMigration.ts`) on app load, on backup import and on the server GET/PUT: base = secondary / rate,
+   merged into `expenses` by name and tagged `migratedFrom`. A missing or invalid rate never divides: the amount is kept and
+   tagged `needsReview` (the Expenses page shows a notice). The run is idempotent (list cleared, `settings.schemaVersion = 2`).
+   New exports omit the legacy fields and write `schemaVersion`; old backups and the iOS/server JSON still load.
 
 ### FR-3 Unified Profile and Settings Access
 1. The avatar menu / drawer opens `/profile`. There is no separate Settings route.
-2. General tab: profile fields, currency, regions, expense groups, PIN change, biometrics, backup (JSON, PDF), restore, appearance, planner auto-archive, language, danger zone (clear all data, PIN-confirmed).
+2. General tab: profile fields, currency, regions, expense groups, PIN change, biometrics, backup (JSON, PDF), restore, appearance, planner auto-archive, language, danger zone (clear all data, PIN-confirmed). No currency or region settings.
 
 ### FR-4 Personal Data Management
 1. Personal Info and Credentials hold grouped records with PIN-gated reveal; edit and delete in both.
@@ -78,7 +83,7 @@ Detailed requirements: `docs/functional-requirements.md` and `docs/business-requ
 1. Mobile first: bottom tab bar and drawer, 44 px targets, safe areas, forms in bottom sheets (modals on desktop).
 2. One fact, one place; one primary action per screen; tables only for the EMI schedule and prepayments sheet.
 3. AA contrast in both themes, no meaning by colour alone, reduced motion respected.
-4. All text through i18n; currency through `formatCurrency`.
+4. All text through i18n; currency through `formatMoney`.
 
 ## Technical Notes
 

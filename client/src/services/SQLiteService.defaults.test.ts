@@ -21,10 +21,12 @@ vi.mock('@capacitor-community/sqlite', () => {
 import { SQLiteService } from './SQLiteService';
 
 describe('SQLiteService', () => {
-  it('gives a new user settings that trigger the first-run region setup', async () => {
+  it('gives a new user euro / Belgium settings, no region setup and no secondary data', async () => {
     const data = await new SQLiteService().getData();
 
-    expect(data?.settings?.setupCompleted).toBe(false);
-    expect(data?.settings?.regions).toEqual([]);
+    expect(data?.settings).toMatchObject({ baseCurrencyCode: 'EUR', displayCurrency: 'EUR', regions: [{ id: 'region1', name: 'Belgium' }], schemaVersion: 2 });
+    expect(data?.settings?.secondaryCurrencyCode).toBeUndefined();
+    expect(data?.settings?.eurToInrRate).toBeUndefined();
+    expect(data?.indiaExpenses).toBeUndefined();
   });
 });

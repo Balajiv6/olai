@@ -21,7 +21,7 @@ vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ verifyPin: vi.fn
 
 vi.mock('../../utils/currency', () => ({
   formatDate: vi.fn((v: string) => v),
-  formatAmountInCurrency: vi.fn((v: number, code: string) => `${code} ${v}`),
+  formatMoney: vi.fn((v: number) => `EUR ${v}`),
 }));
 
 vi.mock('../../utils/format', () => ({
@@ -67,12 +67,10 @@ const mockData: Partial<AppData> = {
   actualExpenses: [],
   savingsGoals: [],
   settings: {
-    eurToInrRate: 90,
     displayCurrency: 'EUR',
     baseCurrencyCode: 'EUR',
-    secondaryCurrencyCode: 'INR',
     appName: 'Test',
-    regions: [{ id: 'r1', name: 'Belgium' }, { id: 'r2', name: 'India' }],
+    regions: [{ id: 'r1', name: 'Belgium' }],
     users: [],
     configDropdowns: {
       expenseCategories: [], todoCategories: [], personalInfoTypes: [], credentialTypes: [], fitnessFields: [],
@@ -388,14 +386,14 @@ describe('LoansPage', () => {
       unmountable();
       await user.click(screen.getByTestId('loan-past-open'));
       const modal = await screen.findByTestId('loan-past-modal');
-      expect(within(modal).getByText('4 transactions, INR 575')).toBeInTheDocument();
-      expect(within(modal).getByTestId('loan-past-group-2031')).toHaveTextContent('INR 450');
-      expect(within(modal).getByTestId('loan-past-group-2030')).toHaveTextContent('INR 100');
-      expect(within(modal).getByTestId('loan-past-group-none')).toHaveTextContent('INR 25');
+      expect(within(modal).getByText('4 transactions, EUR 575')).toBeInTheDocument();
+      expect(within(modal).getByTestId('loan-past-group-2031')).toHaveTextContent('EUR 450');
+      expect(within(modal).getByTestId('loan-past-group-2030')).toHaveTextContent('EUR 100');
+      expect(within(modal).getByTestId('loan-past-group-none')).toHaveTextContent('EUR 25');
       expect(within(modal).getByTestId('loan-past-row-3')).toHaveTextContent('Yet to be paid');
       await user.click(within(modal).getByTestId('loan-past-tab-type'));
-      expect(within(modal).getByTestId('loan-past-group-House')).toHaveTextContent('INR 400');
-      expect(within(modal).getByTestId('loan-past-group-Plot')).toHaveTextContent('INR 150');
+      expect(within(modal).getByTestId('loan-past-group-House')).toHaveTextContent('EUR 400');
+      expect(within(modal).getByTestId('loan-past-group-Plot')).toHaveTextContent('EUR 150');
       const buttons = within(modal).getAllByRole('button').map((b) => b.getAttribute('data-testid') || b.getAttribute('aria-label') || b.textContent);
       expect(buttons.filter((b) => /edit|delete|add/i.test(String(b)))).toEqual([]);
       expect(within(modal).getAllByRole('listitem').every((li) => li.querySelector('button') === null)).toBe(true);
@@ -467,7 +465,7 @@ describe('LoansPage', () => {
       await waitFor(() => expect(screen.queryByTestId('loan-calc-modal')).toBeNull());
     });
 
-    it('edits rate, tenure and region before generating', async () => {
+    it('edits rate and tenure before generating, with no region choice', async () => {
       useData({ emiSchedule: schedule() });
       const user = userEvent.setup();
       unmountable();
@@ -477,11 +475,10 @@ describe('LoansPage', () => {
       fireEvent.change(rate, { target: { value: '7.5' } });
       const tenure = screen.getByLabelText('Tenure (Months)');
       await user.clear(tenure); await user.type(tenure, '48');
-      fireEvent.mouseDown(screen.getByLabelText('Region'));
-      await user.click(await screen.findByTitle('India'));
+      expect(screen.queryByLabelText('Region')).toBeNull();
       await user.click(screen.getByTestId('loan-generate'));
       await waitFor(() => expect(mockUpdateData).toHaveBeenCalled());
-      expect(lastUpdate().homeLoan).toMatchObject({ annualInterestRate: 0.075, loanTenureMonths: 48, loanRegion: 'India' });
+      expect(lastUpdate().homeLoan).toMatchObject({ annualInterestRate: 0.075, loanTenureMonths: 48 });
     });
 
     it('switches loan type, stores the current loan as a profile and drops closedOn', async () => {

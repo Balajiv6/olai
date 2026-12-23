@@ -1,0 +1,4 @@
+# Scripts with a shebang and git hooks must keep LF line endings on every platform.
+scripts/*.mjs text eol=lf
+.githooks/* text eol=lf
+*.sh text eol=lf

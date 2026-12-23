@@ -1,17 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import type { ActualExpense, Expense, RegionExpense } from '../types';
+import type { ActualExpense, Expense } from '../types';
 import {
-  getExpenseAmount, buildPlannedMap, removeExpenseActuals, buildMonthRows, filterRows, summarize,
+  getExpenseAmount, buildPlannedMap, removeExpenseActuals, buildMonthRows, summarize,
   sortByOverspend, upsertActual,
   monthKeyOf, isoMonthOf, monthIndexOf, shiftMonth, monthWindow, buildMonthSeries, stripScale, barFractions, monthPlannedLabel,
 } from './expensesView';
 
+// Same numbers the old two-region fixture gave (Food 200 + 900/90 = 210, Temple 90/90 = 1), as euro-only expenses.
 const r1: Expense[] = [
   { name: 'Rent', amounts: { default: 1000 }, source: 'salary' },
-  { name: 'Food', amounts: { p1: 200 }, source: 'salary' },
+  { name: 'Food', amounts: { p1: 210 }, source: 'salary' },
   { name: 'Gym', amounts: {}, source: 'salary' },
+  { name: 'Temple', amounts: { default: 1 }, source: 'salary' },
 ];
-const r2: RegionExpense[] = [{ name: 'Food', amount: 900, source: 'salary' }, { name: 'Temple', amount: 90, source: 'salary' }];
 const actuals: ActualExpense[] = [
   { name: 'Rent', planned: 1000, actual: 1100, month: 'December 2026' },
   { name: 'Food', planned: 210, actual: 150, month: 'December 2026' },
@@ -21,14 +22,9 @@ const actuals: ActualExpense[] = [
 describe('expensesView', () => {
   it('getExpenseAmount prefers default, then first period, then 0', () => {
     expect(getExpenseAmount(r1[0])).toBe(1000);
-    expect(getExpenseAmount(r1[1])).toBe(200);
+    expect(getExpenseAmount(r1[1])).toBe(210);
     expect(getExpenseAmount(r1[2])).toBe(0);
     expect(getExpenseAmount({ name: 'x', source: 'salary' } as unknown as Expense)).toBe(0);
-  });
-
-  it('buildPlannedMap ignores region 2 amounts when the rate is not positive (no Infinity/NaN)', () => {
-    expect(buildPlannedMap(r1, r2, 0).Temple).toBe(0);
-    expect(buildPlannedMap(r1, r2, -3).Temple).toBe(0);
   });
 
   it('removeExpenseActuals drops every month of one name only', () => {
@@ -40,35 +36,29 @@ describe('expensesView', () => {
     expect(removeExpenseActuals(acts, 'Rent').map((a) => a.name)).toEqual(['Food']);
   });
 
-  it('buildPlannedMap converts region 2 using the rate and merges same names', () => {
-    expect(buildPlannedMap(r1, r2, 90)).toEqual({ Rent: 1000, Food: 210, Gym: 0, Temple: 1 });
+  it('buildPlannedMap gives one planned amount per name and sums duplicate names', () => {
+    expect(buildPlannedMap(r1)).toEqual({ Rent: 1000, Food: 210, Gym: 0, Temple: 1 });
+    expect(buildPlannedMap([...r1, { name: 'Rent', amounts: { default: 5 }, source: 'salary' }]).Rent).toBe(1005);
   });
 
-  it('buildMonthRows uses the month key convention and flags regions', () => {
-    const rows = buildMonthRows(r1, r2, actuals, 'December 2026', 90);
+  it('buildMonthRows uses the month key convention', () => {
+    const rows = buildMonthRows(r1, actuals, 'December 2026');
     const food = rows.find((r) => r.name === 'Food')!;
-    expect(food).toMatchObject({ planned: 210, actual: 150, inRegion1: true, inRegion2: true });
-    expect(rows.find((r) => r.name === 'Temple')).toMatchObject({ actual: null, inRegion1: false, inRegion2: true });
+    expect(food).toMatchObject({ planned: 210, actual: 150 });
+    expect(rows.find((r) => r.name === 'Temple')).toMatchObject({ actual: null });
     expect(rows.find((r) => r.name === 'Rent')!.actual).toBe(1100);
   });
 
-  it('filterRows filters by region', () => {
-    const rows = buildMonthRows(r1, r2, actuals, 'December 2026', 90);
-    expect(filterRows(rows, 'all')).toHaveLength(4);
-    expect(filterRows(rows, 'region1').map((r) => r.name)).toEqual(['Rent', 'Food', 'Gym']);
-    expect(filterRows(rows, 'region2').map((r) => r.name)).toEqual(['Food', 'Temple']);
-  });
-
   it('summarize totals planned/actual and falls back to planned when nothing entered', () => {
-    const rows = buildMonthRows(r1, r2, actuals, 'December 2026', 90);
+    const rows = buildMonthRows(r1, actuals, 'December 2026');
     const s = summarize(rows);
     expect(s).toMatchObject({ planned: 1211, actual: 1250, hasActuals: true, diff: 39, effectiveSpent: 1250 });
-    const none = summarize(buildMonthRows(r1, r2, [], 'December 2026', 90));
+    const none = summarize(buildMonthRows(r1, [], 'December 2026'));
     expect(none).toMatchObject({ actual: 0, hasActuals: false, diff: null, effectiveSpent: 1211 });
   });
 
   it('sorts by overspend, biggest first', () => {
-    const rows = buildMonthRows(r1, r2, actuals, 'December 2026', 90);
+    const rows = buildMonthRows(r1, actuals, 'December 2026');
     expect(sortByOverspend(rows)[0].name).toBe('Rent');
     expect(sortByOverspend(rows).map((r) => r.name)).toEqual(['Rent', 'Food', 'Temple', 'Gym']);
   });
@@ -143,7 +133,7 @@ describe('month navigation helpers', () => {
   describe('buildMonthSeries', () => {
     const today = d(2026, 12, 20);
     const months = [d(2026, 11), d(2026, 12), d(2027, 1)];
-    const series = buildMonthSeries(r1, r2, actuals, months, 90, today);
+    const series = buildMonthSeries(r1, actuals, months, today);
 
     it('uses actuals when entered and the plan otherwise (diff is null, spent equals planned)', () => {
       const [nov, dec, jan] = series;
@@ -156,23 +146,17 @@ describe('month navigation helpers', () => {
     it('flags future months relative to today only', () => {
       expect(series.map((p) => p.isFuture)).toEqual([false, false, true]);
     });
-
-    it('does not divide by a non-positive rate', () => {
-      const s = buildMonthSeries(r1, r2, [], [d(2026, 12)], 0, today);
-      expect(Number.isFinite(s[0].planned)).toBe(true);
-      expect(s[0].planned).toBe(1200);
-    });
   });
 
   describe('stripScale and barFractions', () => {
     const today = d(2026, 12, 20);
-    const pts = buildMonthSeries(r1, r2, actuals, [d(2026, 11), d(2026, 12)], 90, today);
+    const pts = buildMonthSeries(r1, actuals, [d(2026, 11), d(2026, 12)], today);
 
     it('scale is the max of income, spent and planned, and never 0', () => {
       expect(stripScale(pts, 5000)).toBe(5000);
       expect(stripScale(pts, 0)).toBe(1250);
       expect(stripScale([], 0)).toBe(1);
-      expect(stripScale(buildMonthSeries([], [], [], [d(2026, 12)], 90, today), 0)).toBe(1);
+      expect(stripScale(buildMonthSeries([], [], [d(2026, 12)], today), 0)).toBe(1);
     });
 
     it('barFractions are clamped to 0..1', () => {

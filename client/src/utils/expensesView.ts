@@ -1,15 +1,14 @@
 import dayjs from 'dayjs';
-import type { ActualExpense, Expense, RegionExpense } from '../types';
+import type { ActualExpense, Expense } from '../types';
 
-/** Planned amount of a region-1 expense: 'default' period, else the first stored period. */
+/** Planned amount of an expense: 'default' period, else the first stored period. */
 export const getExpenseAmount = (e: Expense): number =>
   (e.amounts || {})['default'] ?? Object.values(e.amounts || {})[0] ?? 0;
 
-/** Combined planned amount per expense name, in base currency (region 2 divided by `rate`; a rate <= 0 contributes nothing). */
-export function buildPlannedMap(expenses: Expense[], region2: RegionExpense[], rate: number): Record<string, number> {
+/** Planned amount per expense name. */
+export function buildPlannedMap(expenses: Expense[]): Record<string, number> {
   const map: Record<string, number> = {};
   expenses.forEach((e) => { map[e.name] = (map[e.name] || 0) + getExpenseAmount(e); });
-  region2.forEach((e) => { map[e.name] = (map[e.name] || 0) + (rate > 0 ? e.amount / rate : 0); });
   return map;
 }
 
@@ -18,8 +17,6 @@ export interface MonthRow {
   planned: number;
   actual: number | null;
   month: string;
-  inRegion1: boolean;
-  inRegion2: boolean;
   /** "Paid as planned" is ticked for this month: `actual` is the current plan. */
   covered?: boolean;
 }
@@ -27,12 +24,10 @@ export interface MonthRow {
 /** One row per planned expense name for `monthKey` ("MMMM YYYY"). */
 export function buildMonthRows(
   expenses: Expense[],
-  region2: RegionExpense[],
   actuals: ActualExpense[],
   monthKey: string,
-  rate: number,
 ): MonthRow[] {
-  const planned = buildPlannedMap(expenses, region2, rate);
+  const planned = buildPlannedMap(expenses);
   return Object.entries(planned).map(([name, p]) => {
     const plan = Math.round(p * 100) / 100;
     const entry = actuals.find((a) => a.name === name && a.month === monthKey);
@@ -42,19 +37,9 @@ export function buildMonthRows(
       planned: plan,
       actual: covered ? plan : entry?.actual ?? null,
       month: monthKey,
-      inRegion1: expenses.some((e) => e.name === name),
-      inRegion2: region2.some((e) => e.name === name),
       ...(covered ? { covered: true } : {}),
     };
   });
-}
-
-export type RegionFilter = 'region1' | 'region2' | 'all';
-
-export function filterRows(rows: MonthRow[], region: RegionFilter): MonthRow[] {
-  if (region === 'region1') return rows.filter((r) => r.inRegion1);
-  if (region === 'region2') return rows.filter((r) => r.inRegion2);
-  return rows;
 }
 
 export interface MonthSummary {
@@ -202,19 +187,17 @@ export interface MonthPoint {
   isFuture: boolean;
 }
 
-/** One point per month (all regions), from the same `buildMonthRows` + `summarize` the page lists use. */
+/** One point per month, from the same `buildMonthRows` + `summarize` the page lists use. */
 export function buildMonthSeries(
   expenses: Expense[],
-  region2: RegionExpense[],
   actuals: ActualExpense[],
   months: Date[],
-  rate: number,
   today: Date,
 ): MonthPoint[] {
   const todayIdx = monthIndexOf(today);
   return months.map((date) => {
     const key = monthKeyOf(date);
-    const s = summarize(buildMonthRows(expenses, region2, actuals, key, rate));
+    const s = summarize(buildMonthRows(expenses, actuals, key));
     return {
       key,
       iso: isoMonthOf(date),
@@ -245,3 +228,67 @@ export function monthPlannedLabel(p: MonthPoint): 'actual' | 'plannedOnly' | 'fu
   if (p.hasActuals) return 'actual';
   return p.isFuture ? 'future' : 'plannedOnly';
 }
+
+// ---------------------------------------------------------------- this month (dashboard) and spending history
+
+const cents = (n: number): number => Math.round(n * 100) / 100;
+
+export interface MonthPlanSpent {
+  planned: number;
+  /** Sum of the entered actuals (0 when none entered). */
+  spent: number;
+  /** planned - spent; negative when over plan. */
+  left: number;
+  hasActuals: boolean;
+  /** `none`: nothing planned and nothing entered. `over`: spent is above the plan. Else `under` (also exactly on plan). */
+  status: 'none' | 'under' | 'over';
+}
+
+/** Planned, spent and left for one month, from the same rows the Expenses page lists. `monthKey` is `"MMMM YYYY"`. */
+export function monthPlanSpent(expenses: Expense[], actuals: ActualExpense[], monthKey: string): MonthPlanSpent {
+  const s = summarize(buildMonthRows(expenses, actuals, monthKey));
+  const planned = cents(s.planned);
+  const spent = cents(s.actual);
+  const left = cents(planned - spent);
+  const status = planned <= 0 && !s.hasActuals ? 'none' : left < 0 ? 'over' : 'under';
+  return { planned, spent, left, hasActuals: s.hasActuals, status };
+}
+
+export type HistoryStatus = 'over' | 'under' | 'on' | 'nodata';
+
+/** Over / under / on plan for one month; a month without entered actuals is `nodata` (not counted anywhere). */
+export function historyStatus(p: MonthPoint): HistoryStatus {
+  if (!p.hasActuals || p.actual === null) return 'nodata';
+  const diff = cents(p.actual - p.planned);
+  return diff > 0 ? 'over' : diff < 0 ? 'under' : 'on';
+}
+
+export interface HistorySummary {
+  /** Months in the window, including those without data. */
+  months: number;
+  /** Months with entered actuals. */
+  counted: number;
+  over: number;
+  under: number;
+  onPlan: number;
+  /** Mean of the entered actuals over the counted months; null when none. */
+  averageSpent: number | null;
+}
+
+/** Header numbers of the history strip, e.g. "3 of 9 tracked months over plan". Months without data are ignored. */
+export function summarizeHistory(points: MonthPoint[]): HistorySummary {
+  const counted = points.filter((p) => historyStatus(p) !== 'nodata');
+  const count = (s: HistoryStatus) => counted.filter((p) => historyStatus(p) === s).length;
+  const total = counted.reduce((sum, p) => sum + (p.actual ?? 0), 0);
+  return {
+    months: points.length,
+    counted: counted.length,
+    over: count('over'),
+    under: count('under'),
+    onPlan: count('on'),
+    averageSpent: counted.length > 0 ? cents(total / counted.length) : null,
+  };
+}
+
+/** Difference to the plan for a counted month (always >= 0); 0 for `nodata`. */
+export const historyDifference = (p: MonthPoint): number => (historyStatus(p) === 'nodata' || p.actual === null ? 0 : cents(Math.abs(p.actual - p.planned)));

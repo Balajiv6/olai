@@ -48,8 +48,8 @@ const base = (): AppData => ({
   personalInfo: [{ id: 'p1', name: 'Passport', value: 'X1234567', type: 'ID card', belongsTo: 'Self' }],
   credentials: [{ id: 'c1', name: 'Gmail', username: 'me@example.com', password: 'hunter2', type: 'WIFI', belongsTo: 'Self' }],
   settings: {
-    eurToInrRate: 90, displayCurrency: 'EUR', baseCurrencyCode: 'EUR', secondaryCurrencyCode: 'INR', userName: 'Asha',
-    regions: [{ id: 'r1', name: 'Belgium' }, { id: 'r2', name: 'India' }], users: [],
+    displayCurrency: 'EUR', baseCurrencyCode: 'EUR', userName: 'Asha',
+    regions: [{ id: 'r1', name: 'Belgium' }], users: [],
     configDropdowns: { expenseCategories: [], todoCategories: [], personalInfoTypes: [], credentialTypes: [], fitnessFields: [], noteCategories: [], customCostCategories: [], benefitTypes: ['Food Card'], familyMembers: ['Self', 'Spouse'] },
   },
 } as unknown as AppData);
@@ -81,7 +81,8 @@ describe('ProfilePage', () => {
     setup();
     expect(screen.getByTestId('settings-menu')).toBeInTheDocument();
     expect(screen.getByTestId('account-name')).toHaveTextContent('Asha');
-    expect(screen.getByTestId('section-credentials')).toBeInTheDocument();
+    expect(screen.getByTestId('section-vault')).toBeInTheDocument();
+    expect(screen.getByTestId('section-settings')).toBeInTheDocument();
   });
 
   it('shows an empty message when no data is loaded', () => {
@@ -103,7 +104,7 @@ describe('ProfilePage', () => {
     del.mockResolvedValue({});
     setup();
     fireEvent.click(screen.getByTestId('settings-tile-personal'));
-    fireEvent.click(screen.getByTestId('fab-add-pi'));
+    fireEvent.click(screen.getByTestId('vault-add'));
     fireEvent.change(screen.getByTestId('pi-form-name'), { target: { value: 'Licence' } });
     fireEvent.click(screen.getByTestId('pi-save'));
     expect(lastUpdate().personalInfo).toHaveLength(2);
@@ -226,33 +227,76 @@ describe('ProfilePage', () => {
     expect(lastUpdate().credentials[0].name).toBe('Gmail 2');
   });
 
-  it('adds, validates and saves a region through the small pop-up', () => {
-    setup();
-    fireEvent.click(screen.getByTestId('settings-tile-currency'));
-    fireEvent.click(within(screen.getByTestId('region-list')).getByRole('button', { name: /Add Region/ }));
-    fireEvent.click(screen.getByTestId('region-modal-save')); // empty name is rejected
-    expect(updateData).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByTestId('region-modal-input'), { target: { value: 'Spain' } });
-    fireEvent.click(screen.getByTestId('region-modal-save'));
-    expect(lastUpdate().settings.regions.map((r: { name: string }) => r.name)).toEqual(['Belgium', 'India', 'Spain']);
-    expect(screen.queryByTestId('region-modal')).toBeNull();
-  });
-
-  it('adds a family member and a benefit type, rejecting duplicates', () => {
+  it('adds a family member from the Family screen, rejecting duplicates', () => {
     setup();
     fireEvent.click(screen.getByTestId('settings-tile-family'));
-    fireEvent.click(within(screen.getByTestId('family-list')).getByRole('button', { name: /Add Family Member/ }));
+    expect(screen.getByTestId('family-subpage')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('vault-add'));
     fireEvent.change(screen.getByTestId('family-modal-input'), { target: { value: 'spouse' } }); // duplicate ignoring case
     fireEvent.click(screen.getByTestId('family-modal-save'));
     expect(updateData).not.toHaveBeenCalled();
     fireEvent.change(screen.getByTestId('family-modal-input'), { target: { value: 'Child' } });
     fireEvent.click(screen.getByTestId('family-modal-save'));
     expect(lastUpdate().settings.configDropdowns.familyMembers).toEqual(['Self', 'Spouse', 'Child']);
+  });
 
+  it('adds a benefit type from the Settings list, rejecting empty names', () => {
+    setup();
+    fireEvent.click(screen.getByTestId('settings-tile-benefits'));
     fireEvent.click(within(screen.getByTestId('benefit-list')).getByRole('button', { name: /Add Benefit Type/ }));
+    fireEvent.click(screen.getByTestId('benefit-modal-save'));
+    expect(updateData).not.toHaveBeenCalled();
     fireEvent.change(screen.getByTestId('benefit-modal-input'), { target: { value: 'Transport' } });
     fireEvent.click(screen.getByTestId('benefit-modal-save'));
     expect(lastUpdate().settings.configDropdowns.benefitTypes).toEqual(['Food Card', 'Transport']);
+  });
+
+  it('renaming a family member moves their tag on personal info and credentials', () => {
+    appData = {
+      ...base(),
+      personalInfo: [{ id: 'p1', name: 'Passport', value: 'X1', type: 'ID card', belongsTo: 'Spouse' }],
+      credentials: [{ id: 'c1', name: 'Gmail', username: 'a@b.co', password: 'pw12345', type: 'Other', belongsTo: 'Spouse' }],
+    } as AppData;
+    setup();
+    fireEvent.click(screen.getByTestId('settings-tile-family'));
+    expect(screen.getByTestId('family-cell-1')).toHaveTextContent('2 records tagged');
+    fireEvent.click(screen.getByTestId('family-cell-1'));
+    fireEvent.change(screen.getByTestId('family-modal-input'), { target: { value: 'Partner' } });
+    fireEvent.click(screen.getByTestId('family-modal-save'));
+    const u = lastUpdate();
+    expect(u.settings.configDropdowns.familyMembers).toEqual(['Self', 'Partner']);
+    expect(u.personalInfo[0].belongsTo).toBe('Partner');
+    expect(u.credentials[0].belongsTo).toBe('Partner');
+  });
+
+  it('removing a family member warns about tagged records, keeps them, and the tag stays a filter chip', async () => {
+    appData = { ...base(), personalInfo: [{ id: 'p1', name: 'Passport', value: 'X1', type: 'ID card', belongsTo: 'Spouse' }, { id: 'p2', name: 'Card', value: 'Y2', type: 'ID card', belongsTo: 'Self' }] } as AppData;
+    setup();
+    fireEvent.click(screen.getByTestId('settings-tile-family'));
+    fireEvent.click(screen.getByTestId('family-cell-1'));
+    fireEvent.click(screen.getByTestId('family-modal-delete'));
+    const btns = await waitFor(() => { const el = document.querySelector('.ant-modal-confirm-btns'); if (!el) throw new Error('none'); return el as HTMLElement; });
+    expect(screen.getByText(/1 records are tagged with this name/)).toBeInTheDocument();
+    fireEvent.click(within(btns).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(lastUpdate().settings.configDropdowns.familyMembers).toEqual(['Self']));
+    expect(lastUpdate().personalInfo).toBeUndefined(); // the records are not touched
+  });
+
+  it('a tag whose family member was removed is still a person chip and a form suggestion', () => {
+    const cfg = base().settings.configDropdowns;
+    appData = {
+      ...base(),
+      settings: { ...base().settings, configDropdowns: { ...cfg, familyMembers: ['Self'] } },
+      personalInfo: [{ id: 'p1', name: 'Passport', value: 'X1', type: 'ID card', belongsTo: 'Spouse' }, { id: 'p2', name: 'Card', value: 'Y2', type: 'ID card', belongsTo: 'Self' }],
+    } as AppData;
+    setup();
+    fireEvent.click(screen.getByTestId('settings-tile-personal'));
+    const filter = screen.getByTestId('vault-filter');
+    fireEvent.click(within(filter).getByRole('button', { name: 'Spouse' }));
+    expect(screen.getByTestId('pi-card-p1')).toBeInTheDocument();
+    expect(screen.queryByTestId('pi-card-p2')).toBeNull();
+    fireEvent.click(within(filter).getByRole('button', { name: 'All' }));
+    expect(screen.getByTestId('pi-card-p2')).toBeInTheDocument();
   });
 
   it('change PIN validates then calls the auth service', async () => {
@@ -427,7 +471,7 @@ describe('ProfilePage', () => {
 
   it('credentials are included only when the user unticks the option, and a wrong PIN exports nothing', async () => {
     const save = await saved();
-    startExport('data-gdpr');
+    startExport('data-export');
     fireEvent.click(screen.getByTestId('backup-plain'));
     post.mockRejectedValueOnce(new Error('bad pin'));
     enterPin();
@@ -439,7 +483,11 @@ describe('ProfilePage', () => {
     enterPin();
     await waitFor(() => expect(save).toHaveBeenCalled());
     expect((JSON.parse(save.mock.calls[0][0]) as AppData).credentials).toHaveLength(1);
-    expect(save.mock.calls[0][1]).toMatch(/^olai-my-data-/);
+    // new exports carry the schema version and none of the secondary fields
+    const exported = JSON.parse(save.mock.calls[0][0]) as AppData;
+    expect(exported.settings.schemaVersion).toBe(2);
+    expect(exported).not.toHaveProperty('indiaExpenses');
+    expect(save.mock.calls[0][1]).toMatch(/^olai-backup-/);
   });
 
   const pickFile = (text: string, name: string) => fireEvent.change(screen.getByTestId('import-input'), { target: { files: [new File([text], name)] } });
@@ -450,6 +498,34 @@ describe('ProfilePage', () => {
     fireEvent.click(await screen.findByTestId('backup-import-confirm'));
     await waitFor(() => expect(updateData).toHaveBeenCalled());
     expect('credentials' in lastUpdate()).toBe(false);
+  });
+
+  it('importing an old two-region backup converts the secondary list to euro expenses and never writes the legacy fields', async () => {
+    setup();
+    pickFile(JSON.stringify({
+      expenses: [{ name: 'Rent', amounts: { default: 1000 }, source: 'salary' }],
+      indiaExpenses: [{ name: 'Temple', amount: 900, source: 'salary' }],
+      settings: { appName: 'x', eurToInrRate: 90, baseCurrencyCode: 'EUR', secondaryCurrencyCode: 'INR', displayCurrency: 'INR' },
+    }), 'old.json');
+    fireEvent.click(await screen.findByTestId('backup-import-confirm'));
+    await waitFor(() => expect(updateData).toHaveBeenCalled());
+    const u = lastUpdate();
+    expect(u.indiaExpenses).toEqual([]);
+    expect(u.expenses.map((e: { name: string; amounts: { default: number } }) => [e.name, e.amounts.default])).toEqual([['Rent', 1000], ['Temple', 10]]);
+    expect(u.settings).toMatchObject({ baseCurrencyCode: 'EUR', displayCurrency: 'EUR', schemaVersion: 2 });
+    expect(u.settings).not.toHaveProperty('eurToInrRate');
+  });
+
+  it('an old backup that only holds a secondary list is merged into the expenses already stored', async () => {
+    appData = { ...base(), expenses: [{ name: 'Rent', amounts: { default: 1000 }, source: 'salary' }] } as AppData;
+    setup();
+    pickFile(JSON.stringify({ indiaExpenses: [{ name: 'Rent', amount: 90, source: 'salary' }], settings: { appName: 'x', eurToInrRate: 90, secondaryCurrencyCode: 'INR' } }), 'old.json');
+    fireEvent.click(await screen.findByTestId('backup-import-confirm'));
+    await waitFor(() => expect(updateData).toHaveBeenCalled());
+    const u = lastUpdate();
+    expect(u.indiaExpenses).toEqual([]);
+    expect(u.expenses).toHaveLength(1);
+    expect(u.expenses[0]).toMatchObject({ name: 'Rent', amounts: { default: 1001 } });
   });
 
   it('an encrypted backup asks for its password, rejects a wrong one with a clear message, then imports', async () => {
@@ -574,7 +650,7 @@ describe('ProfilePage', () => {
   });
 
   describe('demo mode', () => {
-    it.each(['data-export', 'data-gdpr', 'data-pdf', 'data-share', 'data-erase'])('%s is blocked with a message and opens nothing', async (id) => {
+    it.each(['data-export', 'data-pdf', 'data-share', 'data-erase'])('%s is blocked with a message and opens nothing', async (id) => {
       demo = true;
       setup();
       fireEvent.click(screen.getByTestId(id));

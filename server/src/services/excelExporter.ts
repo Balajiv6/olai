@@ -33,7 +33,7 @@ export async function exportToExcel(data: AppData): Promise<Buffer> {
   wb.addJsonSheet('Expenses', expenseData);
 
   // === India Expenses sheet ===
-  const indiaData = data.indiaExpenses.map(e => ({
+  const indiaData = (data.indiaExpenses || []).map(e => ({
     Name: e.name,
     'Amount (INR)': e.amount,
     Source: e.source || 'salary',

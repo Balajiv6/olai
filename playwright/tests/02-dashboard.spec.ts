@@ -21,13 +21,13 @@ test.describe('Dashboard Page', () => {
   });
 
   test('shows the four overview tiles: Budget, Steps, To-Do and Goals', async ({ page }) => {
-    for (const id of ['tile-budget', 'tile-steps', 'tile-todo', 'tile-goals']) {
+    for (const id of ['tile-month', 'tile-steps', 'tile-todo', 'tile-goals']) {
       await expect(page.getByTestId(id)).toBeVisible();
     }
   });
 
   test('opens expenses from the Budget tile', async ({ page }) => {
-    await page.getByTestId('tile-budget').click();
+    await page.getByTestId('tile-month').click();
     await expect(page).toHaveURL(/\/expenses/);
   });
 

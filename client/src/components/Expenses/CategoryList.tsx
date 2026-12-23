@@ -6,24 +6,15 @@ import { useFlipList } from '../../hooks/useFlipList';
 import type { ExpenseGroup } from '../../types';
 import { coveredState } from '../../utils/expensesView';
 import { groupDisplayName, groupExpenses, type ItemStatus, type StatusCtx } from '../../utils/expenseGroups';
-import type { MonthRow, MonthSummary, RegionFilter } from '../../utils/expensesView';
-import { Chip, EmptyState, SegmentedTabs, SlimBar, type SegmentedOption, type Tone } from '../ui';
+import type { MonthRow } from '../../utils/expensesView';
+import { Chip, EmptyState, SlimBar, type Tone } from '../ui';
 import GroupRow from './GroupRow';
 import CoveredTick from './CoveredTick';
 
 export interface CategoryListProps {
-  /** Rows to show: already filtered by region (any order; groups and rows are sorted here, worst first). */
+  /** Rows to show (any order; groups and rows are sorted here, worst first). */
   rows: MonthRow[];
-  /** Number of rows of the month before the region filter. */
-  totalRows: number;
-  region: RegionFilter;
-  regionOptions: SegmentedOption[];
-  showRegionTabs: boolean;
-  onRegionChange: (r: RegionFilter) => void;
-  /** Name and totals of the selected region (only used when `region !== 'all'`). */
-  regionName: string;
-  regionSummary: MonthSummary;
-  /** Any actual entered in the month (all regions). */
+  /** Any actual entered in the month. */
   monthHasActuals: boolean;
   monthIsFuture: boolean;
   monthLabel: string;
@@ -66,7 +57,7 @@ const TAG: Record<ItemStatus, { tone: Tone; icon: ReactElement }> = {
 
 /** One panel: collapsible group headers (worst first) with thin category rows beneath. The bars are the planned-vs-actual view. */
 export default function CategoryList({
-  rows, totalRows, region, regionOptions, showRegionTabs, onRegionChange, regionName, regionSummary,
+  rows,
   monthHasActuals, monthIsFuture, monthLabel, format, onEdit, onAdd, onToggleCovered, onToggleGroupCovered,
   groups, nameToGroup, statusCtx, organiseCount = 0, onOrganise, initialOpenId,
 }: CategoryListProps) {
@@ -127,25 +118,10 @@ export default function CategoryList({
               {allOpen ? t('expensesPage.collapseAll') : t('expensesPage.expandAll')}
             </button>
           )}
-          {showRegionTabs && (
-            <div className="pp-exp-list__regions" data-testid="expenses-region-tabs">
-              <SegmentedTabs size="sm" block={false} options={regionOptions} value={region} onChange={(v) => onRegionChange(v as RegionFilter)} ariaLabel={t('expensesPage.categories')} />
-            </div>
-          )}
         </div>
       </div>
 
-      {region !== 'all' && totalRows > 0 && (
-        <p className="pp-exp-list__regiontotal" data-testid="expenses-region-total">
-          {t('expensesPage.regionTotal', {
-            region: regionName,
-            planned: format(regionSummary.planned),
-            actual: regionSummary.hasActuals ? format(regionSummary.actual) : '–',
-          })}
-        </p>
-      )}
-
-      {totalRows === 0 ? (
+      {rows.length === 0 ? (
         <EmptyState icon={<WalletOutlined />} title={t('expensesPage.emptyTitle')} description={t('expensesPage.emptyDesc')} actionLabel={t('expensesPage.addExpense')} onAction={onAdd} />
       ) : (
         <>
@@ -162,9 +138,6 @@ export default function CategoryList({
               {monthIsFuture ? t('expensesPage.plannedOnlyHint') : t('expensesPage.noActualsHint', { month: monthLabel })}
             </p>
           )}
-          {rows.length === 0 ? (
-            <p className="pp-exp-list__empty">{t('expensesPage.regionEmpty')}</p>
-          ) : (
             <>
               <div className="pp-exp-list__cols" aria-hidden="true">
                 <span>{t('expensesPage.colCategory')}</span><span /><span>{t('expensesPage.colPlan')}</span><span>{t('expensesPage.colActual')}</span><span>{t('expensesPage.colStatus')}</span>
@@ -218,7 +191,6 @@ export default function CategoryList({
                 })}
               </ul>
             </>
-          )}
         </>
       )}
     </section>

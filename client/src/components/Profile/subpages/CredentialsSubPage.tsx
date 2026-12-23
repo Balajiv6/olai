@@ -3,8 +3,9 @@ import { App, Button } from 'antd';
 import { CopyOutlined, DeleteOutlined, EyeInvisibleOutlined, EyeOutlined, FilePdfOutlined, KeyOutlined, LockOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import type { CredentialItem } from '../../../types';
-import { ItemCard, Chip, FabAdd, PageHeader, EmptyState, SectionTitle, ResponsiveModal } from '../../ui';
-import { groupBy, initialsOf, isCardCredentialType, normalizeCredentialByType } from '../../../utils/profileForms';
+import { Chip, EmptyState, ResponsiveModal } from '../../ui';
+import { OwnerFilter, VaultCell, VaultGroup, VaultScreen } from '../VaultScreen';
+import { filterByOwner, groupBy, initialsOf, isCardCredentialType, normalizeCredentialByType } from '../../../utils/profileForms';
 import { validatePIN, validateUsername } from '../../../utils/validation';
 import { CredentialForm } from '../forms';
 import { copyText, useReveal } from '../useReveal';
@@ -47,13 +48,14 @@ export default function CredentialsSubPage(props: Props) {
   const reveal = useReveal();
   const [draft, setDraft] = useState<CredentialItem | null>(null);
   const [mode, setMode] = useState<'add' | 'edit'>('add');
+  const [owner, setOwner] = useState<string | null>(null);
 
   const rowLabels: RowLabels = {
     card: t('settingsUi.rowCard'), exp: t('settingsUi.rowExp'), cvv: t('settingsUi.rowCvv'), pin: t('settingsUi.rowPin'),
     user: t('settingsUi.rowUser'), userId: t('settingsUi.rowUserId'), pass: t('settingsUi.rowPass'),
   };
   const uniqueTypes = useMemo(() => Array.from(new Set([...types, ...items.map((i) => i.type).filter(Boolean)])), [types, items]);
-  const groups = useMemo(() => groupBy(items, (i) => i.type, t('settingsUi.unassigned')), [items, t]);
+  const groups = useMemo(() => groupBy(filterByOwner(items, owner), (i) => i.type, t('settingsUi.unassigned')), [items, owner, t]);
 
   const openAdd = () => { setMode('add'); setDraft(emptyDraft()); };
   // The edit form shows the card number, password and PIN in clear, so it needs the same PIN check as reveal/copy.
@@ -115,16 +117,20 @@ export default function CredentialsSubPage(props: Props) {
   );
 
   return (
-    <div className="pp-subpage" data-testid="credentials-subpage">
-      <PageHeader
-        back={onBack}
-        title={t('profile.credentials')}
-        subtitle={pinVerified ? t('settingsUi.hintLogins', { count: items.length }) : t('settingsUi.verifyToReveal')}
-        actions={<Button icon={<FilePdfOutlined />} onClick={onPdf} aria-label={t('settingsUi.pdf')}>{t('settingsUi.pdf')}</Button>}
-      />
-
+    <VaultScreen
+      testId="credentials-subpage"
+      title={t('profile.credentials')}
+      subtitle={pinVerified ? t('settingsUi.hintLogins', { count: items.length }) : t('settingsUi.verifyToReveal')}
+      onBack={onBack}
+      onAdd={openAdd}
+      addLabel={t('settingsUi.addCredential')}
+      extraActions={(
+        <button type="button" className="pp-vnav__btn" aria-label={t('settingsUi.pdf')} data-testid="vault-pdf" onClick={onPdf}><FilePdfOutlined aria-hidden="true" /></button>
+      )}
+      filter={<OwnerFilter owners={owners} value={owner} onChange={setOwner} />}
+    >
       {!pinVerified && items.length > 0 && (
-        <div className="pp-notice" role="status">
+        <div className="pp-notice pp-vnotice" role="status">
           <LockOutlined aria-hidden="true" /> <span>{t('settingsUi.verifyToReveal')}</span>
           <Button size="small" type="link" onClick={requestPin} data-testid="cred-verify">{t('settingsUi.verifyAction')}</Button>
         </div>
@@ -134,51 +140,38 @@ export default function CredentialsSubPage(props: Props) {
         <EmptyState icon={<KeyOutlined />} title={t('settingsUi.emptyCreds')} description={t('settingsUi.emptyCredsHint')} actionLabel={t('settingsUi.addCredential')} onAction={openAdd} />
       ) : (
         groups.map(([group, list]) => (
-          <section key={group}>
-            <SectionTitle title={group} />
-            <div className="pp-grid">
-              {list.map((c) => {
-                const open = pinVerified && reveal.isRevealed(c.id);
-                return (
-                  <ItemCard
-                    key={c.id}
-                    testId={`cred-card-${c.id}`}
-                    leading={<span className="pp-tile-initials">{initialsOf(c.name)}</span>}
-                    title={c.name}
-                    tone="accent"
-                    onClick={() => openEdit(c)}
-                    visual={(
-                      <>
-                        <div className="pp-reveal">{secretRows(c, open, c.type === 'Bank' ? 'UserID' : 'User', rowLabels)}</div>
-                        <div className="pp-chiprow">
-                          <Chip size="sm">{c.type || t('settingsUi.unassigned')}</Chip>
-                          {c.belongsTo && <Chip size="sm" tone="info">{c.belongsTo}</Chip>}
-                        </div>
-                      </>
-                    )}
-                    actions={(
-                      <>
-                        <button type="button" className="pp-iconbtn" data-testid={`cred-reveal-${c.id}`} aria-label={open ? t('settingsUi.hide') : t('settingsUi.reveal')} aria-pressed={open} onClick={() => onReveal(c.id)}>
-                          {open ? <EyeInvisibleOutlined /> : <EyeOutlined />}
-                        </button>
-                        <button type="button" className="pp-iconbtn" data-testid={`cred-copy-${c.id}`} aria-label={t('settingsUi.copy')} onClick={() => { void onCopy(c); }}>
-                          <CopyOutlined />
-                        </button>
-                      </>
-                    )}
-                  />
-                );
-              })}
-            </div>
-          </section>
+          <VaultGroup key={group} title={group}>
+            {list.map((c) => {
+              const open = pinVerified && reveal.isRevealed(c.id);
+              return (
+                <VaultCell
+                  key={c.id}
+                  testId={`cred-card-${c.id}`}
+                  leading={<span className="pp-tile-initials">{initialsOf(c.name)}</span>}
+                  title={c.name}
+                  onClick={() => openEdit(c)}
+                  detail={<div className="pp-reveal">{secretRows(c, open, c.type === 'Bank' ? 'UserID' : 'User', rowLabels)}</div>}
+                  tags={c.belongsTo ? <Chip size="sm" tone="info">{c.belongsTo}</Chip> : undefined}
+                  actions={(
+                    <>
+                      <button type="button" className="pp-iconbtn" data-testid={`cred-reveal-${c.id}`} aria-label={open ? t('settingsUi.hide') : t('settingsUi.reveal')} aria-pressed={open} onClick={() => onReveal(c.id)}>
+                        {open ? <EyeInvisibleOutlined /> : <EyeOutlined />}
+                      </button>
+                      <button type="button" className="pp-iconbtn" data-testid={`cred-copy-${c.id}`} aria-label={t('settingsUi.copy')} onClick={() => { void onCopy(c); }}>
+                        <CopyOutlined />
+                      </button>
+                    </>
+                  )}
+                />
+              );
+            })}
+          </VaultGroup>
         ))
       )}
-
-      <FabAdd label={t('settingsUi.addCredential')} onClick={openAdd} testId="fab-add-cred" />
 
       <ResponsiveModal open={draft !== null} onClose={close} title={mode === 'add' ? t('settingsUi.addCredential') : t('settingsUi.editCredential')} size="md" footer={footer} testId="cred-modal">
         {draft && <CredentialForm value={draft} onChange={patch} types={uniqueTypes} owners={owners} />}
       </ResponsiveModal>
-    </div>
+    </VaultScreen>
   );
 }

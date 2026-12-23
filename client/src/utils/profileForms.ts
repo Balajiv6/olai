@@ -146,3 +146,29 @@ export function groupBy<T>(items: T[], key: (item: T) => string | undefined, fal
   });
   return Array.from(map.entries());
 }
+
+type Tagged = { belongsTo?: string };
+const sameTag = (a: string | undefined, b: string) => (a || '').trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Person tags: the family members first, then any other tag already used on a record (so removing a member never hides its records). */
+export function ownerTags(family: string[], used: (string | undefined)[]): string[] {
+  const out: string[] = [];
+  [...family, ...used].forEach((raw) => {
+    const tag = (raw || '').trim();
+    if (tag && !out.some((o) => sameTag(o, tag))) out.push(tag);
+  });
+  return out;
+}
+
+/** Records tagged with `owner` (all records when `owner` is empty). */
+export function filterByOwner<T extends Tagged>(items: T[], owner: string | null): T[] {
+  return owner ? items.filter((i) => sameTag(i.belongsTo, owner)) : items;
+}
+
+/** How many records carry the tag. */
+export const ownerUsage = (items: Tagged[], owner: string): number => items.filter((i) => sameTag(i.belongsTo, owner)).length;
+
+/** Moves every record tagged `from` to `to` (a renamed family member keeps its records). */
+export function renameOwner<T extends Tagged>(items: T[], from: string, to: string): T[] {
+  return items.map((i) => (sameTag(i.belongsTo, from) ? { ...i, belongsTo: to } : i));
+}

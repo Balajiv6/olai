@@ -23,7 +23,6 @@ describe('AppContext', () => {
     activePeriodId: 'period1',
     savingsGoals: [],
     savingsStatus: [],
-    indiaExpenses: [],
     loanTransactions: [],
     homeLoan: {} as any,
     constructionTransactions: [],
@@ -37,8 +36,9 @@ describe('AppContext', () => {
     fitnessEntries: [],
     workoutPlans: [],
     settings: {
-      eurToInrRate: 95,
       displayCurrency: 'EUR',
+      baseCurrencyCode: 'EUR',
+      schemaVersion: 2,
       appName: 'Test App',
       users: [],
       configDropdowns: {
@@ -87,6 +87,33 @@ describe('AppContext', () => {
       </div>
     );
   }
+
+  it('runs the euro-only migration on load, shows the converted data and saves it once', async () => {
+    const legacy = {
+      ...mockAppData,
+      expenses: [{ name: 'Rent', amounts: { default: 100 }, source: 'salary' }],
+      indiaExpenses: [{ name: 'Temple', amount: 900, source: 'salary' }],
+      settings: { ...mockAppData.settings, schemaVersion: undefined, eurToInrRate: 90, secondaryCurrencyCode: 'INR', baseCurrencyCode: 'EUR' },
+    };
+    vi.mocked(mockDataService.getData as never).mockResolvedValue(legacy);
+    function Probe() {
+      const { data } = useAppData();
+      return <div data-testid="names">{(data?.expenses ?? []).map((e) => `${e.name}:${e.amounts.default}`).join(',')}|{String(data?.indiaExpenses?.length)}</div>;
+    }
+    render(<AppProvider><Probe /></AppProvider>);
+    await waitFor(() => expect(screen.getByTestId('names')).toHaveTextContent('Rent:100,Temple:10|0'));
+    expect(mockDataService.updateData).toHaveBeenCalledTimes(1);
+    const saved = vi.mocked(mockDataService.updateData as never).mock.calls[0][0] as AppData;
+    expect(saved.indiaExpenses).toEqual([]);
+    expect(saved.settings.schemaVersion).toBe(2);
+    expect(saved.settings.eurToInrRate).toBeUndefined();
+  });
+
+  it('does not save anything when the loaded document is already euro only', async () => {
+    render(<AppProvider><TestComponent /></AppProvider>);
+    await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('Ready'));
+    expect(mockDataService.updateData).not.toHaveBeenCalled();
+  });
 
   it('initializes with loading state', () => {
     render(

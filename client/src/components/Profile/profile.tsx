@@ -6,18 +6,18 @@ import { Share } from '@capacitor/share';
 import { useAppData } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
 import { downloadPdf, saveJsPdfDoc } from '../../utils/pdfExport';
-import { formatAmountInCurrency } from '../../utils/currency';
 import { formatNumber } from '../../utils/format';
 import type { PersonalInfoItem, ConfigDropdowns, Region } from '../../types';
 import axios from 'axios';
 import dayjs from 'dayjs';
 import { API_BASE } from '../../config';
 import { fileStorage } from '../../services/FileStorageService';
-import { getRoutingCodeMeta, isBankInfoType, normalizeCredentialByType } from '../../utils/profileForms';
+import { getRoutingCodeMeta, isBankInfoType, normalizeCredentialByType, ownerTags, ownerUsage, renameOwner } from '../../utils/profileForms';
 import { ResponsiveModal } from '../ui';
 import GeneralSubPage, { type SubPageKey } from './subpages/GeneralSubPage';
 import PersonalInfoSubPage from './subpages/PersonalInfoSubPage';
 import CredentialsSubPage from './subpages/CredentialsSubPage';
+import FamilySubPage from './subpages/FamilySubPage';
 import NameEditModal from './NameEditModal';
 import { Field } from './forms';
 import { useAccount } from '../Layout/useAccount';
@@ -25,7 +25,8 @@ import { BiometricService } from '../../services/BiometricService';
 import './profile.css';
 import { displayAppName } from '../../utils/appBrand';
 import { brandSlug } from '../../brand/brand';
-import { withoutCredentials } from '../../utils/exportData';
+import { withoutCredentials, withEuroSchema } from '../../utils/exportData';
+import { migrateToEuroOnly } from '../../utils/euroMigration';
 import { Preferences } from '@capacitor/preferences';
 import { BackupError, backupFileName, classifyBackupText, decryptEnvelope, sealJson, type EncryptedEnvelope } from '../../utils/backupCrypto';
 import { isShareBundle, mergeShareBundle, parseShareBundle, totalCount, type ShareBundle } from '../../utils/shareBundle';
@@ -56,7 +57,7 @@ const DEFAULT_DROPDOWNS: ConfigDropdowns = {
 export const PIN_IDLE_MS = 2 * 60 * 1000;
 
 export default function ProfilePage() {
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const { t } = useTranslation();
   const { data, updateData, eraseAll, isDemo } = useAppData();
   const { changePin, verifyPin: verifyPinLocal, biometricAvailable, biometricEnabled, toggleBiometric, getBiometricType, eraseAllData } = useAuth();
@@ -65,7 +66,7 @@ export default function ProfilePage() {
   const [pinVerified, setPinVerified] = useState(false);
   const [pinModal, setPinModal] = useState(false);
   /** What a successful PIN check is for: unlocking the credentials page, or one single PDF export. */
-  const [pinPurpose, setPinPurpose] = useState<'unlock' | 'pdf' | 'json' | 'gdpr' | 'erase' | 'share' | 'fullpdf'>('unlock');
+  const [pinPurpose, setPinPurpose] = useState<'unlock' | 'pdf' | 'json' | 'erase' | 'share' | 'fullpdf'>('unlock');
   /** Backups carry credentials in plain text, so they are left out unless the user opts in. */
   const [excludeCredentials, setExcludeCredentials] = useState(true);
   /** Password (or the explicit plain opt-out) for the next backup export. */
@@ -79,7 +80,6 @@ export default function ProfilePage() {
   const [pendingBackup, setPendingBackup] = useState<{ clean: SanitizedBackup; encrypted: boolean } | null>(null);
   const [pinInput, setPinInput] = useState('');
   const [pinState, setPinState] = useState({ current: '', new1: '', new2: '' });
-  const [regionModal, setRegionModal] = useState<{ visible: boolean; editId?: string; name: string }>({ visible: false, name: '' });
   const [benefitModal, setBenefitModal] = useState<{ visible: boolean; editIndex?: number; name: string }>({ visible: false, name: '' });
   const [familyModal, setFamilyModal] = useState<{ visible: boolean; editIndex?: number; name: string }>({ visible: false, name: '' });
   const [biometricType, setBiometricType] = useState('Biometric');
@@ -174,8 +174,10 @@ export default function ProfilePage() {
     }
   };
 
-  const uniqueBelongsTo = Array.from(new Set(personalInfo.map(p => p.belongsTo).filter(Boolean)));
-  const uniqueCredBelongsTo = Array.from(new Set(credentials.map(c => c.belongsTo).filter((b): b is string => !!b)));
+  // Person tags: the family members plus any tag still used by a record, so a removed member never hides its records.
+  const personalOwners = ownerTags(familyMembers, personalInfo.map(p => p.belongsTo));
+  const credentialOwners = ownerTags(familyMembers, credentials.map(c => c.belongsTo));
+  const familyUsage = (name: string) => ownerUsage(personalInfo, name) + ownerUsage(credentials, name);
   const regionNamesForBank = (data?.settings?.regions || []).map((r: Region) => r.name);
   const bankCountryOptions = Array.from(new Set([
     ...regionNamesForBank,
@@ -268,7 +270,7 @@ export default function ProfilePage() {
 
   const verifyPin = async () => {
     // A backup needs a valid password (or the plain opt-out) before anything else happens.
-    if ((pinPurpose === 'json' || pinPurpose === 'gdpr') && resolvePassword(exportPw).issue) {
+    if (pinPurpose === 'json' && resolvePassword(exportPw).issue) {
       message.error(t(resolvePassword(exportPw).issue === 'short' ? 'dataLife.passwordShort' : 'dataLife.passwordMismatch'));
       return;
     }
@@ -287,7 +289,6 @@ export default function ProfilePage() {
       message.success(t('profileMsg.pinVerified'));
       if (purpose === 'pdf') await exportCredentialsPdf();
       else if (purpose === 'json') await runBackupExport('backup', 'profileMsg.backupSaved');
-      else if (purpose === 'gdpr') await runBackupExport('my-data', 'profileMsg.exportReady');
       else if (purpose === 'erase') await runErase(pin);
       else if (purpose === 'fullpdf') await runFullPdfExport();
       else if (purpose === 'share') setShareOpen(true);
@@ -374,72 +375,15 @@ export default function ProfilePage() {
   };
 
   // ── Settings Handlers ────────────────────────────────────────────
-  const settings = data?.settings || { 
-    eurToInrRate: 1, 
-    displayCurrency: '' as const, 
-    baseCurrencyCode: '',
-    secondaryCurrencyCode: '',
-    appName: '', 
-    users: [], 
+  const settings = data?.settings || {
+    displayCurrency: 'EUR',
+    appName: '',
+    users: [],
     configDropdowns: DEFAULT_DROPDOWNS,
-    regions: [{ id: 'region1', name: 'Region 1' }, { id: 'region2', name: 'Region 2' }]
   };
-  
-  const baseCurrencyCode = settings.baseCurrencyCode || '';
-  const secondaryCurrencyCode = settings.secondaryCurrencyCode || '';
-  const regions: Region[] = settings.regions || [
-    { id: 'region1', name: 'Region 1' },
-    { id: 'region2', name: 'Region 2' }
-  ];
-  const region1Name = regions[0]?.name || 'Region 1';
-  const region2Name = regions[1]?.name || 'Region 2';
 
   const handleChangeSetting = (field: string, value: any) => {
     updateData({ settings: { ...settings, [field]: value } });
-  };
-
-  // ── Region Management ───────────────────────────────────────────
-  const handleAddOrEditRegion = () => {
-    if (!regionModal.name.trim()) {
-      message.error(t('profileMsg.regionEmpty'));
-      return;
-    }
-    
-    let updatedRegions: Region[];
-    if (regionModal.editId) {
-      // Edit existing region
-      updatedRegions = regions.map(r => 
-        r.id === regionModal.editId ? { ...r, name: regionModal.name.trim() } : r
-      );
-      message.success(t('profileMsg.regionUpdated'));
-    } else {
-      // Add new region (max 3 supported)
-      if (regions.length >= 3) {
-        message.warning(t('profileMsg.regionMax'));
-        return;
-      }
-      const newId = `region${Date.now()}`;
-      updatedRegions = [...regions, { id: newId, name: regionModal.name.trim() }];
-      message.success(t('profileMsg.regionAdded'));
-    }
-    
-    handleChangeSetting('regions', updatedRegions);
-    setRegionModal({ visible: false, name: '' });
-  };
-
-  const handleDeleteRegion = (id: string) => {
-    if (regions.length <= 1) {
-      message.warning(t('profileMsg.regionMin'));
-      return;
-    }
-    
-    const updatedRegions = regions.filter(r => r.id !== id);
-    handleChangeSetting('regions', updatedRegions);
-    message.success(t('profileMsg.regionDeleted'));
-  };
-
-  const handleEditRegion = (region: Region) => {
-    setRegionModal({ visible: true, editId: region.id, name: region.name });
   };
 
   const handleChangeConfigDropdowns = (partial: Partial<ConfigDropdowns>) => {
@@ -502,41 +446,58 @@ export default function ProfilePage() {
     }
 
     let updated: string[];
+    const currentDropdowns = data?.settings?.configDropdowns || DEFAULT_DROPDOWNS;
     if (familyModal.editIndex !== undefined) {
+      const previous = familyMembers[familyModal.editIndex];
       updated = familyMembers.map((m, idx) => idx === familyModal.editIndex ? value : m);
       message.success(t('profileMsg.familyUpdated'));
+      // A renamed person keeps their records: the tag moves with the name.
+      updateData({
+        settings: { ...settings, configDropdowns: { ...currentDropdowns, familyMembers: updated } },
+        ...(previous !== value ? { personalInfo: renameOwner(personalInfo, previous, value), credentials: renameOwner(credentials, previous, value) } : {}),
+      });
     } else {
       updated = [...familyMembers, value];
       message.success(t('profileMsg.familyAdded'));
+      handleChangeConfigDropdowns({ familyMembers: updated });
     }
-
-    handleChangeConfigDropdowns({ familyMembers: updated });
     setFamilyModal({ visible: false, name: '' });
   };
 
+  const removeFamilyMember = (index: number) => {
+    handleChangeConfigDropdowns({ familyMembers: familyMembers.filter((_, idx) => idx !== index) });
+    setFamilyModal({ visible: false, name: '' });
+    message.success(t('profileMsg.familyDeleted'));
+  };
+  /** Records keep a removed person's tag (it stays a filter chip and a suggestion), so say so before removing. */
   const handleDeleteFamilyMember = (index: number) => {
     if (familyMembers.length <= 1) {
       message.warning(t('profileMsg.familyMin'));
       return;
     }
-    const updated = familyMembers.filter((_, idx) => idx !== index);
-    handleChangeConfigDropdowns({ familyMembers: updated });
-    message.success(t('profileMsg.familyDeleted'));
+    const used = familyUsage(familyMembers[index]);
+    modal.confirm({
+      title: used > 0 ? t('settingsUi.familyInUseTitle') : t('settingsUi.deleteItem'),
+      content: used > 0 ? t('settingsUi.familyInUse', { count: used }) : t('common.deleteConfirm'),
+      okText: t('common.delete'),
+      okButtonProps: { danger: true },
+      cancelText: t('common.cancel'),
+      onOk: () => removeFamilyMember(index),
+    });
   };
 
   // Exports can carry every secret in plain text, so they always ask for the PIN first.
   // The file is encrypted with the chosen password unless the user explicitly opts out.
-  const runBackupExport = async (kind: 'backup' | 'my-data', successKey: string) => {
+  const runBackupExport = async (kind: 'backup', successKey: string) => {
     if (blockedByDemo()) return;
-    const sealed = await sealJson(excludeCredentials ? withoutCredentials(data) : data, resolvePassword(exportPw).password);
+    const sealed = await sealJson(withEuroSchema(excludeCredentials ? withoutCredentials(data) : data), resolvePassword(exportPw).password);
     const filename = backupFileName(brandSlug(), kind, new Date().toISOString().slice(0, 10), sealed.encrypted);
     await fileStorage.saveTextBackup(sealed.text, filename, sealed.mime);
     setExportPw(EMPTY_PASSWORD);
     message.success(t(sealed.encrypted ? 'dataLife.encryptedSaved' : successKey));
   };
-  const startExport = (purpose: 'json' | 'gdpr') => { if (blockedByDemo()) return; setExportPw(EMPTY_PASSWORD); setPinPurpose(purpose); setPinModal(true); };
+  const startExport = (purpose: 'json') => { if (blockedByDemo()) return; setExportPw(EMPTY_PASSWORD); setPinPurpose(purpose); setPinModal(true); };
   const handleExportJson = () => startExport('json');
-  const handleGdprExport = () => startExport('gdpr');
 
   /**
    * A full backup is whitelisted and shown in a confirmation step (what is inside, that it replaces everything, a backup
@@ -568,7 +529,14 @@ export default function ProfilePage() {
       const withSettings = safeSettings ? { ...rest, settings: safeSettings } : rest;
       // A backup exported without credentials must not erase the ones already stored.
       const { credentials: importedCreds, ...withoutCreds } = withSettings;
-      const toImport = Array.isArray(importedCreds) && importedCreds.length === 0 ? withoutCreds : withSettings;
+      const toImport: Record<string, any> = Array.isArray(importedCreds) && importedCreds.length === 0 ? withoutCreds : withSettings;
+      // An old file with a secondary-region list but no expenses of its own: merge it into the expenses already stored.
+      if (Array.isArray(toImport.indiaExpenses) && toImport.indiaExpenses.length > 0) {
+        const merged = migrateToEuroOnly({ ...data, ...toImport, settings: { ...settings, ...(toImport.settings ?? {}) } } as any).data as Record<string, any>;
+        toImport.expenses = merged.expenses;
+        toImport.indiaExpenses = [];
+        toImport.settings = merged.settings;
+      }
       await updateData(toImport);
       message.success(t('profileMsg.importOk'));
     } catch {
@@ -810,10 +778,10 @@ export default function ProfilePage() {
         y = (doc as any).lastAutoTable.finalY + 8;
       }
 
-      // Region 1 Expenses
+      // Expenses
       if (data.expenses?.length) {
         if (y > 220) { doc.addPage(); y = 20; }
-        addSection(`${region1Name} Expenses`);
+        addSection('Expenses');
         const periods = data.expensePeriods || [];
         const periodHeaders = periods.map((p: any) => `${p.name} (€)`);
         autoTable(doc, {
@@ -826,84 +794,6 @@ export default function ProfilePage() {
           ]),
           styles: { fontSize: 9 }, headStyles: { fillColor: [102, 126, 234] },
           margin: { left: 14 },
-        });
-        y = (doc as any).lastAutoTable.finalY + 8;
-      }
-
-      // Region 2 Expenses
-      if (data.indiaExpenses?.length) {
-        if (y > 220) { doc.addPage(); y = 20; }
-        addSection(`${region2Name} Expenses`);
-        autoTable(doc, {
-          startY: y, head: [['Name', 'Amount (₹)', 'Source']],
-          body: data.indiaExpenses.map((e: any) => [e.name, e.amount, e.source]),
-          styles: { fontSize: 9 }, headStyles: { fillColor: [102, 126, 234] },
-          margin: { left: 14 },
-        });
-        y = (doc as any).lastAutoTable.finalY + 8;
-      }
-
-      // Expense Summary
-      if (data.expenses?.length && data.indiaExpenses?.length) {
-        if (y > 220) { doc.addPage(); y = 20; }
-        addSection('Summary - Amount to Transfer');
-        
-        const rate = data.settings?.eurToInrRate || 1;
-        const region2Expenses = data.indiaExpenses || [];
-        
-        // Parent expenses (any expense with "Dad" or "Mom" in the name)
-        const parentExpensesInr = region2Expenses.filter((e: any) => 
-          e.name.includes('Dad') || e.name.includes('Mom')
-        ).reduce((sum: number, e: any) => sum + e.amount, 0);
-        const parentExpensesBase = rate > 0 ? parentExpensesInr / rate : 0;
-
-        const loanExpensesInr = region2Expenses.filter((e: any) => {
-          const n = e.name.toLowerCase();
-          return (n.includes('loan emi') || n.includes('home loan emi')) && !n.includes('13th');
-        }).reduce((sum: number, e: any) => sum + e.amount, 0);
-        const loanExpensesBase = rate > 0 ? loanExpensesInr / rate : 0;
-
-        const otherRegion2ExpensesInr = region2Expenses.filter((e: any) => {
-          const n = e.name.toLowerCase();
-          return !e.name.includes('Dad') && !e.name.includes('Mom') && !n.includes('loan emi') && !n.includes('13th');
-        }).reduce((sum: number, e: any) => sum + e.amount, 0);
-        const otherRegion2ExpensesBase = rate > 0 ? otherRegion2ExpensesInr / rate : 0;
-
-        const thirteenthEmiInr = region2Expenses.filter((e: any) => 
-          e.name.toLowerCase().includes('13th')
-        ).reduce((sum: number, e: any) => sum + e.amount, 0);
-        const thirteenthEmiBase = rate > 0 ? thirteenthEmiInr / rate : 0;
-
-        const otherExpensesTotal = otherRegion2ExpensesBase + thirteenthEmiBase;
-        const totalToSend = otherExpensesTotal + parentExpensesBase + loanExpensesBase;
-
-        const formatBase = (amount: number) => formatAmountInCurrency(amount, baseCurrencyCode || 'USD');
-
-        autoTable(doc, {
-          startY: y,
-          body: [
-            ['Other Expenses + 13th EMI', formatBase(otherExpensesTotal)],
-            ['Parent Expenses', formatBase(parentExpensesBase)],
-            ['For loan EMI', formatBase(loanExpensesBase)],
-            ['', ''],
-            ['Total to Transfer', formatBase(totalToSend)]
-          ],
-          styles: { fontSize: 10 },
-          didParseCell: (cellData: any) => {
-            if (cellData.row.index === 3) {
-              cellData.cell.styles.fillColor = [255, 255, 255];
-              cellData.cell.styles.lineWidth = 0;
-            }
-            if (cellData.row.index === 4) {
-              cellData.cell.styles.fontStyle = 'bold';
-              cellData.cell.styles.fillColor = [245, 245, 245];
-            }
-          },
-          columnStyles: {
-            0: { cellWidth: 120 },
-            1: { cellWidth: 50, halign: 'right' }
-          },
-          margin: { left: 14 }
         });
         y = (doc as any).lastAutoTable.finalY + 8;
       }
@@ -1030,9 +920,6 @@ export default function ProfilePage() {
         <GeneralSubPage
           account={account}
           settings={settings}
-          baseCurrencyCode={baseCurrencyCode}
-          secondaryCurrencyCode={secondaryCurrencyCode}
-          regions={regions}
           pinState={pinState}
           biometricAvailable={biometricAvailable}
           biometricEnabled={biometricEnabled}
@@ -1042,22 +929,16 @@ export default function ProfilePage() {
           personalCount={personalInfo.length}
           credentialCount={credentials.length}
           handleChangeSetting={handleChangeSetting}
-          handleEditRegion={handleEditRegion}
-          handleDeleteRegion={handleDeleteRegion}
-          setRegionModal={setRegionModal}
           setPinState={setPinState}
           handlePinChange={handlePinChange}
           handleBiometricToggle={handleBiometricToggle}
           handleExportJson={handleExportJson}
           handleExportPdf={handleExportPdf}
           handleImportJson={handleImportJson}
-          handleGdprExport={handleGdprExport}
           handleClearData={handleClearData}
           handleShareFamily={handleShareFamily}
           setBenefitModal={setBenefitModal}
           handleDeleteBenefitType={handleDeleteBenefitType}
-          setFamilyModal={setFamilyModal}
-          handleDeleteFamilyMember={handleDeleteFamilyMember}
           handleShareProfileDetails={handleShareProfileDetails}
           onOpenSub={setView}
         />
@@ -1067,7 +948,7 @@ export default function ProfilePage() {
         <PersonalInfoSubPage
           items={personalInfo}
           types={personalInfoTypes}
-          owners={uniqueBelongsTo}
+          owners={personalOwners}
           countries={bankCountryOptions}
           pinVerified={pinVerified}
           requestPin={() => { void requestUnlock(); }}
@@ -1086,11 +967,21 @@ export default function ProfilePage() {
         <CredentialsSubPage
           items={credentials}
           types={credentialTypes}
-          owners={uniqueCredBelongsTo}
+          owners={credentialOwners}
           pinVerified={pinVerified}
           requestPin={() => { void requestUnlock(); }}
           onItemsChange={(items) => updateData({ credentials: items })}
           onPdf={handleDownloadCredentialsPdf}
+          onBack={() => setView('menu')}
+        />
+      )}
+
+      {view === 'family' && (
+        <FamilySubPage
+          members={familyMembers}
+          usage={familyUsage}
+          onAdd={() => setFamilyModal({ visible: true, name: '' })}
+          onEdit={(i) => setFamilyModal({ visible: true, editIndex: i, name: familyMembers[i] })}
           onBack={() => setView('menu')}
         />
       )}
@@ -1113,7 +1004,7 @@ export default function ProfilePage() {
           <Field label={t('settingsUi.fieldPin')}>
             <Input.Password value={pinInput} inputMode="numeric" onChange={(e) => setPinInput(e.target.value)} placeholder={t('settingsUi.pinPlaceholder')} maxLength={6} onPressEnter={verifyPin} autoFocus data-testid="pin-verify-input" />
           </Field>
-          {(pinPurpose === 'json' || pinPurpose === 'gdpr') && (
+          {pinPurpose === 'json' && (
             <>
               <Checkbox checked={excludeCredentials} onChange={(e) => setExcludeCredentials(e.target.checked)} data-testid="export-exclude-credentials">
                 {t('settingsUi.excludeCredentials')}
@@ -1141,18 +1032,6 @@ export default function ProfilePage() {
       <SharePreviewModal bundle={sharePreview} onConfirm={() => { void confirmShareMerge(); }} onClose={() => setSharePreview(null)} />
 
       <NameEditModal
-        testId="region-modal"
-        open={regionModal.visible}
-        title={regionModal.editId ? t('settingsUi.editRegion') : t('profile.addRegion')}
-        label={t('settingsUi.regionName')}
-        placeholder={t('settingsUi.phRegion')}
-        value={regionModal.name}
-        onChange={(name) => setRegionModal(s => ({ ...s, name }))}
-        onSave={handleAddOrEditRegion}
-        onClose={() => setRegionModal({ visible: false, name: '', editId: undefined })}
-        saveLabel={regionModal.editId ? t('common.save') : t('common.add')}
-      />
-      <NameEditModal
         testId="benefit-modal"
         open={benefitModal.visible}
         title={benefitModal.editIndex !== undefined ? t('settingsUi.editBenefit') : t('profile.addBenefitType')}
@@ -1175,6 +1054,7 @@ export default function ProfilePage() {
         onSave={handleAddOrEditFamilyMember}
         onClose={() => setFamilyModal({ visible: false, name: '' })}
         saveLabel={familyModal.editIndex !== undefined ? t('common.save') : t('common.add')}
+        onDelete={familyModal.editIndex !== undefined ? () => handleDeleteFamilyMember(familyModal.editIndex as number) : undefined}
       />
     </div>
   );

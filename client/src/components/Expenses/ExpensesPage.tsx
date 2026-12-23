@@ -1,11 +1,12 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { useAddFromQuery } from '../../hooks/useAddFromQuery';
-import { App, AutoComplete, Button, Dropdown, Empty, Input, InputNumber } from 'antd';
+import { Alert, App, AutoComplete, Button, Dropdown, Empty, Input, InputNumber } from 'antd';
 import { DeleteOutlined, FilePdfOutlined, PlusOutlined, RiseOutlined, WalletOutlined, WarningOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import { useAppData } from '../../context/AppContext';
-import { formatCurrency } from '../../utils/currency';
+import { formatMoney } from '../../utils/currency';
+import { APP_CURRENCY } from '../../utils/euroMigration';
 import { useMask } from '../../context/PrivacyContext';
 import { useResponsive } from '../../hooks/useResponsive';
 import { useScrolledPast } from '../../hooks/useScrolledPast';
@@ -13,8 +14,8 @@ import { useMagnetic } from '../../hooks/useMagnetic';
 import { buildBudgetSummaries, calculateBudgetTotals } from '../../utils/budgets';
 import { validateIncomeName, validateSalaryAmount, validateExpenseName, validateExpenseAmount } from '../../utils/validation';
 import {
-  buildMonthRows, buildMonthSeries, buildPlannedMap, filterRows, getExpenseAmount, isoMonthOf, monthIndexOf, monthKeyOf,
-  monthWindow, removeExpenseActuals, setCovered, setGroupCovered, shiftMonth, summarize, syncCovered, upsertActual, type RegionFilter,
+  buildMonthRows, buildMonthSeries, buildPlannedMap, getExpenseAmount, isoMonthOf, monthIndexOf, monthKeyOf,
+  monthWindow, removeExpenseActuals, setCovered, setGroupCovered, shiftMonth, summarize, syncCovered, upsertActual,
 } from '../../utils/expensesView';
 import {
   benefitTypesOf, buildSharesLookup, buildSourceLines, describeShares, impliedShares, sameShares, sharesForMode,
@@ -23,14 +24,14 @@ import { buildNameToGroup, dueDayResolver, insertGroup, resolveDueDay, resolveGr
 import { ErrorState, GlassHeader, ResponsiveModal, SegmentedTabs } from '../ui';
 import { exportAllExpensesPdf, exportMonthlyPdf, type PdfContext } from './expensesPdf';
 import MonthPill from './MonthPill';
-import MonthStrip from './MonthStrip';
+import HistoryStrip from './HistoryStrip';
 import ExpensesHero from './ExpensesHero';
 import CategoryList from './CategoryList';
 import GroupSelect from './GroupSelect';
 import FundingEditor from './FundingEditor';
 import OrganiseSheet from './OrganiseSheet';
 import { useOrganise } from './useOrganise';
-import type { AppData, Benefit, Expense, ExpenseGroup, FundingShare, Income, RegionExpense } from '../../types';
+import type { AppData, Benefit, Expense, ExpenseGroup, FundingShare, Income } from '../../types';
 import './expenses.css';
 import { displayAppName } from '../../utils/appBrand';
 
@@ -40,8 +41,6 @@ interface ExpenseForm {
   name: string;
   r1: number | null;
   r1Source: Source;
-  r2: number | null;
-  r2Source: Source;
   actual: number | null;
   /** Group id; undefined = none chosen yet. */
   groupId?: string;
@@ -53,10 +52,10 @@ interface ExpenseForm {
   fundInherit: boolean;
 }
 
-const emptyForm: ExpenseForm = { name: '', r1: null, r1Source: 'salary', r2: null, r2Source: 'salary', actual: null, covered: false, funding: [], fundInherit: true };
+const emptyForm: ExpenseForm = { name: '', r1: null, r1Source: 'salary', actual: null, covered: false, funding: [], fundInherit: true };
 
-/** The one funding mode of an expense: the first non-salary source of its two regions. */
-const effectiveMode = (f: Pick<ExpenseForm, 'r1Source' | 'r2Source'>): Source => (f.r1Source !== 'salary' ? f.r1Source : f.r2Source);
+/** The funding mode of an expense. */
+const effectiveMode = (f: Pick<ExpenseForm, 'r1Source'>): Source => f.r1Source;
 
 interface IncomeForm { name: string; salary: number; benefits: Benefit[] }
 const emptyIncome: IncomeForm = { name: '', salary: 0, benefits: [] };
@@ -102,7 +101,6 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
   useMagnetic(addRef);
 
   const today = new Date();
-  const [region, setRegion] = useState<RegionFilter>('all');
   const [month, setMonth] = useState<Date>(() => shiftMonth(new Date(), 0));
   const [slide, setSlide] = useState<'fwd' | 'back' | null>(null);
 
@@ -121,22 +119,15 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
   const [incErrors, setIncErrors] = useState({ name: '', salary: '' });
 
   const expenses: Expense[] = data.expenses || [];
-  const region2Expenses: RegionExpense[] = data.indiaExpenses || [];
   const actualExpenses = data.actualExpenses || [];
+  /** Expenses moved here from another currency while no usable rate was stored (euro-only migration): amounts kept, to be checked. */
+  const unconverted = expenses.filter((e) => e.migratedFrom?.needsReview).length;
   const income = data.income || [];
   const settings = data.settings;
-  const baseCode = settings?.baseCurrencyCode || '';
-  const secondaryCode = settings?.secondaryCurrencyCode || '';
-  const curr = settings?.displayCurrency || baseCode;
-  const rate = settings?.eurToInrRate ?? 1;
   const locale = settings?.locale || i18n.language;
   const { mask } = useMask();
-  const fc = (amount: number, src: string = baseCode) => mask(formatCurrency(amount, curr, rate, src, curr, baseCode, secondaryCode));
-  const fcSecondary = (amount: number) => mask(formatCurrency(amount, curr, rate, secondaryCode, curr));
+  const fc = (amount: number) => mask(formatMoney(amount));
 
-  const regions = settings?.regions || [];
-  const region1Name = regions[0]?.name || t('expensesPage.region1Fallback');
-  const region2Name = regions[1]?.name || t('expensesPage.region2Fallback');
   const benefitTypes: string[] = settings?.configDropdowns?.benefitTypes || [];
   const incomeBenefits = benefitTypesOf(income);
 
@@ -147,21 +138,19 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
   const isFutureMonth = monthIndexOf(month) > monthIndexOf(today);
   const totalIncome = incomeTotal(income);
 
-  // One source for hero, strip and list: buildMonthRows over ALL regions, then summarize.
+  // One source for hero, strip and list: buildMonthRows, then summarize.
   const budgetSummaries = buildBudgetSummaries(data.budgetLimits || [], actualExpenses, monthKey);
   const budgetTotals = calculateBudgetTotals(budgetSummaries);
-  const allRows = buildMonthRows(expenses, region2Expenses, actualExpenses, monthKey, rate);
+  const allRows = buildMonthRows(expenses, actualExpenses, monthKey);
   const summary = summarize(allRows);
-  const regionRows = filterRows(allRows, region);
-  const regionSummary = summarize(regionRows);
   const groups = resolveGroups(settings);
-  const nameToGroup = buildNameToGroup(expenses, region2Expenses, groups);
+  const nameToGroup = buildNameToGroup(expenses, groups);
   const statusCtx: StatusCtx = { today, monthDate: month, dueDay: dueDayResolver(groups, resolveDueDay(settings)) };
   const groupFunding = Object.fromEntries(groups.map((g) => [g.id, g.funding]));
-  const sharesFor = buildSharesLookup(expenses, region2Expenses, nameToGroup, groupFunding, incomeBenefits);
+  const sharesFor = buildSharesLookup(expenses, nameToGroup, groupFunding, incomeBenefits);
   const sourceLines = buildSourceLines(income, allRows, summary.hasActuals, sharesFor);
-  const showRegionTabs = regions.length >= 2 || allRows.some((r) => r.inRegion2);
-  const points = buildMonthSeries(expenses, region2Expenses, actualExpenses, monthWindow(today, month, 12, MAX_MONTHS_AHEAD), rate, today);
+  // History strip: the last 12 months up to and including this one (never future months).
+  const points = buildMonthSeries(expenses, actualExpenses, monthWindow(today, today, 12, 0), today);
 
   const selectMonth = (next: Date) => {
     const delta = monthIndexOf(next) - monthIndexOf(month);
@@ -183,17 +172,14 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
 
   const openEdit = (name: string) => {
     const e1 = expenses.find((e) => e.name === name);
-    const e2 = region2Expenses.find((e) => e.name === name);
     const act = actualExpenses.find((a) => a.name === name && a.month === monthKey);
-    const own = [e1, e2].find((e) => e && e.funding !== undefined) ?? [e1, e2].find((e) => e && e.source !== 'salary');
+    const own = e1 && (e1.funding !== undefined || e1.source !== 'salary') ? e1 : undefined;
     setForm({
       name,
       r1: e1 ? getExpenseAmount(e1) : null,
       r1Source: e1?.source || 'salary',
-      r2: e2 ? e2.amount : null,
-      r2Source: e2?.source || 'salary',
       actual: act?.actual ?? null,
-      groupId: e1?.groupId ?? e2?.groupId,
+      groupId: e1?.groupId,
       covered: act?.coveredAsPlanned === true,
       funding: own?.funding ?? impliedShares(own?.source, incomeBenefits),
       fundInherit: own === undefined,
@@ -205,30 +191,24 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
   };
 
   const saveExpense = () => {
-    const nameV = validateExpenseName(form.name, [...expenses.map((e) => e.name), ...region2Expenses.map((e) => e.name)], editName);
+    const nameV = validateExpenseName(form.name, expenses.map((e) => e.name), editName);
     let amountError = '';
-    if (form.r1 === null && form.r2 === null) amountError = t('expensesPage.needAmount');
-    else {
-      const v1 = form.r1 !== null ? validateExpenseAmount(form.r1) : { isValid: true as const, error: undefined };
-      const v2 = form.r2 !== null ? validateExpenseAmount(form.r2) : { isValid: true as const, error: undefined };
-      amountError = v1.error || v2.error || '';
-    }
+    if (form.r1 === null) amountError = t('expensesPage.needAmount');
+    else amountError = validateExpenseAmount(form.r1).error || '';
     setErrors({ name: nameV.error || '', amount: amountError });
     if (!nameV.isValid || amountError) return;
 
     const name = form.name.trim();
     const idx1 = editName === null ? -1 : expenses.findIndex((e) => e.name === editName);
-    const idx2 = editName === null ? -1 : region2Expenses.findIndex((e) => e.name === editName);
 
     // Group: the chosen one, else (new expense) the keyword suggestion, else keep what the item already had.
     const gid = form.groupId ?? (editName === null ? suggestGroup(name, groups) : undefined);
     // Funding: the category default (salary + tick), else the chosen benefit shares; only stored when they say more than the source does.
-    const finalGid = gid ?? (idx1 >= 0 ? expenses[idx1].groupId : idx2 >= 0 ? region2Expenses[idx2].groupId : undefined);
+    const finalGid = gid ?? (idx1 >= 0 ? expenses[idx1].groupId : undefined);
     const hasDefault = (groups.find((g) => g.id === finalGid)?.funding?.length ?? 0) > 0;
     const inherit = form.fundInherit && hasDefault;
     const mode = inherit ? 'salary' : effectiveMode(form);
     const r1Source: Source = inherit ? 'salary' : form.r1Source;
-    const r2Source: Source = inherit ? 'salary' : form.r2Source;
     let funding: FundingShare[] | undefined;
     if (inherit) funding = undefined;
     else if (mode === 'salary') funding = hasDefault ? [] : undefined;
@@ -241,23 +221,16 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
       if (idx1 >= 0) nextExpenses[idx1] = item; else nextExpenses.push(item);
     } else if (idx1 >= 0) nextExpenses = nextExpenses.filter((_, i) => i !== idx1);
 
-    let nextRegion2 = [...region2Expenses];
-    if (form.r2 !== null) {
-      const keep2 = gid ?? (idx2 >= 0 ? region2Expenses[idx2].groupId : undefined);
-      const item: RegionExpense = { name, amount: form.r2, source: r2Source, ...fundingProp, ...(keep2 ? { groupId: keep2 } : {}) };
-      if (idx2 >= 0) nextRegion2[idx2] = item; else nextRegion2.push(item);
-    } else if (idx2 >= 0) nextRegion2 = nextRegion2.filter((_, i) => i !== idx2);
-
     let nextActuals = editName !== null && editName !== name
       ? actualExpenses.map((a) => (a.name === editName ? { ...a, name } : a))
       : actualExpenses;
     const hasEntry = nextActuals.some((a) => a.name === name && a.month === monthKey);
-    const plannedMap = buildPlannedMap(nextExpenses, nextRegion2, rate);
+    const plannedMap = buildPlannedMap(nextExpenses);
     if (form.covered) nextActuals = setCovered(nextActuals, name, monthKey, true, plannedMap[name] || 0);
     else if (form.actual !== null || hasEntry) nextActuals = upsertActual(nextActuals, name, monthKey, form.actual, plannedMap[name] || 0);
     nextActuals = syncCovered(nextActuals, plannedMap);
 
-    void updateData({ expenses: nextExpenses, indiaExpenses: nextRegion2, actualExpenses: nextActuals });
+    void updateData({ expenses: nextExpenses, actualExpenses: nextActuals });
     setFormOpen(false);
   };
 
@@ -285,7 +258,6 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
       onOk: () => {
         void updateData({
           expenses: expenses.filter((e) => e.name !== editName),
-          indiaExpenses: region2Expenses.filter((e) => e.name !== editName),
           actualExpenses: removeExpenseActuals(actualExpenses, editName),
         });
         message.success(t('expensesPage.deleted'));
@@ -342,7 +314,7 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
   };
 
   // ---------------------------------------------------------------- PDF
-  const pdfCtx: PdfContext = { appName: displayAppName(settings?.appName), fc: (n) => fc(n), fcSecondary, rate, region1Name, region2Name };
+  const pdfCtx: PdfContext = { appName: displayAppName(settings?.appName), fc: (n) => fc(n) };
   const runPdf = async (job: () => Promise<void>) => {
     try {
       await job();
@@ -354,26 +326,20 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
   };
   const pdfItems = [
     { key: 'monthly', label: t('expensesPage.pdfMonthly'), onClick: () => { void runPdf(() => exportMonthlyPdf(pdfCtx, monthKey, allRows, totalIncome)); } },
-    { key: 'all', label: t('expensesPage.pdfAll'), onClick: () => { void runPdf(() => exportAllExpensesPdf(pdfCtx, expenses, region2Expenses, dayjs().format('YYYY-MM-DD'))); } },
+    { key: 'all', label: t('expensesPage.pdfAll'), onClick: () => { void runPdf(() => exportAllExpensesPdf(pdfCtx, expenses, dayjs().format('YYYY-MM-DD'))); } },
   ];
-  const setSource = (region: 'r1' | 'r2', v: Source) => setForm((p) => {
-    const next = { ...p, [region === 'r1' ? 'r1Source' : 'r2Source']: v };
+  const setSource = (v: Source) => setForm((p) => {
+    const next = { ...p, r1Source: v };
     return { ...next, funding: sharesForMode(effectiveMode(next), p.funding, incomeBenefits) };
   });
   const formGroupFunding = groups.find((g) => g.id === (form.groupId ?? (editName ? nameToGroup[editName] ?? 'other' : undefined)))?.funding;
   const hasGroupDefault = (formGroupFunding?.length ?? 0) > 0;
   const inheritFunding = form.fundInherit && hasGroupDefault;
-  const formPlanned = Math.round(((form.r1 ?? 0) + (rate > 0 ? (form.r2 ?? 0) / rate : 0)) * 100) / 100;
+  const formPlanned = Math.round((form.r1 ?? 0) * 100) / 100;
   const sourceOptions = (key: string) => [
     { value: 'salary', label: t('expensesPage.salary'), testId: `expense-source-${key}-salary` },
     { value: 'foodCard', label: t('expensesPage.benefits'), testId: `expense-source-${key}-foodCard` },
     { value: 'both', label: t('expensesPage.both'), testId: `expense-source-${key}-both` },
-  ];
-
-  const regionOptions = [
-    { value: 'region1', label: region1Name },
-    { value: 'region2', label: region2Name },
-    { value: 'all', label: t('expensesPage.allRegions') },
   ];
 
   const stuck = isTablet && scrolled;
@@ -410,8 +376,12 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
         actions={headerActions}
       />
 
+      {unconverted > 0 && (
+        <Alert type="warning" showIcon data-testid="expenses-needs-rate" message={t('expensesPage.needsRate', { count: unconverted })} style={{ marginBottom: 12 }} />
+      )}
+
       <div className="pp-exp-in" style={{ '--i': 1 } as CSSProperties}>
-        <MonthStrip points={points} selectedIso={monthIso} income={totalIncome} locale={locale} format={(n) => fc(n)} onSelect={(p) => selectMonth(p.date)} />
+        <HistoryStrip points={points} selectedIso={monthIso} locale={locale} format={(n) => formatMoney(n)} onSelect={(p) => selectMonth(p.date)} />
       </div>
 
       <div key={monthIso} className={`pp-exp-body${slide ? ` pp-route pp-route--${slide}` : ''}`}>
@@ -453,14 +423,7 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
 
         <div className="pp-exp-in" style={{ '--i': 3 } as CSSProperties}>
           <CategoryList
-            rows={regionRows}
-            totalRows={allRows.length}
-            region={region}
-            regionOptions={regionOptions}
-            showRegionTabs={showRegionTabs}
-            onRegionChange={setRegion}
-            regionName={region === 'region2' ? region2Name : region1Name}
-            regionSummary={regionSummary}
+            rows={allRows}
             monthHasActuals={summary.hasActuals}
             monthIsFuture={isFutureMonth}
             monthLabel={monthLabel}
@@ -515,22 +478,13 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
 
           <div className="pp-exp__group">
             <div className="pp-exp__field">
-              <label className="pp-exp__label" htmlFor="expense-r1">{t('expensesPage.plannedIn', { region: region1Name, currency: baseCode })}</label>
+              <label className="pp-exp__label" htmlFor="expense-r1">{t('expensesPage.plannedAmount', { currency: APP_CURRENCY })}</label>
               <InputNumber id="expense-r1" data-testid="expense-r1" min={0} precision={2} placeholder="0" value={form.r1} status={errors.amount ? 'error' : undefined}
                 onChange={(v) => { setForm((p) => ({ ...p, r1: v })); setErrors((p) => ({ ...p, amount: '' })); }} />
-              {!inheritFunding && <SegmentedTabs size="sm" options={sourceOptions('r1')} value={form.r1Source} ariaLabel={t('expensesPage.source')} onChange={(v) => setSource('r1', v as Source)} />}
+              {!inheritFunding && <SegmentedTabs size="sm" options={sourceOptions('r1')} value={form.r1Source} ariaLabel={t('expensesPage.source')} onChange={(v) => setSource(v as Source)} />}
             </div>
           </div>
 
-          <div className="pp-exp__group">
-            <div className="pp-exp__field">
-              <label className="pp-exp__label" htmlFor="expense-r2">{t('expensesPage.plannedIn', { region: region2Name, currency: secondaryCode })}</label>
-              <InputNumber id="expense-r2" data-testid="expense-r2" min={0} precision={2} placeholder="0" value={form.r2} status={errors.amount ? 'error' : undefined}
-                onChange={(v) => { setForm((p) => ({ ...p, r2: v })); setErrors((p) => ({ ...p, amount: '' })); }} />
-              {!inheritFunding && <SegmentedTabs size="sm" options={sourceOptions('r2')} value={form.r2Source} ariaLabel={t('expensesPage.source')} onChange={(v) => setSource('r2', v as Source)} />}
-              <span className="pp-exp__hint">{t('expensesPage.optionalHint')}</span>
-            </div>
-          </div>
           {errors.amount && <span className="pp-exp__error" role="alert">{errors.amount}</span>}
 
           {hasGroupDefault && (
@@ -544,12 +498,12 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
             <div className="pp-exp__field">
               <span className="pp-exp__label">{t('expensesPage.fundingTitle')}</span>
               <FundingEditor idPrefix="expense" mode={effectiveMode(form)} shares={form.funding} benefitTypes={incomeBenefits}
-                onChange={(mode, shares) => setForm((p) => ({ ...p, r1Source: mode, r2Source: mode, funding: shares }))} />
+                onChange={(mode, shares) => setForm((p) => ({ ...p, r1Source: mode, funding: shares }))} />
             </div>
           )}
 
           <div className="pp-exp__field">
-            <label className="pp-exp__label" htmlFor="expense-actual">{t('expensesPage.actualIn', { currency: baseCode })} · {monthKey}</label>
+            <label className="pp-exp__label" htmlFor="expense-actual">{t('expensesPage.actualIn', { currency: APP_CURRENCY })} · {monthKey}</label>
             <label className="pp-exp__covered">
               <input type="checkbox" data-testid="expense-covered" checked={form.covered}
                 onChange={(e) => setForm((p) => ({ ...p, covered: e.target.checked, actual: e.target.checked ? p.actual : formPlanned }))} />
@@ -595,7 +549,7 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
             {incErrors.name && <span className="pp-exp__error" role="alert">{incErrors.name}</span>}
           </div>
           <div className="pp-exp__field">
-            <label className="pp-exp__label" htmlFor="income-salary">{t('expensesPage.salaryIn', { currency: curr })}</label>
+            <label className="pp-exp__label" htmlFor="income-salary">{t('expensesPage.salaryIn', { currency: APP_CURRENCY })}</label>
             <InputNumber id="income-salary" data-testid="income-salary" min={0} precision={0} placeholder="0" value={incForm.salary} status={incErrors.salary ? 'error' : undefined}
               onChange={(v) => { setIncForm((p) => ({ ...p, salary: v ?? 0 })); setIncErrors((p) => ({ ...p, salary: '' })); }} />
             {incErrors.salary && <span className="pp-exp__error" role="alert">{incErrors.salary}</span>}

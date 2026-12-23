@@ -24,7 +24,7 @@ vi.mock('../../utils/pdfExport', () => ({
 
 vi.mock('../../utils/currency', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../utils/currency')>()),
-  formatCurrency: vi.fn((v: number) => `€${v}`),
+  formatMoney: vi.fn((v: number) => `€${v}`),
   formatDate: vi.fn((v: string) => v),
 }));
 
@@ -66,15 +66,14 @@ const mockData: Partial<AppData> = {
   savingsStatus: [],
   income: [{ name: 'A', salary: 3000, benefits: [] }],
   expenses: [{ name: 'Rent', amounts: { p1: 1000 }, source: 'salary' }],
-  indiaExpenses: [],
+ 
   actualExpenses: [],
   activePeriodId: 'p1',
   expensePeriods: [{ id: 'p1', label: 'P1' }] as never,
   settings: {
-    eurToInrRate: 90,
     displayCurrency: 'EUR',
     baseCurrencyCode: 'EUR',
-    secondaryCurrencyCode: 'INR',
+   
     appName: 'Test',
     users: [],
     configDropdowns: {
@@ -489,29 +488,15 @@ describe('SavingsGoalsPage', () => {
     });
   });
 
-  describe('timeline disclosure', () => {
-    it('is open on desktop and toggles', async () => {
+  describe('timeline', () => {
+    it('has no second Gantt under the list; the scrollable timeline view is the only timeline', async () => {
       useData({ savingsGoals: [planned()] });
       const user = userEvent.setup();
       render(<Wrapper><SavingsGoalsPage /></Wrapper>);
-      const toggle = screen.getByTestId('timeline-toggle');
-      expect(toggle).toHaveAttribute('aria-expanded', 'true');
-      expect(screen.getByTestId('goal-timeline')).toBeInTheDocument();
-      await user.click(toggle);
-      expect(toggle).toHaveAttribute('aria-expanded', 'false');
-      await user.click(toggle);
-      expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    });
-
-    it('starts collapsed on a phone and is absent when no goal has a plan', () => {
-      vi.mocked(useResponsive).mockReturnValue({ isMobile: true, isTablet: false, isDesktop: false, width: 390 });
-      useData({ savingsGoals: [planned()] });
-      const { unmount } = render(<Wrapper><SavingsGoalsPage /></Wrapper>);
-      expect(screen.getByTestId('timeline-toggle')).toHaveAttribute('aria-expanded', 'false');
-      unmount();
-      useData({});
-      render(<Wrapper><SavingsGoalsPage /></Wrapper>);
       expect(screen.queryByTestId('timeline-toggle')).toBeNull();
+      expect(screen.queryByTestId('goal-timeline')).toBeNull();
+      await user.click(screen.getByTestId('goals-view-timeline'));
+      expect(await screen.findByTestId('goal-timeline-view')).toBeInTheDocument();
     });
   });
 
@@ -577,7 +562,7 @@ describe('SavingsGoalsPage', () => {
       expect(within(screen.getByTestId('goal-card-b')).getByText(`By ${thisMonth.format('MMM YYYY')}`)).toBeInTheDocument();
       expect(within(screen.getByTestId('goal-card-c')).getByText('No monthly plan yet')).toBeInTheDocument();
       expect(within(screen.getByTestId('goal-card-d')).getByText('Short by €4700')).toBeInTheDocument();
-      expect(screen.getByTestId('goal-timeline')).toBeInTheDocument();
+      expect(screen.queryByTestId('goal-timeline')).toBeNull();
     });
   });
 

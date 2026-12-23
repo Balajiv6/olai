@@ -78,7 +78,7 @@ export function removeGoalMonth<T extends SavingsGoal>(goal: T, month: string): 
   };
 }
 
-type CapacityData = Pick<AppData, 'income' | 'expenses' | 'indiaExpenses' | 'actualExpenses' | 'activePeriodId' | 'expensePeriods' | 'savingsGoals'>;
+type CapacityData = Pick<AppData, 'income' | 'expenses' | 'actualExpenses' | 'activePeriodId' | 'expensePeriods' | 'savingsGoals'>;
 
 const incomeTotal = (data: Partial<CapacityData>) =>
   (data.income || []).reduce(
@@ -89,12 +89,11 @@ const incomeTotal = (data: Partial<CapacityData>) =>
 const activePeriodOf = (data: Partial<CapacityData>) =>
   data.activePeriodId || (data.expensePeriods?.[data.expensePeriods.length - 1]?.id) || 'period2';
 
-/** Income minus planned expenses (region 2 converted to the base currency by `rate`). Never negative. */
-export function monthlySavingsCapacity(data: Partial<CapacityData>, rate: number): number {
+/** Income minus planned expenses. Never negative. */
+export function monthlySavingsCapacity(data: Partial<CapacityData>): number {
   const period = activePeriodOf(data);
-  const region1 = (data.expenses || []).reduce((s, e) => s + ((e.amounts || {})[period] || 0), 0);
-  const region2 = (data.indiaExpenses || []).reduce((s, e) => s + e.amount, 0) / rate;
-  return Math.max(0, incomeTotal(data) - (region1 + region2));
+  const planned = (data.expenses || []).reduce((s, e) => s + ((e.amounts || {})[period] || 0), 0);
+  return Math.max(0, incomeTotal(data) - planned);
 }
 
 export interface MonthSavings {
@@ -108,7 +107,7 @@ export interface MonthSavings {
 }
 
 /** Planned vs actual savings of one month against what the month's expenses leave over. */
-export function monthSavings(data: Partial<CapacityData>, rate: number, month: Dayjs): MonthSavings {
+export function monthSavings(data: Partial<CapacityData>, month: Dayjs): MonthSavings {
   const goals = (data.savingsGoals || []).filter((g) => !g.droppedAt);
   const ym = month.format('YYYY-MM');
   const sumFor = (pick: (g: SavingsGoal) => { month: string; amount: number }[] | undefined) =>
@@ -120,7 +119,6 @@ export function monthSavings(data: Partial<CapacityData>, rate: number, month: D
   const monthKey = month.format('MMMM YYYY');
   const plannedByName: Record<string, number> = {};
   (data.expenses || []).forEach((e) => { plannedByName[e.name] = (plannedByName[e.name] || 0) + ((e.amounts || {})[period] || 0); });
-  (data.indiaExpenses || []).forEach((e) => { plannedByName[e.name] = (plannedByName[e.name] || 0) + e.amount / rate; });
 
   const rows = Object.entries(plannedByName).map(([name, p]) => ({
     planned: Math.round(p * 100) / 100,

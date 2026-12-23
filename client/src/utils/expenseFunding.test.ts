@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { Expense, FundingShare, Income, RegionExpense } from '../types';
+import type { Expense, FundingShare, Income } from '../types';
 import type { MonthRow } from './expensesView';
 import {
   allocate, benefitKey, benefitTypesOf, buildSharesLookup, buildSourceLines, deriveSource, describeShares, fundingError, impliedShares,
@@ -10,7 +10,7 @@ const income: Income[] = [
   { name: 'Job', salary: 3000, benefits: [{ type: 'Food Card', amount: 150 }, { type: 'Transport', amount: 50 }] },
   { name: 'Side', salary: 500, benefits: [{ type: 'food card', amount: 50 }] },
 ];
-const row = (name: string, planned: number, actual: number | null = null): MonthRow => ({ name, planned, actual, month: 'December 2026', inRegion1: true, inRegion2: false });
+const row = (name: string, planned: number, actual: number | null = null): MonthRow => ({ name, planned, actual, month: 'December 2026' });
 const food = benefitKey('Food Card');
 
 describe('allocate', () => {
@@ -91,10 +91,9 @@ describe('resolving shares', () => {
     expect(resolveShares({ source: 'salary' }, def, types)).toEqual(def);
     expect(resolveShares({ source: 'salary' }, undefined, types)).toEqual([]);
   });
-  it('looks shares up by name across both regions and the category default', () => {
-    const e: Expense[] = [{ name: 'A', amounts: { default: 1 }, source: 'salary', groupId: 'g' }, { name: 'B', amounts: { default: 1 }, source: 'foodCard', funding: [{ benefit: 'Transport', percent: 25 }] }];
-    const r2: RegionExpense[] = [{ name: 'C', amount: 5, source: 'both' }];
-    const look = buildSharesLookup(e, r2, { A: 'g' }, { g: [{ benefit: 'Food Card', percent: 10 }] }, types);
+  it('looks shares up by name and the category default', () => {
+    const e: Expense[] = [{ name: 'A', amounts: { default: 1 }, source: 'salary', groupId: 'g' }, { name: 'B', amounts: { default: 1 }, source: 'foodCard', funding: [{ benefit: 'Transport', percent: 25 }] }, { name: 'C', amounts: { default: 5 }, source: 'both' }];
+    const look = buildSharesLookup(e, { A: 'g' }, { g: [{ benefit: 'Food Card', percent: 10 }] }, types);
     expect(look('A')).toEqual([{ benefit: 'Food Card', percent: 10 }]);
     expect(look('B')).toEqual([{ benefit: 'Transport', percent: 25 }]);
     expect(look('C')).toEqual([{ benefit: 'Food Card', percent: 50 }]);

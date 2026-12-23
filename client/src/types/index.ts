@@ -3,6 +3,17 @@ export interface Region {
   name: string;
 }
 
+/**
+ * Euro-only migration tag: this record used to be in another currency and was converted (amount / rate). `amount` is
+ * the original figure. `needsReview` = the rate was missing or invalid, the amount was kept as is and should be checked.
+ */
+export interface MigratedFrom {
+  currency: string;
+  amount: number;
+  rate?: number;
+  needsReview?: boolean;
+}
+
 export interface Benefit {
   type: string;  // e.g., "Food Card", "Transport Allowance", "Medical Benefits"
   amount: number;
@@ -40,6 +51,8 @@ export interface Expense {
   groupId?: string;
   /** Set on items merged in from a shared family file: the sender's name. */
   importedFrom?: string;
+  /** Set when the euro-only migration merged a secondary-region amount into this expense. */
+  migratedFrom?: MigratedFrom;
 }
 
 export type RecurringFrequency = 'monthly';
@@ -141,6 +154,8 @@ export interface SavingsGoal extends GoalFields {
   actualPlan: MonthlyAllocation[];
   /** Set on items merged in from a shared family file: the sender's name. */
   importedFrom?: string;
+  /** Set when the euro-only migration converted this goal from another currency. */
+  migratedFrom?: MigratedFrom;
 }
 
 export interface MonthlyAllocation {
@@ -155,6 +170,7 @@ export interface SavingsStatus {
   expectedAmount: number;
 }
 
+/** Legacy secondary-region expense. Only read by the euro-only migration; the app no longer creates these. */
 export interface RegionExpense {
   name: string;
   amount: number;
@@ -240,6 +256,8 @@ export interface HomeLoanCalculator {
   loanProfiles?: Record<string, any>;
   // Property/construction loan extension (Home Loan, etc.)
   propertyLoan?: PropertyLoanExtension;
+  /** Set when the euro-only migration converted this loan from the secondary currency. */
+  migratedFrom?: MigratedFrom;
 }
 
 export interface ConstructionTransaction {
@@ -523,11 +541,16 @@ export interface FitnessDayLog {
 }
 
 export interface AppSettings {
-  eurToInrRate: number;
+  /** Legacy (secondary = base x rate), only read by the euro-only migration. Never written by the app. */
+  eurToInrRate?: number;
+  /** Always `EUR` (kept for older documents). */
   displayCurrency: string;
   baseCurrencyCode?: string;
+  /** Legacy, only read by the euro-only migration. */
   secondaryCurrencyCode?: string;
   regions?: Region[];
+  /** 2 = euro-only migration done. Missing = older document, migrated on load and on import. */
+  schemaVersion?: number;
   setupCompleted?: boolean; // Set to true after first-time region/onboarding setup is done
   locale?: string; // BCP 47 language tag override, e.g. 'en', 'fr', 'nl', 'hi'
   // User profile fields (replacing appName)
@@ -567,7 +590,8 @@ export interface AppData {
   /** "I can save" typed per month (YYYY-MM), in the base currency. Missing month = suggested from income. */
   canSave?: Record<string, number>;
   savingsStatus: SavingsStatus[];
-  indiaExpenses: RegionExpense[];
+  /** Legacy secondary-region list: read by the euro-only migration, then cleared. Optional so old files still load. */
+  indiaExpenses?: RegionExpense[];
   loanTransactions: LoanTransaction[];
   homeLoan: HomeLoanCalculator;
   constructionTransactions: ConstructionTransaction[];

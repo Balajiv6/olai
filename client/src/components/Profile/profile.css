@@ -81,5 +81,37 @@
 /* Desktop: the profile home sits in two columns (account card spans both) */
 @media (min-width:1024px){
   .pp-profile-home{max-width:1080px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--pp-sp-5);align-items:start}
-  .pp-profile-home>.pp-acct,.pp-profile-home>[data-testid='section-appearance']{grid-column:1 / -1}
+  .pp-profile-home>.pp-acct{grid-column:1 / -1}
 }
+
+/* My Vault: pushed detail screens, iOS style (nav bar, large title, inset grouped cells). Tokens only. */
+.pp-vault{max-width:760px;margin-inline:auto}
+.pp-vnav{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;min-height:52px;margin-inline:calc(var(--pp-sp-2) * -1);padding-inline:var(--pp-sp-1);background:color-mix(in srgb,var(--pp-bg) 78%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.pp-vnav__actions{display:flex;align-items:center;gap:var(--pp-sp-1)}
+.pp-vnav__btn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--pp-a);font-size:20px;cursor:pointer;transition:background 160ms var(--pp-ease),scale 280ms var(--pp-spring)}
+.pp-vnav__btn:hover:not(:disabled){background:color-mix(in srgb,var(--pp-a) 10%,transparent)}
+.pp-vnav__btn:active:not(:disabled){scale:.92}
+.pp-vnav__btn:disabled{opacity:.4;cursor:not-allowed}
+.pp-vnav__btn:focus-visible{outline:2px solid var(--pp-ring);outline-offset:2px}
+[dir=rtl] .pp-vnav__btn--back{scale:-1 1}
+.pp-vtitle{margin:var(--pp-sp-1) 0 0;font-size:34px;font-weight:700;line-height:1.1;letter-spacing:-.01em;color:var(--pp-title,var(--pp-ink))}
+.pp-vsub{margin:var(--pp-sp-1) 0 0;font-size:14px;color:var(--pp-muted)}
+.pp-vfilter{display:flex;flex-wrap:nowrap;gap:var(--pp-sp-2);margin-top:var(--pp-sp-4);padding-bottom:var(--pp-sp-1);overflow-x:auto;scrollbar-width:none}
+.pp-vfilter::-webkit-scrollbar{display:none}
+.pp-vfilter .pp-chip{flex:none;min-height:44px}
+.pp-vgroup{margin-top:var(--pp-sp-5)}
+.pp-vgroup__title{margin:0 0 var(--pp-sp-2);padding-inline:var(--pp-sp-4);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--pp-muted)}
+.pp-vgroup__card{display:flex;flex-direction:column;background:var(--pp-card);border:1px solid var(--pp-line);border-radius:var(--pp-r-lg);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);overflow:hidden}
+.pp-vcell{display:flex;align-items:center;gap:var(--pp-sp-3);min-height:56px;padding:var(--pp-sp-3) var(--pp-sp-3) var(--pp-sp-3) var(--pp-sp-4);color:var(--pp-ink);cursor:pointer;transition:background 160ms var(--pp-ease)}
+.pp-vcell+.pp-vcell{border-top:1px solid var(--pp-line)}
+.pp-vcell:hover{background:color-mix(in srgb,var(--pp-a) 8%,transparent)}
+.pp-vcell:focus-visible{outline:2px solid var(--pp-ring);outline-offset:-2px}
+.pp-vcell__lead{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,var(--pp-a) 14%,transparent);color:var(--pp-ink);font-size:18px}
+.pp-vcell__main{flex:1;min-width:0}
+.pp-vcell__title{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.pp-vcell__sub{font-size:13px;color:var(--pp-muted);overflow-wrap:anywhere}
+.pp-vcell .pp-reveal{margin-top:var(--pp-sp-1)}
+.pp-vcell__actions{display:flex;flex:none;align-items:center}
+.pp-vcell__chev{flex:none;font-size:12px;color:var(--pp-muted)}
+[dir=rtl] .pp-vcell__chev{scale:-1 1}
+.pp-vnotice{margin-top:var(--pp-sp-4)}

@@ -28,9 +28,8 @@ export default function ExpenseGroupsEditor() {
 
   const settings = data?.settings;
   const expenses = data?.expenses || [];
-  const region2 = data?.indiaExpenses || [];
   const groups = resolveGroups(settings);
-  const counts = countByGroup(expenses, region2, groups);
+  const counts = countByGroup(expenses, groups);
   const defaultDay = resolveDueDay(settings);
   const incomeBenefits = benefitTypesOf(data?.income || []);
 
@@ -59,9 +58,9 @@ export default function ExpenseGroupsEditor() {
     okButtonProps: { danger: true },
     cancelText: t('common.cancel'),
     onOk: () => {
-      const moved = rehomeGroup(expenses, region2, g.id);
+      const moved = rehomeGroup(expenses, g.id);
       const remaining = groups.filter((x) => x.id !== g.id).map((x, i) => ({ ...x, order: i }));
-      void updateData({ expenses: moved.expenses, indiaExpenses: moved.region2, settings: { ...settings, expenseGroups: remaining } });
+      void updateData({ expenses: moved, settings: { ...settings, expenseGroups: remaining } });
     },
   });
 

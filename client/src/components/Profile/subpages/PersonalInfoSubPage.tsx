@@ -5,9 +5,10 @@ import {
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import type { PersonalInfoItem } from '../../../types';
-import { ItemCard, Chip, FabAdd, PageHeader, EmptyState, SectionTitle, ResponsiveModal } from '../../ui';
+import { Chip, EmptyState, ResponsiveModal } from '../../ui';
+import { OwnerFilter, VaultCell, VaultGroup, VaultScreen } from '../VaultScreen';
 import {
-  getRoutingCodeMeta, groupBy, hydrateBankTemplateFields, initialsOf, isBankInfoType, maskValue, normalizeBankItem,
+  filterByOwner, getRoutingCodeMeta, groupBy, hydrateBankTemplateFields, initialsOf, isBankInfoType, maskValue, normalizeBankItem,
   validateBankTemplateFields,
 } from '../../../utils/profileForms';
 import { PersonalInfoForm } from '../forms';
@@ -60,9 +61,10 @@ export default function PersonalInfoSubPage(props: Props) {
   const reveal = useReveal();
   const [draft, setDraft] = useState<PersonalInfoItem | null>(null);
   const [mode, setMode] = useState<'add' | 'edit'>('add');
+  const [owner, setOwner] = useState<string | null>(null);
 
   const uniqueTypes = useMemo(() => Array.from(new Set([...types, ...items.map((i) => i.type).filter(Boolean)])), [types, items]);
-  const groups = useMemo(() => groupBy(items, (i) => i.type, t('settingsUi.unassigned')), [items, t]);
+  const groups = useMemo(() => groupBy(filterByOwner(items, owner), (i) => i.type, t('settingsUi.unassigned')), [items, owner, t]);
   const live = draft ? items.find((i) => i.id === draft.id) : undefined;
 
   const openAdd = () => { setMode('add'); setDraft(emptyDraft()); };
@@ -125,65 +127,60 @@ export default function PersonalInfoSubPage(props: Props) {
   );
 
   return (
-    <div className="pp-subpage" data-testid="personal-subpage">
-      <PageHeader
-        back={onBack}
-        title={t('profile.personalInfo')}
-        subtitle={t('settingsUi.hintRecords', { count: items.length })}
-        actions={<Button icon={<FilePdfOutlined />} onClick={onPdf} aria-label={t('settingsUi.pdf')}>{t('settingsUi.pdf')}</Button>}
-      />
-
+    <VaultScreen
+      testId="personal-subpage"
+      title={t('profile.personalInfo')}
+      subtitle={t('settingsUi.hintRecords', { count: items.length })}
+      onBack={onBack}
+      onAdd={openAdd}
+      addLabel={t('settingsUi.addPersonal')}
+      extraActions={(
+        <button type="button" className="pp-vnav__btn" aria-label={t('settingsUi.pdf')} data-testid="vault-pdf" onClick={onPdf}><FilePdfOutlined aria-hidden="true" /></button>
+      )}
+      filter={<OwnerFilter owners={owners} value={owner} onChange={setOwner} />}
+    >
       {items.length === 0 ? (
         <EmptyState icon={<EyeInvisibleOutlined />} title={t('settingsUi.emptyPersonal')} description={t('settingsUi.emptyPersonalHint')} actionLabel={t('settingsUi.addPersonal')} onAction={openAdd} />
       ) : (
         groups.map(([group, list]) => (
-          <section key={group}>
-            <SectionTitle title={group} />
-            <div className="pp-grid">
-              {list.map((item) => {
-                const open = reveal.isRevealed(item.id) && !locked(item);
-                const bank = isBankInfoType(item.type);
-                const subtitle = bank
-                  ? [item.bankName, maskValue(item.accountNumber)].filter(Boolean).join(' · ')
-                  : maskValue(item.value);
-                return (
-                  <ItemCard
-                    key={item.id}
-                    testId={`pi-card-${item.id}`}
-                    leading={<span className="pp-tile-initials">{initialsOf(item.name)}</span>}
-                    title={item.name}
-                    subtitle={open ? undefined : subtitle || <span className="pp-muted">{t('settingsUi.noDetails')}</span>}
-                    onClick={() => openEdit(item)}
-                    tone="accent"
-                    visual={(
-                      <>
-                        {open && <div className="pp-reveal" data-testid={`pi-detail-${item.id}`}>{detailLines(item, t('settingsUi.noDetails'))}</div>}
-                        <div className="pp-chiprow">
-                          <Chip size="sm">{item.type || t('settingsUi.unassigned')}</Chip>
-                          {item.belongsTo && <Chip size="sm" tone="info">{item.belongsTo}</Chip>}
-                          {item.attachmentFilename && <Chip size="sm" tone="ok" icon={<DownloadOutlined />}>{t('settingsUi.attachment')}</Chip>}
-                        </div>
-                      </>
-                    )}
-                    actions={(
-                      <>
-                        <button type="button" className="pp-iconbtn" data-testid={`pi-reveal-${item.id}`} aria-label={open ? t('settingsUi.hide') : t('settingsUi.reveal')} aria-pressed={open} onClick={() => onReveal(item)}>
-                          {open ? <EyeInvisibleOutlined /> : <EyeOutlined />}
-                        </button>
-                        <button type="button" className="pp-iconbtn" data-testid={`pi-share-${item.id}`} aria-label={t('common.share')} onClick={() => onShare(item)}>
-                          <ShareAltOutlined />
-                        </button>
-                      </>
-                    )}
-                  />
-                );
-              })}
-            </div>
-          </section>
+          <VaultGroup key={group} title={group}>
+            {list.map((item) => {
+              const open = reveal.isRevealed(item.id) && !locked(item);
+              const bank = isBankInfoType(item.type);
+              const subtitle = bank
+                ? [item.bankName, maskValue(item.accountNumber)].filter(Boolean).join(' · ')
+                : maskValue(item.value);
+              return (
+                <VaultCell
+                  key={item.id}
+                  testId={`pi-card-${item.id}`}
+                  leading={<span className="pp-tile-initials">{initialsOf(item.name)}</span>}
+                  title={item.name}
+                  subtitle={open ? undefined : subtitle || <span className="pp-muted">{t('settingsUi.noDetails')}</span>}
+                  onClick={() => openEdit(item)}
+                  detail={open ? <div className="pp-reveal" data-testid={`pi-detail-${item.id}`}>{detailLines(item, t('settingsUi.noDetails'))}</div> : undefined}
+                  tags={(item.belongsTo || item.attachmentFilename) ? (
+                    <>
+                      {item.belongsTo && <Chip size="sm" tone="info">{item.belongsTo}</Chip>}
+                      {item.attachmentFilename && <Chip size="sm" tone="ok" icon={<DownloadOutlined />}>{t('settingsUi.attachment')}</Chip>}
+                    </>
+                  ) : undefined}
+                  actions={(
+                    <>
+                      <button type="button" className="pp-iconbtn" data-testid={`pi-reveal-${item.id}`} aria-label={open ? t('settingsUi.hide') : t('settingsUi.reveal')} aria-pressed={open} onClick={() => onReveal(item)}>
+                        {open ? <EyeInvisibleOutlined /> : <EyeOutlined />}
+                      </button>
+                      <button type="button" className="pp-iconbtn" data-testid={`pi-share-${item.id}`} aria-label={t('common.share')} onClick={() => onShare(item)}>
+                        <ShareAltOutlined />
+                      </button>
+                    </>
+                  )}
+                />
+              );
+            })}
+          </VaultGroup>
         ))
       )}
-
-      <FabAdd label={t('settingsUi.addPersonal')} onClick={openAdd} testId="fab-add-pi" />
 
       <ResponsiveModal
         open={draft !== null}
@@ -216,6 +213,6 @@ export default function PersonalInfoSubPage(props: Props) {
           </>
         )}
       </ResponsiveModal>
-    </div>
+    </VaultScreen>
   );
 }

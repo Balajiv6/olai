@@ -1,7 +1,7 @@
 # Running Olai on an iPhone 17
 
 Apple only lets you build and sign iPhone apps with Xcode, and Xcode only runs on macOS. The project is developed on
-Windows, so there are four routes. Pick one.
+Windows, so there are four routes. Pick one. (Android users: see `docs/android-apk.md` for the APK workflow.)
 
 | Route | Mac needed | Cost | Offline data | Status |
 |-------|-----------|------|--------------|--------|
@@ -122,7 +122,7 @@ Permissions to accept on first use: Face ID (app lock), notifications (reminders
 (voice add), Apple Health read access to steps (Fitness). Everything works without Health: steps can be typed. On the
 simulator enable Face ID with Features > Face ID > Enrolled.
 
-Import your data: in the web app Profile > General > Export My Data (JSON); get the file onto the iPhone (AirDrop,
+Import your data: in the web app Profile > Data > Export backup; get the file onto the iPhone (AirDrop,
 iCloud Drive, Files, email; on the simulator drag the file onto it, or use Files); in the app open the avatar menu >
 Settings and appearance > Import, pick the file, confirm. Export from the same screen to go back.
 
@@ -207,7 +207,7 @@ Do not weaken a test to get it green. Routes A and B reuse the web code that is 
 
 ## F. Moving your data (backup and restore)
 
-All routes use the same JSON backup format. Export: Profile > General > Export My Data (web) or the Settings screen
+All routes use the same JSON backup format. Export: Profile > Data > Export backup (web) or the Settings screen
 (native). Import on the same screens. The PDF export is a report, not a backup. The file is plain JSON and includes any
 credentials you stored: delete spare copies. Web, wrapper and native apps each keep their own data, so move it by
 export and import. Server data on the PC is in `server/data` (personal; never commit it).

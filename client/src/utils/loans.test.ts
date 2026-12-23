@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { ConstructionTransaction } from '../types';
 import { generateEMISchedule } from './emiCalculator';
 import {
-  monthlyRateOf, applyEmiEdit, isYetToPayStatus, loanCurrencyCode, loanState, loanFlowAmounts, loanFlowParams, celebrationKey, hasCelebrated, markCelebrated,
+  monthlyRateOf, applyEmiEdit, isYetToPayStatus, loanState, loanFlowAmounts, loanFlowParams, celebrationKey, hasCelebrated, markCelebrated,
   emiSummaryOf, loanSummary, monthsElapsed, closedMonthLabel, emiSplitSeries, emiSplitGranularity, splitShares, groupPastTransactions, smoothPath,
   simulateRemaining, prepaymentRows, prepaymentTotals, prepaymentMarkers, scheduleRows, scheduleRowsForPdf,
 } from './loans';
@@ -98,19 +98,6 @@ describe('monthly keys and yet-to-pay status', () => {
   it('treats any "Yet to ..." date placeholder as undated', () => {
     const tx = (date: string): ConstructionTransaction => ({ type: 't', amount: 1, date, status: 's' });
     expect(groupPastTransactions([tx('Yet to be paid'), tx('Yet to Pay')], 'year').map((g) => g.key)).toEqual(['']);
-  });
-});
-
-describe('loanCurrencyCode', () => {
-  const regions = [{ name: 'A' }, { name: 'B' }];
-  it('uses the base currency for the first region and the secondary one otherwise', () => {
-    expect(loanCurrencyCode(regions, 'A', 'EUR', 'INR')).toBe('EUR');
-    expect(loanCurrencyCode(regions, 'B', 'EUR', 'INR')).toBe('INR');
-  });
-  it('falls back to the secondary currency for unknown or missing regions', () => {
-    expect(loanCurrencyCode(regions, 'Z', 'EUR', 'INR')).toBe('INR');
-    expect(loanCurrencyCode(regions, undefined, 'EUR', 'INR')).toBe('INR');
-    expect(loanCurrencyCode(undefined, 'A', 'EUR', 'INR')).toBe('INR');
   });
 });
 

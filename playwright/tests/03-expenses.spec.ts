@@ -137,11 +137,8 @@ test.describe('Expenses Page', () => {
     await expect(page.locator('[data-testid^="group-"][data-status="onTrack"]')).toHaveCount(0);
   });
 
-  test('region filter in the list header shows a filtered subtotal', async ({ page }) => {
-    const tabs = page.getByTestId('expenses-region-tabs');
-    if (await tabs.count() === 0) test.skip(true, 'single-region data');
-    await tabs.getByRole('tab').first().click();
-    await expect(page.getByTestId('expenses-region-total')).toBeVisible();
+  test('has no region filter (euro only)', async ({ page }) => {
+    await expect(page.getByTestId('expenses-region-tabs')).toHaveCount(0);
   });
 
   test('PDF export button exists on the Expenses page', async ({ page }) => {

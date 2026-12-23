@@ -340,8 +340,11 @@ export interface ConfigDropdowns {
 }
 
 export interface AppSettings {
-  eurToInrRate: number;
+  /** Legacy (secondary = base x rate): only read by the euro-only migration. */
+  eurToInrRate?: number;
   displayCurrency: 'EUR' | 'INR';
+  /** 2 = euro-only migration done. */
+  schemaVersion?: number;
   appName: string;
   users: UserAccount[];
   configDropdowns: ConfigDropdowns;
@@ -356,7 +359,8 @@ export interface AppData {
   activePeriodId: string;
   savingsGoals: SavingsGoal[];
   savingsStatus: SavingsStatus[];
-  indiaExpenses: IndiaExpense[];
+  /** Legacy secondary-region list: converted into `expenses` by the euro-only migration, then cleared. */
+  indiaExpenses?: IndiaExpense[];
   loanTransactions: LoanTransaction[];
   homeLoan: HomeLoanCalculator;
   constructionTransactions: ConstructionTransaction[];

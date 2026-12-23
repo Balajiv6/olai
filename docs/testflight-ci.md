@@ -7,6 +7,7 @@ so that a workflow edited on another branch cannot read them.
 What it does: on a GitHub macOS runner (Xcode 26) it builds the web app, generates the Capacitor iOS project, signs it
 with Apple's cloud-managed signing through an App Store Connect API key, and uploads the build to TestFlight.
 Runs only when you start it by hand (Actions tab > iOS TestFlight > Run workflow).
+The Android counterpart (APK for family testing) is described in `docs/android-apk.md`.
 
 ## Costs
 - Apple Developer Program: 99 USD per year (local price shown at enrolment). Xcode Cloud is not used.
@@ -33,8 +34,15 @@ Runs only when you start it by hand (Actions tab > iOS TestFlight > Run workflow
 Never put the key, Team ID or `.p8` in the repository, an issue or a chat.
 
 ## Known limits of the first version
-- HealthKit capability and entitlement are not added, so step counts from Apple Health will not work yet (typing steps
-  works). Adding it needs the capability on the App ID and an entitlements file.
+- HealthKit: the workflow writes `App/App.entitlements` (`com.apple.developer.healthkit`, and
+  `com.apple.developer.healthkit.access` as an empty array) and points the App target at it. The App ID must also have
+  the HealthKit capability: Certificates, Identifiers & Profiles > Identifiers > the app's ID > Capabilities > HealthKit.
+  Export uses automatic signing with `-allowProvisioningUpdates` and the API key, which should enable the capability and
+  regenerate the profile by itself; if the export fails with a missing-entitlement error, tick HealthKit on the App ID by
+  hand and re-run. In the app, Fitness > Steps shows "Connect Apple Health"; until it is allowed, steps are typed in.
+  Not verified on a device yet. The archive is ad-hoc signed so the entitlements are embedded; export re-signs it.
+- The camera and photo library usage descriptions (profile photo) are written into Info.plist; without them iOS closes
+  the app the moment the camera opens.
 - Face ID, voice and local notifications use the usage descriptions the workflow writes into Info.plist.
 - The iOS project is regenerated on every run (`client/ios` is gitignored), so any manual Xcode change is lost.
 - Not verified: that cloud-managed signing creates the distribution certificate on its own. If the archive or export

@@ -79,8 +79,7 @@ describe('goal month helpers', () => {
 
 const base = {
   income: [{ name: 'A', salary: 3000, benefits: [{ name: 'Card', amount: 200 }] }, { name: 'B', salary: 1000, benefits: [], foodCard: 50 }],
-  expenses: [{ name: 'Rent', amounts: { p1: 1000 }, source: 'salary' }, { name: 'Food', amounts: { p1: 300 }, source: 'both' }],
-  indiaExpenses: [{ name: 'Food', amount: 900 }],
+  expenses: [{ name: 'Rent', amounts: { p1: 1000 }, source: 'salary' }, { name: 'Food', amounts: { p1: 310 }, source: 'both' }],
   actualExpenses: [] as { name: string; planned: number; actual: number | null; month: string }[],
   activePeriodId: 'p1',
   expensePeriods: [{ id: 'p1', label: 'P1' }],
@@ -88,35 +87,35 @@ const base = {
 };
 
 describe('monthlySavingsCapacity', () => {
-  it('is income (salary + benefits, legacy foodCard only without benefits) minus region 1 and converted region 2 expenses', () => {
-    // income 3200 + 1050 = 4250; expenses 1300 + 900/90 = 1310
-    expect(monthlySavingsCapacity(base as never, 90)).toBe(2940);
+  it('is income (salary + benefits, legacy foodCard only without benefits) minus the planned expenses', () => {
+    // income 3200 + 1050 = 4250; expenses 1000 + 310 = 1310 (same total the old two-region fixture gave)
+    expect(monthlySavingsCapacity(base as never)).toBe(2940);
   });
   it('never goes negative and falls back to the last period', () => {
-    expect(monthlySavingsCapacity({ ...base, activePeriodId: '' } as never, 90)).toBe(2940);
-    expect(monthlySavingsCapacity({ ...base, income: [] } as never, 90)).toBe(0);
-    expect(monthlySavingsCapacity({} as never, 90)).toBe(0);
+    expect(monthlySavingsCapacity({ ...base, activePeriodId: '' } as never)).toBe(2940);
+    expect(monthlySavingsCapacity({ ...base, income: [] } as never)).toBe(0);
+    expect(monthlySavingsCapacity({} as never)).toBe(0);
   });
 });
 
 describe('monthSavings', () => {
   const april = dayjs('2030-04-15');
   it('uses planned expenses when no actuals are entered', () => {
-    const r = monthSavings(base as never, 90, april);
+    const r = monthSavings(base as never, april);
     expect(r).toMatchObject({ planned: 500, actual: 200, leftForSavings: 2940, achievable: true, difference: 300, planAchieved: false });
   });
   it('uses actual expenses (MMMM YYYY key) when any are entered', () => {
     const data = { ...base, actualExpenses: [{ name: 'Rent', planned: 1000, actual: 4000, month: 'April 2030' }] };
-    const r = monthSavings(data as never, 90, april);
+    const r = monthSavings(data as never, april);
     expect(r.leftForSavings).toBe(250);
     expect(r.achievable).toBe(false);
   });
   it('flags an achieved plan and handles months without a plan', () => {
     const data = { ...base, savingsGoals: [goal({ monthlyPlan: [{ month: '2030-04-01T00:00:00.000Z', amount: 100 }], actualPlan: [{ month: '2030-04-01T00:00:00.000Z', amount: 150 }] })] };
-    expect(monthSavings(data as never, 90, april).planAchieved).toBe(true);
-    const none = monthSavings(base as never, 90, dayjs('2031-01-01'));
+    expect(monthSavings(data as never, april).planAchieved).toBe(true);
+    const none = monthSavings(base as never, dayjs('2031-01-01'));
     expect(none).toMatchObject({ planned: 0, actual: 0, planAchieved: false, achievable: true });
-    expect(monthSavings({} as never, 90, april).leftForSavings).toBe(0);
+    expect(monthSavings({} as never, april).leftForSavings).toBe(0);
   });
 });
 
@@ -308,7 +307,7 @@ describe('v10 month helpers', () => {
 describe('monthSavings ignores dropped goals', () => {
   it('leaves a dropped goal out of planned and actual totals', () => {
     const g = (id: string, droppedAt?: string): SavingsGoal => ({ id, title: id, targetAmount: 100, priority: 1, isAchieved: false, remainingAmount: 100, amountSavedSoFar: 0, currency: 'EUR', monthlyPlan: [{ month: '2031-05-01T00:00:00.000Z', amount: 40 }], actualPlan: [{ month: '2031-05-01T00:00:00.000Z', amount: 10 }], droppedAt });
-    const r = monthSavings({ savingsGoals: [g('a'), g('b', '2031-01-01T00:00:00Z')], income: [], expenses: [], indiaExpenses: [], actualExpenses: [] }, 1, dayjs('2031-05-10'));
+    const r = monthSavings({ savingsGoals: [g('a'), g('b', '2031-01-01T00:00:00Z')], income: [], expenses: [], actualExpenses: [] }, dayjs('2031-05-10'));
     expect(r).toMatchObject({ planned: 40, actual: 10 });
   });
 });

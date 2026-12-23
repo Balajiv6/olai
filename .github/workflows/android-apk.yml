@@ -1,0 +1,188 @@
+name: Android APK
+
+# Manual only: Actions tab > "Android APK" > Run workflow.
+# Builds the Capacitor Android wrapper (client/) on a GitHub Ubuntu runner and uploads an installable .apk as a
+# workflow artifact. Signed release build when the four ANDROID_* secrets exist, debug-signed build otherwise.
+# See docs/android-apk.md for the one-time setup. Runs from main only. Nothing is published anywhere.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
+
+jobs:
+  build-apk:
+    # Builds come from main only. Restrict the "android-apk" environment to main as well (docs/android-apk.md).
+    # If that environment does not exist yet GitHub creates it empty: the job still runs, with no secrets, so it
+    # produces a debug APK.
+    if: github.ref == 'refs/heads/main'
+    environment: android-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Optional. All four present = signed release build. Never commit these values.
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Capacitor 8 builds with Java 21 (its Android library sets source/target 21), compileSdk 36, minSdk 24.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Decide build type
+        id: mode
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] \
+             && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "type=release" >> "$GITHUB_OUTPUT"
+          else
+            echo "type=debug" >> "$GITHUB_OUTPUT"
+            echo "::warning::Signing secrets not (all) set: building a DEBUG-signed APK. See docs/android-apk.md."
+          fi
+
+      - name: Install client dependencies
+        working-directory: client
+        run: npm install --legacy-peer-deps
+
+      - name: Build web assets
+        working-directory: client
+        run: npm run build
+
+      - name: Generate the Android project
+        working-directory: client
+        run: |
+          npx cap add android
+          npx @capacitor/assets generate --android
+          npx cap sync android
+          # Native plugins that have an Android side must be wired in. (The HealthKit plugin is iOS only.)
+          for p in capacitor-community-sqlite capacitor-native-biometric capacitor-community-speech-recognition capacitor-local-notifications; do
+            grep -q "$p" android/capacitor.settings.gradle || { echo "::error::Native plugin $p is missing from the Android project"; exit 1; }
+          done
+
+      - name: Patch applicationId, version and permissions
+        working-directory: client
+        run: |
+          APP_ID=$(sed -n "s/.*appId: *'\([^']*\)'.*/\1/p" capacitor.config.ts | head -1)
+          [ -n "$APP_ID" ] || { echo "::error::appId not found in capacitor.config.ts"; exit 1; }
+          VERSION_NAME=$(node -p "require('./package.json').version")
+          GRADLE=android/app/build.gradle
+          # cap add already uses appId for namespace and applicationId. Fail loudly if that ever changes.
+          grep -Eq "applicationId[ =]+\"$APP_ID\"" "$GRADLE" || { echo "::error::applicationId in build.gradle is not $APP_ID"; exit 1; }
+          grep -Eq "namespace[ =]+\"$APP_ID\"" "$GRADLE" || { echo "::error::namespace in build.gradle is not $APP_ID"; exit 1; }
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"$VERSION_NAME\"/" "$GRADLE"
+          grep -E "versionCode|versionName" "$GRADLE"
+
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          add_perm() {
+            grep -q "android.permission.$1\"" "$MANIFEST" || \
+              sed -i "s#<application#<uses-permission android:name=\"android.permission.$1\" />\n    <application#" "$MANIFEST"
+          }
+          add_perm INTERNET
+          add_perm CAMERA            # profile photo
+          add_perm RECORD_AUDIO      # voice entry (the speech plugin also declares it)
+          add_perm USE_BIOMETRIC     # fingerprint / face unlock (the biometric plugin does not declare it)
+          # Notification permissions (POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM) come from the local-notifications plugin.
+          # Camera is optional hardware: do not hide the app from devices without one.
+          grep -q 'hardware.camera' "$MANIFEST" || \
+            sed -i 's#<application#<uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application#' "$MANIFEST"
+          grep -n "uses-permission\|uses-feature" "$MANIFEST"
+
+      - name: Write the signing keystore and Gradle init script
+        if: steps.mode.outputs.type == 'release'
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keys/olai.jks"
+          chmod 600 "$RUNNER_TEMP/keys/olai.jks"
+          # The init script holds no secret: it reads the values from environment variables at build time.
+          cat > "$RUNNER_TEMP/keys/signing.init.gradle" <<'EOF'
+          allprojects {
+            afterEvaluate { p ->
+              if (p.plugins.hasPlugin('com.android.application')) {
+                p.android {
+                  signingConfigs {
+                    olaiRelease {
+                      storeFile file(System.getenv('OLAI_KEYSTORE_FILE'))
+                      storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                      keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                      keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+                    }
+                  }
+                  buildTypes { release { signingConfig signingConfigs.olaiRelease } }
+                }
+              }
+            }
+          }
+          EOF
+          chmod 600 "$RUNNER_TEMP/keys/signing.init.gradle"
+
+      - name: Build the APK
+        working-directory: client/android
+        env:
+          OLAI_KEYSTORE_FILE: ${{ runner.temp }}/keys/olai.jks
+        run: |
+          chmod +x gradlew
+          if [ "${{ steps.mode.outputs.type }}" = "release" ]; then
+            ./gradlew --no-daemon -I "$RUNNER_TEMP/keys/signing.init.gradle" assembleRelease
+          else
+            ./gradlew --no-daemon assembleDebug
+          fi
+
+      - name: Name the APK and write the job summary
+        id: apk
+        run: |
+          TYPE="${{ steps.mode.outputs.type }}"
+          VERSION=$(node -p "require('./client/package.json').version")
+          SRC=$(ls client/android/app/build/outputs/apk/"$TYPE"/*.apk | head -1)
+          NAME="olai-${VERSION}-build${{ github.run_number }}-${TYPE}.apk"
+          mkdir -p dist-apk
+          cp "$SRC" "dist-apk/$NAME"
+          SIZE=$(stat -c%s "dist-apk/$NAME")
+          SHA=$(sha256sum "dist-apk/$NAME" | cut -d' ' -f1)
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Olai Android APK"
+            echo
+            echo "- File: \`$NAME\`"
+            echo "- Size: $((SIZE / 1024)) KB"
+            echo "- SHA-256: \`$SHA\`"
+            echo "- Build type: **$TYPE**"
+            echo
+            if [ "$TYPE" = "release" ]; then
+              echo "Signed with your own keystore. Updates install over older builds only if they are signed with the **same** keystore: keep it forever."
+            else
+              echo "**Debug-signed** (the signing secrets are not set). Fine for testers. A later build signed with a different key cannot be installed over this one: the tester must uninstall first, which deletes the app's data."
+            fi
+            echo
+            echo "### Install"
+            echo "1. Download the artifact \`olai-android-apk-${{ github.run_number }}\` from this run (bottom of this page) and unzip it."
+            echo "2. Send the \`.apk\` to the phone (private chat or private drive link, never public)."
+            echo "3. Open it on the phone and allow installing from that app when asked. Play Protect may warn about an unknown app: choose Install anyway."
+            echo "4. Compare the SHA-256 above if you want to be sure the file is untouched."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Private repo: only people with repo access can download artifacts (GitHub login needed). Deliberately no
+      # GitHub Release, so no write permission is needed and nothing can become public.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: olai-android-apk-${{ github.run_number }}
+          path: dist-apk/${{ steps.apk.outputs.name }}
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"

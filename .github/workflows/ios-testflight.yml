@@ -119,12 +119,15 @@ jobs:
           xcodebuild archive "${TARGET[@]}" -scheme App -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Olai.xcarchive" \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_ALLOWED=NO \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}"
-        # Ad-hoc signed ("-") on purpose: a real signature here needs a development profile, which needs a registered
-        # device. The ad-hoc signature still embeds the entitlements (HealthKit) in the binary; the export step below
-        # re-signs with the distribution certificate and keeps them.
+          # Archived unsigned: signing here needs a development profile, which needs a registered device, and Xcode
+          # refuses ad-hoc signing for device builds. codesign does allow it, so stamp the entitlements (HealthKit)
+          # onto the built app; the export step re-signs with the distribution certificate and keeps them.
+          APP="$RUNNER_TEMP/Olai.xcarchive/Products/Applications/App.app"
+          codesign --force --sign - --entitlements App/App.entitlements "$APP"
+          codesign -d --entitlements - "$APP" | grep -q com.apple.developer.healthkit
 
       - name: Export and upload to TestFlight
         run: |

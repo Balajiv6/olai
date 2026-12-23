@@ -616,6 +616,7 @@ body{background:radial-gradient(900px 520px at 5% -10%,color-mix(in srgb,var(--p
 .pp-modal__close:hover{background:var(--pp-surface-2);color:var(--pp-ink)}
 .pp-modal__body{padding:var(--pp-sp-2) var(--pp-sp-5) var(--pp-sp-5);overflow-y:auto;flex:1 1 auto}
 .pp-modal__footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--pp-sp-2);padding:var(--pp-sp-3) var(--pp-sp-5);border-top:1px solid var(--pp-line);background:var(--pp-sheet)}
+.pp-modal:not(.pp-modal--sheet) .pp-modal__footer{border-radius:0 0 var(--pp-r-lg) var(--pp-r-lg)}
 .pp-modal__grabber{width:36px;height:4px;border-radius:2px;background:var(--pp-line);margin:var(--pp-sp-2) auto 0;touch-action:none;cursor:grab}
 .pp-modal__grab-zone{touch-action:none}
 .pp-modal--sheet{align-items:flex-end;padding:0}

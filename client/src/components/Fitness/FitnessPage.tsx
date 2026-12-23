@@ -1,208 +1,196 @@
-import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { App, Button } from 'antd';
-import { AimOutlined, BellOutlined, CalendarOutlined, FireOutlined, HeartOutlined } from '@ant-design/icons';
+import { Button, message as antMessage } from 'antd';
+import Icon, { CalendarOutlined, CheckOutlined, HeartOutlined, PlusOutlined, RightOutlined, AimOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useAppData } from '../../context/AppContext';
 import { useNow } from '../../hooks/useNow';
-import { useResponsive } from '../../hooks/useResponsive';
-import { Chip, EmptyState, ErrorState, GlassHeader, Skeleton } from '../ui';
-import ReminderService from '../../services/ReminderService';
+import { EmptyState, ErrorState, GlassHeader, Skeleton } from '../ui';
 import { useFitnessModel } from './useFitnessModel';
-import TodayHero, { HeroSkeleton, type SheetName } from './TodayHero';
-import QuickBar from './QuickBar';
-import CoachStrip from './CoachStrip';
-import PlanTimeline from './PlanTimeline';
-import WeightCard from './WeightCard';
-import WeekCard from './WeekCard';
-import StepsSheet from './StepsSheet';
-import WaterSheet from './WaterSheet';
-import WeightSheet from './WeightSheet';
-import TargetsSheet from './TargetsSheet';
+import { DumbbellIcon, WalkingInCircleIcon, DropletIcon } from './FitnessIcons';
 import RemindersSheet from './RemindersSheet';
-import { nextBestAction, type CoachCta } from '../../utils/fitnessHub';
-import { DEFAULT_REMINDERS } from '../../constants/fitness';
-import AreaGoals from '../Goals/AreaGoals';
 import PlansSheet from './plan/PlansSheet';
-import TargetsTile from './TargetsTile';
+import GoalSheet, { useSaveGoal } from './simple/GoalSheet';
+import GoalDetailsSheet from './simple/GoalDetailsSheet';
+import PlanSheet, { toggleWorkout } from './simple/PlanSheet';
+import WalkSheet from './simple/WalkSheet';
+import TodayWeightSheet from './simple/TodayWeightSheet';
+import { formatInt, formatKg, formatVolumeL } from './simple/format';
+import { goalFraction } from '../../utils/fitnessGoal';
+import { dayKey, isWorkoutDone, parseDayKey, plannedForDate, stepsForDay, weekKeys } from '../../utils/fitnessHub';
 import './fitness.css';
+import './simple/simple.css';
 
-const SHEETS: SheetName[] = ['steps', 'water', 'weight', 'diet', 'workout', 'targets', 'reminders', 'plans'];
-const celebrated = new Set<string>();
+type Sheet = 'setup' | 'goal' | 'plan' | 'plans' | 'steps' | 'weight' | 'reminders';
+/** Old links (dashboard, quick add, redirects, reminders) keep working. */
+const ALIASES: Record<string, Sheet> = { setup: 'setup', goal: 'goal', targets: 'setup', plan: 'plan', plans: 'plans', diet: 'plans', workout: 'plans', steps: 'steps', weight: 'weight', reminders: 'reminders' };
 
-function FitnessSkeleton() {
-  const { t } = useTranslation();
-  return (
-    <div className="ft" aria-busy="true" data-testid="fitness-loading">
-      <div role="status" aria-label={t('ui.loading')} className="ft-skel">
-        <Skeleton />
-        <div className="ft-card ft-hero"><HeroSkeleton /></div>
-        <div className="pp-skeleton__card" style={{ height: 72 }} />
-        <div className="pp-skeleton__card" style={{ height: 180 }} />
-      </div>
-    </div>
-  );
-}
+const GlassOfWater = () => (
+  <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 3h14l-1.8 17a1 1 0 0 1-1 .9H7.8a1 1 0 0 1-1-.9L5 3z" />
+    <path d="M6.2 11c2-1.4 3.8 1.2 5.8 0s3.8-1.4 5.8 0" />
+  </svg>
+);
+const Scale = () => (
+  <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="3" width="18" height="18" rx="5" />
+    <path d="M7.5 10a6 6 0 0 1 9 0M12 11.5l2-3" />
+  </svg>
+);
+const bar = (fraction: number) => <span className="fs-bar" aria-hidden="true"><i style={{ width: `${Math.round(Math.min(1, Math.max(0, fraction)) * 100)}%` }} /></span>;
 
 export default function FitnessPage() {
   const { t, i18n } = useTranslation();
-  const { message } = App.useApp();
   const navigate = useNavigate();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const { data, loading, error, fetchData } = useAppData();
-  const { isMobile, isTablet } = useResponsive();
   const now = useNow();
   const m = useFitnessModel(now);
-  const [needsPermission, setNeedsPermission] = useState(false);
-
-  const master = !!m.prefs.reminders?.master;
-  useEffect(() => {
-    let alive = true;
-    if (!master) { setNeedsPermission(false); return undefined; }
-    ReminderService.checkPermission().then((p) => { if (alive) setNeedsPermission(p === 'prompt' || p === 'denied'); });
-    return () => { alive = false; };
-  }, [master]);
-
-  const raw = params.get('sheet');
-  const sheet = (SHEETS as string[]).includes(raw || '') ? (raw as SheetName) : null;
-  const rawDate = params.get('date');
-  const dateKey = rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) && rawDate <= m.key ? rawDate : m.key;
-
-  const openSheet = (s: SheetName, date?: string) => {
-    const next = new URLSearchParams(params);
-    next.set('sheet', s);
-    if (date) next.set('date', date); else next.delete('date');
-    setParams(next, { state: { ppSheet: true } });
-  };
-  const closeSheet = () => {
-    if ((location.state as { ppSheet?: boolean } | null)?.ppSheet) { navigate(-1); return; }
-    const next = new URLSearchParams(params);
-    next.delete('sheet');
-    next.delete('date');
-    next.delete('tab');
-    setParams(next, { replace: true });
-  };
-
-  const addGlass = () => {
-    const amount = m.glassMl;
-    void m.setDay(m.key, (prev) => ({ waterMl: (prev.waterMl || 0) + amount }));
-    message.open({
-      key: 'ft-water', duration: 5, type: 'success',
-      content: (
-        <span>
-          {t('fitnessHub.waterAdded', { ml: amount })}{' '}
-          <Button type="link" size="small" data-testid="water-toast-undo" onClick={() => { void m.setDay(m.key, (prev) => ({ waterMl: Math.max(0, (prev.waterMl || 0) - amount) })); message.destroy('ft-water'); }}>
-            {t('fitnessHub.undo')}
-          </Button>
-        </span>
-      ),
-    });
-  };
-
-  // One success message per ring per day when a target is first reached while the page is open.
-  const p = m.progress;
-  const reached = { steps: (p.steps.fraction ?? 0) >= 1, water: (p.water.fraction ?? 0) >= 1, workout: p.workout.done };
-  const prev = useRef<typeof reached | null>(null);
-  useEffect(() => {
-    if (prev.current) {
-      (Object.keys(reached) as (keyof typeof reached)[]).forEach((k) => {
-        const id = `${m.key}:${k}`;
-        if (reached[k] && !prev.current?.[k] && !celebrated.has(id)) {
-          celebrated.add(id);
-          message.success(t('fitnessHub.goalReached', { name: t(`fitnessHub.ring${k[0].toUpperCase()}${k.slice(1)}`) }));
-        }
-      });
-    }
-    prev.current = reached;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `reached` is derived from the three booleans below
-  }, [reached.steps, reached.water, reached.workout, m.key]);
+  const saveGoal = useSaveGoal();
+  const [toast, toastHolder] = antMessage.useMessage();
 
   if (!data) {
-    if (loading) return <FitnessSkeleton />;
+    if (loading) return <div className="ft" aria-busy="true" data-testid="fitness-loading"><Skeleton /></div>;
     if (error) return <div className="ft"><ErrorState message={t('fitnessHub.loadError')} onRetry={() => { void fetchData(); }} /></div>;
     return <div className="ft" data-testid="fitness-no-data"><EmptyState icon={<HeartOutlined />} title={t('fitnessPage.noData')} /></div>;
   }
 
   const locale = data.settings?.locale || i18n.language;
-  const ringSize = isMobile ? 148 : isTablet ? 176 : 200;
-  const dateLabel = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
-  const prof = m.profile;
-  const hasProfile = !!(prof.sex && prof.age && prof.heightCm);
-  const wTimes = m.prefs.reminders?.water;
-  const enabledFractions = [p.steps.fraction, p.water.fraction, p.calories.fraction !== null && (m.meals.length > 0 || p.calories.value > 0) ? Math.min(p.calories.fraction, p.calories.over ? 0 : 1) : null, p.workout.fraction];
-  const enabled = enabledFractions.filter((f): f is number => f !== null);
-  const action = nextBestAction({
-    now, hasTargets: m.hasTargets, hasProfile,
-    workout: { planned: m.planned.length > 0, done: m.workoutDone, name: m.planned.map((w) => w.name).join(', '), time: m.prefs.reminders?.workout?.time ?? DEFAULT_REMINDERS.workout.time },
-    waterFraction: p.water.fraction,
-    steps: { fraction: p.steps.fraction, remaining: Math.max(0, m.stepGoal - p.steps.value) },
-    meals: m.meals.map((x) => ({ id: x.id, name: x.name, time: x.time, done: (m.dayLog?.mealsDone || []).includes(x.id) })),
-    allMet: enabled.length > 0 && enabled.every((f) => f >= 1),
-    window: wTimes?.start && wTimes.end ? { start: wTimes.start, end: wTimes.end } : undefined,
-  });
-
-  const onCta = (cta: CoachCta) => {
-    if (cta === 'targets') openSheet('targets');
-    else if (cta === 'workout') openSheet('workout');
-    else if (cta === 'drink') addGlass();
-    else if (cta === 'walk') openSheet('steps');
-    else openSheet('diet');
+  const goal = m.prefs.goal;
+  const sheet: Sheet | null = ALIASES[params.get('sheet') || ''] ?? null;
+  const openSheet = (s: Sheet) => {
+    const next = new URLSearchParams(params);
+    next.set('sheet', s);
+    setParams(next, { state: { ppSheet: true }, replace: !!sheet });
+  };
+  const closeSheet = () => {
+    if ((location.state as { ppSheet?: boolean } | null)?.ppSheet) { navigate(-1); return; }
+    const next = new URLSearchParams(params);
+    next.delete('sheet');
+    setParams(next, { replace: true });
   };
 
-  const pill = (
-    <span className="ft-pill">
-      <span className="ft-pill__date"><CalendarOutlined aria-hidden="true" /><span>{dateLabel}</span></span>
-      {m.streak > 0 && (
-        <span data-testid="fitness-streak"><Chip tone="accent" icon={<FireOutlined />}>{t('fitnessHub.streak', { count: m.streak })}</Chip></span>
-      )}
-    </span>
-  );
+  const started = !!goal && goal.startDate <= m.key;
+  const latest = [...m.entries].filter((e) => e.weight).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const nowKg = latest?.weight ?? goal?.currentKg ?? 0;
+  const weighedToday = !!latest && dayKey(new Date(latest.date)) === m.key;
+  const water = m.dayLog?.waterMl || 0;
+  const meals = m.meals;
+  const eaten = m.dayLog?.mealsDone || [];
+  const longDate = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
 
-  const actions = (
-    <>
-      <button type="button" className="ft-hdrbtn pp-expbtn" aria-label={t('fitnessHub.reminders')} title={t('fitnessHub.reminders')} data-testid="fitness-reminders-open" onClick={() => openSheet('reminders')}>
-        <BellOutlined />
-        <span className="pp-expbtn__label">{t('fitnessHub.reminders')}</span>
-        {needsPermission && <span className="ft-hdrbtn__dot" aria-hidden="true" />}
-        {needsPermission && <span className="pp-sr">{t('fitnessHub.remNeedsPermission')}</span>}
-      </button>
-      <button type="button" className="ft-hdrbtn pp-expbtn" aria-label={t('fitnessHub.targets')} title={t('fitnessHub.targets')} data-testid="fitness-targets-open" onClick={() => openSheet('targets')}>
-        <AimOutlined />
-        <span className="pp-expbtn__label">{t('fitnessHub.targets')}</span>
-      </button>
-    </>
+  const addGlass = () => {
+    void m.setDay(m.key, (prev) => ({ waterMl: (prev.waterMl || 0) + m.glassMl }));
+    void toast.success(t('fitnessHub.waterAdded', { ml: m.glassMl }));
+  };
+
+  const row = (id: string, icon: React.ReactNode, text: React.ReactNode, action: React.ReactNode) => (
+    <li className="fs-row" data-testid={`row-${id}`}>
+      <span className="fs-row__icon" aria-hidden="true">{icon}</span>
+      <span className="fs-row__text">{text}</span>
+      {action}
+    </li>
+  );
+  const action = (id: string, label: string, icon: React.ReactNode, onClick: () => void, on = false) => (
+    <Button shape="circle" className="fs-action" type={on ? 'primary' : 'default'} icon={icon} aria-label={label} title={label} data-testid={id} onClick={onClick} />
+  );
+  const planLink = (id: string, done: boolean, text: string) => (
+    <button key={id} type="button" className="fs-link" data-testid={`plan-row-${id}`} onClick={() => openSheet('plan')}>
+      <span>{done ? <CheckOutlined aria-label={t('fitGoal.done')} /> : '○'} {text}</span>
+      <RightOutlined aria-hidden="true" />
+    </button>
   );
 
   return (
-    <div className="ft" data-testid="fitness-page">
-      <GlassHeader testId="fitness-header" className="ft-header" title={t('fitnessHub.title')} pill={pill} actions={actions} />
-      <div className="ft-quickwrap">
-        <QuickBar onWater={addGlass} onWaterSheet={() => openSheet('water')} onWalk={() => openSheet('steps')} onWeight={() => openSheet('weight')} onMeal={() => openSheet('diet')} />
-      </div>
-      <CoachStrip action={action} locale={locale} onCta={onCta} />
-      <TodayHero m={m} locale={locale} ringSize={ringSize} onOpen={openSheet} />
-      <TargetsTile m={m} locale={locale} onOpen={() => openSheet('targets')} />
-      <WeightCard m={m} now={now} locale={locale} onOpen={openSheet} />
-      <PlanTimeline m={m} locale={locale} onOpen={openSheet} />
-      <WeekCard m={m} locale={locale} onOpenDate={(k) => openSheet('steps', k)} />
-      <section className="ft-goals" data-testid="fitness-goals">
-        <h2 className="ft-goals__title">{t('goals.fitnessTitle')}</h2>
-        <AreaGoals area="fitness" locale={locale} />
-      </section>
-      <p className="ft-note" data-testid="fitness-estimate-note">{t('fitnessHub.estimateNote')}</p>
+    <div className="ft fs-page" data-testid="fitness-page">
+      {toastHolder}
+      <GlassHeader
+        testId="fitness-header" className="ft-header" title={t('fitnessHub.title')}
+        pill={<span className="ft-pill"><span className="ft-pill__date"><CalendarOutlined aria-hidden="true" /><span>{longDate}</span></span></span>}
+      />
 
-      {sheet === 'steps' && <StepsSheet m={m} dateKey={dateKey} locale={locale} onClose={closeSheet} />}
-      {sheet === 'water' && <WaterSheet m={m} locale={locale} onClose={closeSheet} onOpenSheet={openSheet} />}
-      {sheet === 'weight' && <WeightSheet m={m} locale={locale} onClose={closeSheet} />}
-      {sheet === 'targets' && <TargetsSheet m={m} now={now} locale={locale} onClose={closeSheet} />}
-      {sheet === 'reminders' && <RemindersSheet m={m} now={now} locale={locale} onClose={closeSheet} />}
-      {(sheet === 'plans' || sheet === 'diet' || sheet === 'workout') && (
-        <PlansSheet
-          key={sheet} m={m} now={now} locale={locale} initialTab={sheet === 'workout' || params.get('tab') === 'workout' ? 'workout' : 'diet'}
-          onClose={closeSheet} onOpenTargets={() => openSheet('targets')}
-        />
+      {!goal && (
+        <section className="ft-card fs-card fs-empty" data-testid="fitness-empty">
+          <AimOutlined className="fs-empty__icon" aria-hidden="true" />
+          <h2 className="ft-card__title">{t('fitGoal.noGoal')}</h2>
+          <p className="ft-muted">{t('fitGoal.noGoalDesc')}</p>
+          <Button type="primary" size="large" icon={<PlusOutlined />} onClick={() => openSheet('setup')} data-testid="goal-add">{t('fitGoal.addGoal')}</Button>
+        </section>
       )}
+
+      {goal && (
+        <button type="button" className="ft-card fs-card fs-goal" data-testid="goal-card" onClick={() => openSheet('goal')}>
+          <span className="fs-between">
+            <b>{t(`fitGoal.title_${goal.kind}`, { kg: formatKg(Math.abs(goal.currentKg - goal.targetKg), locale) })}</b>
+            <RightOutlined aria-hidden="true" />
+          </span>
+          <span className="ft-muted">{t('fitGoal.nowGoal', { now: formatKg(nowKg, locale), goal: formatKg(goal.targetKg, locale) })}</span>
+          {goal.kind !== 'fit' && bar(goalFraction(goal, nowKg))}
+        </button>
+      )}
+
+      {goal && !started && (
+        <section className="ft-card fs-card fs-empty" data-testid="fitness-waiting">
+          <p>{t('fitGoal.startsOn', { date: new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(parseDayKey(goal.startDate)) })}</p>
+          <Button onClick={() => { saveGoal({ ...goal, startDate: m.key }, false); }} data-testid="goal-start-today">{t('fitGoal.startNow')}</Button>
+        </section>
+      )}
+
+      {goal && started && (
+        <>
+          <section className="ft-card fs-card" data-testid="today-progress">
+            <h2 className="ft-card__title">{t('fitGoal.progress')}</h2>
+            <ul className="fs-rows">
+              {row('steps', <WalkingInCircleIcon />,
+                <>{t('fitGoal.stepsOf', { value: formatInt(m.steps.steps, locale), target: formatInt(m.stepGoal, locale) })}{bar(m.steps.steps / m.stepGoal)}</>,
+                action('progress-walk', t('fitGoal.walk'), <WalkingInCircleIcon />, () => openSheet('steps')))}
+              {row('water', <DropletIcon />,
+                <>{formatVolumeL(water, locale)} / {formatVolumeL(m.waterTarget ?? 0, locale)}{bar(water / (m.waterTarget || 1))}</>,
+                action('progress-water', t('fitGoal.glass'), <Icon component={GlassOfWater} />, addGlass))}
+              {row('gym', <DumbbellIcon />,
+                m.planned.length ? m.planned.map((w) => w.name).join(', ') : t('fitGoal.restDay'),
+                m.planned.length ? action('progress-gym', t('fitGoal.markWorkout'), <CheckOutlined />, () => m.planned.forEach((w) => toggleWorkout(m, w.dayId)), m.workoutDone) : null)}
+              {row('weight', <Icon component={Scale} />,
+                <>{t('fitGoal.weightToday')}{weighedToday ? `: ${formatKg(nowKg, locale)} kg` : ''}</>,
+                action('progress-weight', t('fitGoal.enter'), <Icon component={Scale} />, () => openSheet('weight')))}
+            </ul>
+          </section>
+
+          <section className="ft-card fs-card" data-testid="today-plan">
+            <h2 className="ft-card__title">{t('fitGoal.plan')}</h2>
+            {meals.map((x) => planLink(x.id, eaten.includes(x.id), x.name))}
+            {m.planned.map((w) => planLink(w.dayId, isWorkoutDone(m.dayLog, w), w.name))}
+          </section>
+
+          <section className="ft-card fs-card" data-testid="week-card">
+            <h2 className="ft-card__title">{t('fitGoal.week')}</h2>
+            <div className="fs-week">
+              {weekKeys(now).map((key) => {
+                const planned = plannedForDate(m.plans, parseDayKey(key));
+                const log = m.log?.[key];
+                const done = key >= goal.startDate && key <= m.key
+                  && ((planned.length > 0 && planned.every((w) => isWorkoutDone(log, w))) || stepsForDay(log, m.sessions, key).steps >= m.stepGoal);
+                return (
+                  <span key={key} className={`${done ? 'done' : ''}${key === m.key ? ' today' : ''}`}>
+                    {new Intl.DateTimeFormat(locale, { weekday: 'narrow' }).format(parseDayKey(key))}
+                  </span>
+                );
+              })}
+            </div>
+          </section>
+          <p className="ft-note">{t('fitGoal.estimate')}</p>
+        </>
+      )}
+
+      {sheet === 'setup' && <GoalSheet goal={goal} locale={locale} onClose={closeSheet} />}
+      {sheet === 'goal' && goal && <GoalDetailsSheet m={m} goal={goal} nowKg={nowKg} locale={locale} onClose={closeSheet} onChange={() => openSheet('setup')} onReminders={() => openSheet('reminders')} />}
+      {sheet === 'plan' && goal && <PlanSheet m={m} locale={locale} onClose={closeSheet} onEdit={() => openSheet('plans')} />}
+      {sheet === 'plans' && (
+        <PlansSheet m={m} now={now} locale={locale} initialTab={params.get('sheet') === 'workout' || params.get('tab') === 'workout' ? 'workout' : 'diet'} onClose={closeSheet} onOpenTargets={() => openSheet('setup')} />
+      )}
+      {sheet === 'steps' && <WalkSheet m={m} locale={locale} onClose={closeSheet} />}
+      {sheet === 'weight' && <TodayWeightSheet m={m} locale={locale} onClose={closeSheet} />}
+      {sheet === 'reminders' && <RemindersSheet m={m} now={now} locale={locale} onClose={closeSheet} />}
     </div>
   );
 }

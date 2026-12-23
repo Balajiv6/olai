@@ -531,7 +531,35 @@ export interface ReminderSettings {
   meal?: { on: boolean; leadMin: number };
 }
 
+export type FitnessCuisine = 'western' | 'indian' | 'mediterranean';
+export type FitnessFood = 'chicken' | 'fish' | 'eggs' | 'redMeat' | 'dairy';
+
+/** The one fitness goal and the answers its daily plan was built from. */
+export interface FitnessGoal {
+  kind: 'lose' | 'gain' | 'fit';
+  currentKg: number;
+  targetKg: number;
+  sex: FitnessSex;
+  age: number;
+  heightCm: number;
+  waistCm?: number;
+  chestCm?: number;
+  /** YYYY-MM-DD */
+  startDate: string;
+  /** ISO weekdays (1 = Monday) with a gym visit; empty = home workouts. */
+  gymDays: number[];
+  walk: 'little' | 'some' | 'lot';
+  cuisines: FitnessCuisine[];
+  foods: FitnessFood[];
+  diet: 'any' | 'vegetarian' | 'vegan';
+  avoid: string;
+  sameDaily: boolean;
+}
+
 export interface FitnessPrefs {
+  goal?: FitnessGoal;
+  /** Apple Health access was granted on this device. */
+  healthConnected?: boolean;
   profile?: { sex?: FitnessSex; birthDate?: string; heightCm?: number; activity?: FitnessActivity };
   targets?: {
     stepsPerDay?: number; /** Step goal changes by month; days before the first entry keep `stepsPerDay`. */ stepsPerDayHistory?: PlanChange[]; weightKg?: number; paceKgPerWeek?: number; bodyFatPct?: number; waistCm?: number;

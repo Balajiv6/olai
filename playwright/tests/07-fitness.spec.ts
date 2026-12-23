@@ -1,145 +1,113 @@
-import { test, expect } from '@playwright/test';
-import { loginViaApi, waitForLoad } from '../helpers/auth';
+import { test, expect, type Page } from '@playwright/test';
+import { enterPin, DEFAULT_PIN } from '../helpers/auth';
 
-// Fitness is ONE page (/fitness): header, quick bar, today rings, coach strip, today's plan, weight card and
-// week card. Steps, Water, Weight, Diet, Workout, Targets and Reminders are bottom sheets opened with
-// /fitness?sheet=<name>. There are no tabs.
-test.describe('Fitness Page', () => {
-  test.beforeEach(async ({ page, request }) => {
-    await loginViaApi(request, page);
+// Fitness starts empty. One goal ("lose 5 kg") is turned into a daily target; the page then shows today's
+// progress (steps, water, gym, weight), today's plan and the week. Everything else is a pop-up.
 
-    // Precondition: the profile has a full name (the fitness model is single-person and warns without it).
-    await page.goto('/profile');
-    await page.waitForLoadState('networkidle');
-    const fullNameInput = page.getByPlaceholder(/your full name/i).first();
-    if (await fullNameInput.count() > 0) {
-      const currentName = await fullNameInput.inputValue();
-      if (!currentName.trim()) {
-        await fullNameInput.fill('Test User');
-      }
-    }
+async function openFitness(page: Page) {
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  await enterPin(page, DEFAULT_PIN);
+  await page.waitForURL('**/dashboard', { timeout: 15_000 });
+  // Client-side navigation: a full reload would ask for the PIN again.
+  await page.evaluate(() => { window.history.pushState({}, '', '/fitness'); window.dispatchEvent(new PopStateEvent('popstate')); });
+  await expect(page.getByTestId('fitness-page')).toBeVisible();
+}
 
-    await page.goto('/fitness');
-    await page.waitForLoadState('networkidle');
-    await waitForLoad(page);
-  });
+const shot = (page: Page, name: string) => page.screenshot({ path: test.info().outputPath(`${name}.png`) });
 
-  test('renders one screen with header, quick bar, rings, plan, weight and week, and no tabs', async ({ page }) => {
-    await expect(page).toHaveURL(/\/fitness/);
-    await expect(page.getByTestId('fitness-page')).toBeVisible();
-    await expect(page.getByTestId('fitness-header')).toBeVisible();
-    await expect(page.getByTestId('fitness-quick')).toBeVisible();
-    await expect(page.getByTestId('today-rings')).toBeVisible();
-    await expect(page.getByTestId('fitness-plan')).toBeVisible();
-    await expect(page.getByTestId('fitness-weight')).toBeVisible();
-    await expect(page.getByTestId('fitness-week')).toBeVisible();
-    await expect(page.getByRole('tab')).toHaveCount(0);
-  });
+test.describe.configure({ mode: 'serial' });
 
-  test('the quick bar has Water, Walk, Weight and Meal', async ({ page }) => {
-    for (const id of ['quick-water', 'quick-walk', 'quick-weight', 'quick-meal']) {
-      await expect(page.getByTestId(id)).toBeVisible();
-    }
-  });
+test('lose 5 kg: add the goal, get the daily target, track the day', async ({ page }) => {
+  // All seven days end up as gym days, so the Gym row is there whatever day the test runs.
+  await openFitness(page);
+  await expect(page.getByTestId('fitness-empty')).toBeVisible();
+  await expect(page.getByTestId('today-progress')).toHaveCount(0);
+  await shot(page, '1-empty');
 
-  test('Water adds a glass with an Undo toast', async ({ page }) => {
-    await page.getByTestId('quick-water').click();
-    const undo = page.getByTestId('water-toast-undo');
-    await expect(undo).toBeVisible();
-    await undo.click();
-    await expect(undo).not.toBeVisible();
-  });
+  await page.getByTestId('goal-add').click();
+  await page.getByTestId('goal-next').click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByTestId('goal-current').fill('83.4');
+  await page.getByTestId('goal-target').fill('78.4');
+  await page.getByTestId('goal-sex-male').click();
+  await page.getByTestId('goal-age').fill('36');
+  await page.getByTestId('goal-height').fill('175');
+  await page.getByTestId('goal-waist').fill('96');
+  await shot(page, '2-goal-step1');
+  await page.getByTestId('goal-next').click();
 
-  test('Weight opens the weight sheet with the quick weigh-in', async ({ page }) => {
-    await page.getByTestId('quick-weight').click();
-    const sheet = page.getByTestId('weight-sheet');
-    await expect(sheet).toBeVisible();
-    await expect(sheet.getByTestId('weight-quick-input')).toBeVisible();
-    await expect(page).toHaveURL(/sheet=weight/);
-    await page.keyboard.press('Escape');
-    await expect(sheet).not.toBeVisible();
-  });
+  for (const day of [2, 4, 6, 7]) await page.getByTestId(`goal-day-${day}`).click();
+  await page.getByTestId('goal-walk-some').click();
+  await page.getByTestId('goal-next').click();
 
-  test('the weight sheet rejects an out-of-range weight', async ({ page }) => {
-    await page.goto('/fitness?sheet=weight');
-    await waitForLoad(page);
-    const sheet = page.getByTestId('weight-sheet');
-    await sheet.getByTestId('weight-quick-input').fill('900');
-    await sheet.getByTestId('weight-quick-save').click();
-    await expect(sheet).toBeVisible();
-    await page.keyboard.press('Escape');
-  });
+  await expect(page.getByTestId('goal-food-chicken')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('goal-food-fish')).toHaveAttribute('aria-pressed', 'true');
+  await shot(page, '3-goal-food');
+  await page.getByTestId('goal-next').click();
 
-  test('Meal opens the Diet sheet', async ({ page }) => {
-    await page.getByTestId('quick-meal').click();
-    await expect(page.getByTestId('diet-sheet')).toBeVisible();
-    await page.keyboard.press('Escape');
-  });
+  await expect(page.getByTestId('goal-result')).toContainText('12,000');
+  await expect(page.getByTestId('goal-kcal')).not.toHaveText('');
+  await shot(page, '4-daily-target');
+  await page.getByTestId('goal-start').click();
+  await expect(page.getByTestId('goal-card')).toContainText('Lose 5 kg');
 
-  test('Walk opens the Steps sheet', async ({ page }) => {
-    await page.getByTestId('quick-walk').click();
-    await expect(page.getByTestId('steps-sheet')).toBeVisible();
-    await page.keyboard.press('Escape');
-  });
+  // In December the plan waits for 1 January.
+  if (new Date().getMonth() === 11) {
+    await expect(page.getByTestId('fitness-waiting')).toBeVisible();
+    await shot(page, '5-starts-january');
+    await page.getByTestId('goal-start-today').click();
+  }
 
-  test('the header opens the Targets and Reminders sheets', async ({ page }) => {
-    await page.getByTestId('fitness-targets-open').click();
-    await expect(page.getByTestId('targets-sheet')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await page.getByTestId('fitness-reminders-open').click();
-    await expect(page.getByTestId('reminders-sheet')).toBeVisible();
-    await page.keyboard.press('Escape');
-  });
+  const progress = page.getByTestId('today-progress');
+  await expect(progress).toContainText('/ 12,000 steps');
+  await expect(page.getByTestId('today-plan')).toBeVisible();
+  await expect(page.getByTestId('week-card')).toBeVisible();
 
-  test('the Targets sheet shows the calorie estimate fields', async ({ page }) => {
-    await page.goto('/fitness?sheet=targets');
-    await waitForLoad(page);
-    const sheet = page.getByTestId('targets-sheet');
-    await expect(sheet).toBeVisible();
-    await expect(sheet.getByTestId('targets-save')).toBeVisible();
-    await expect(sheet.getByTestId('t-weight')).toBeVisible();
-  });
+  await page.getByTestId('progress-water').click();
+  await expect(page.getByTestId('row-water')).toContainText('0.25 L');
 
-  test('the Reminders sheet has a master switch and per-reminder toggles', async ({ page }) => {
-    await page.goto('/fitness?sheet=reminders');
-    await waitForLoad(page);
-    const sheet = page.getByTestId('reminders-sheet');
-    await expect(sheet).toBeVisible();
-    await expect(sheet.getByTestId('rem-master')).toBeVisible();
-  });
+  await page.getByTestId('progress-walk').click();
+  await expect(page.getByTestId('walk-start')).toBeVisible();
+  await page.getByTestId('walk-manual').click();
+  await page.getByTestId('walk-manual-input').fill('6500');
+  await page.getByTestId('walk-manual-save').click();
+  await shot(page, '6-walk');
+  await page.getByTestId('walk-sheet-close').click();
+  await expect(page.getByTestId('row-steps')).toContainText('6,500');
 
-  test('deep links open each sheet and unknown values are ignored', async ({ page }) => {
-    for (const name of ['steps', 'water', 'weight', 'diet', 'workout', 'targets', 'reminders']) {
-      await page.goto(`/fitness?sheet=${name}`);
-      await waitForLoad(page);
-      await expect(page.getByTestId(`${name}-sheet`)).toBeVisible();
-    }
-    await page.goto('/fitness?sheet=bogus');
-    await waitForLoad(page);
-    await expect(page.getByTestId('fitness-page')).toBeVisible();
-    await expect(page.locator('[data-testid$="-sheet"]')).toHaveCount(0);
-  });
+  const gym = page.getByTestId('progress-gym');
+  await expect(gym).toHaveAttribute('class', /ant-btn-(color-default|default)/);
+  await gym.click();
+  await expect(gym).toHaveClass(/ant-btn-(color-primary|primary)/);
 
-  test('the old fitness addresses redirect to the matching sheet', async ({ page }) => {
-    const cases: [string, RegExp][] = [
-      ['/fitness/steps', /sheet=steps/],
-      ['/fitness/measurements', /sheet=weight/],
-      ['/fitness/workout-plans', /sheet=workout/],
-    ];
-    for (const [from, to] of cases) {
-      await page.goto(from);
-      await waitForLoad(page);
-      await expect(page).toHaveURL(to);
-    }
-  });
+  await page.getByTestId('progress-weight').click();
+  await page.getByTestId('weight-input').fill('82.9');
+  await page.getByTestId('weight-save').click();
+  await expect(page.getByTestId('row-weight')).toContainText('82.9 kg');
+  await expect(page.getByTestId('goal-card')).toContainText('82.9 kg now');
 
-  test('today meals and the workout can be ticked from the plan card when present', async ({ page }) => {
-    const tick = page.locator('[data-testid^="plan-tick-"]').first();
-    if (await tick.count() === 0) test.skip(true, 'no meals or workout planned today');
-    const before = await tick.getAttribute('aria-checked');
-    await tick.click();
-    await expect(tick).not.toHaveAttribute('aria-checked', before ?? '');
-    await tick.click();
-    await expect(tick).toHaveAttribute('aria-checked', before ?? 'false');
-  });
+  await page.getByTestId('today-plan').getByRole('button').first().click();
+  await expect(page.getByTestId('plan-meal')).toHaveCount(4);
+  await expect(page.getByTestId('plan-workout')).toBeVisible();
+  await page.getByTestId('plan-meal-eaten').first().click();
+  await shot(page, '7-plan');
+  await page.getByTestId('plan-sheet-close').click();
+  await shot(page, '8-today');
+});
+
+test('on a phone the goal and its pop-ups fit the app layout', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openFitness(page);
+  // The goal from the first scenario is still there.
+  await expect(page.getByTestId('today-progress')).toBeVisible();
+  await shot(page, '9-phone-today');
+  await page.getByTestId('goal-card').click();
+  await expect(page.getByTestId('goal-daily')).toContainText('12,000');
+  await shot(page, '10-phone-goal');
+  await page.getByTestId('goal-delete').click();
+  await page.locator('.ant-modal-confirm-btns .ant-btn-dangerous').click();
+  await expect(page.getByTestId('fitness-empty')).toBeVisible();
+  await shot(page, '11-phone-empty');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

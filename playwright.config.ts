@@ -36,6 +36,7 @@ export default defineConfig({
         PORT: String(E2E_SERVER_PORT),
         OLAI_DATA_DIR: E2E_DATA_DIR,
         ENABLE_TEST_ENDPOINTS: '1',
+        CORS_ORIGINS: E2E_CLIENT_URL,
       },
     },
     {

@@ -70,34 +70,6 @@ const sevenDays: FitnessPlanData = {
 
 beforeEach(() => { vi.clearAllMocks(); useData(); });
 
-describe('Targets sheet calculator', () => {
-  it('pre-fills from the profile, shows the breakdown and saves dated targets from today', async () => {
-    renderAt('/fitness?sheet=targets');
-    expect(await screen.findByTestId('calc-bmr')).toHaveTextContent('1,774 kcal');
-    expect(screen.getByTestId('calc-neat')).toHaveTextContent('474 kcal');
-    await userEvent.click(screen.getByTestId('targets-save'));
-    const diet = lastPlan().diet!;
-    expect(diet.targets![0]).toMatchObject({ from: key, goal: 'recomp' });
-    const prefs = update.mock.calls.find((c) => 'settings' in c[0])?.[0].settings.fitness;
-    expect(prefs.calories).toMatchObject({ mode: 'manual', manualKcal: diet.targets![0].kcal });
-  });
-  it('is for adults only: under 18 shows a message and saves no calorie target', async () => {
-    renderAt('/fitness?sheet=targets');
-    const age = await screen.findByTestId('t-age');
-    await userEvent.clear(age);
-    await userEvent.type(age, '16');
-    expect(await screen.findByTestId('calc-minor')).toBeInTheDocument();
-    expect(screen.queryByTestId('calc-result')).toBeNull();
-  });
-  it('warns and clamps at the calorie floor', async () => {
-    useData(undefined, { settings: { ...settings, fitness: { profile: { sex: 'female', heightCm: 150 }, targets: { stepsPerDay: 1000 } } }, fitnessEntries: [{ ...weighed, weight: 45, age: 70, gender: 'female' }] } as any);
-    renderAt('/fitness?sheet=targets');
-    await userEvent.click(await screen.findByTestId('calc-goal-cut'));
-    expect(await screen.findByTestId('calc-warn-floor')).toBeInTheDocument();
-    expect(screen.getByTestId('calc-target')).toHaveTextContent('1,200 kcal');
-  });
-});
-
 describe("Today's diet", () => {
   it("opens on today's plan day with meals, grams and totals against the dated target", async () => {
     useData(sevenDays);

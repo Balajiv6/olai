@@ -19,7 +19,7 @@ describe('MoneyBag', () => {
     expect(container.querySelectorAll('circle[fill="var(--pp-bad)"]')).toHaveLength(0);
   });
 
-  it('over: bulging sack, bad outline, three coins dropping out and an alert badge', () => {
+  it('over: bulging sack, bad outline, three coins and an alert badge; the pouch wave runs inside the sack', () => {
     const { container } = render(<MoneyBag state="over" label="over" />);
     expect(screen.getByTestId('money-bag')).toHaveAttribute('data-state', 'over');
     expect(container.querySelectorAll('.pp-bag__coin')).toHaveLength(3);
@@ -29,6 +29,12 @@ describe('MoneyBag', () => {
     expect(body.getAttribute('fill-opacity')).toBe('0.85');
     expect(container.querySelectorAll('circle[fill="var(--pp-bad)"]')).toHaveLength(1);
     expect(container.querySelector('.pp-bag__gloss')).not.toBeNull();
+    expect(container.querySelector('[data-testid="bag-wave"] .pp-wave')).not.toBeNull();
+  });
+
+  it('under has no wave', () => {
+    const { container } = render(<MoneyBag state="under" label="u" />);
+    expect(container.querySelector('.pp-wave')).toBeNull();
   });
 
   it('over uses a wider sack than under', () => {

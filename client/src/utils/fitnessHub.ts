@@ -3,6 +3,7 @@ import { FITNESS_LOG_KEEP_DAYS, STREAK_MIN_SCORE, WEIGHT_FORECAST_DAYS } from '.
 import { dietAdherence, eatenKcal, type CalorieProfile } from './nutrition/calories';
 import type { ActivityLevel } from './nutrition/formulas';
 import { inToCm } from './fitnessCalc';
+import { valueForMonth } from './planHistory';
 
 /* ------------------------------------------------------------------ dates (always local, never toISOString) */
 
@@ -214,18 +215,30 @@ export function pruneFitnessLog(log: Record<string, FitnessDayLog> | undefined, 
 export interface DayContext {
   log: Record<string, FitnessDayLog> | undefined; sessions: WalkSession[]; plans: WorkoutPlan[]; meals: MealSlot[];
   stepGoal: number | null; waterTarget: number | null; kcalTarget: number | null;
+  /** Step goal of a given day (`YYYY-MM-DD`) when the goal changed over time; missing = `stepGoal` for every day. */
+  stepGoalFor?: (key: string) => number | null;
+  /** Meals planned on a given day when they differ by day (diet plan); missing = `meals` for every day. */
+  mealsFor?: (key: string) => MealSlot[];
+}
+const goalOf = (ctx: DayContext, key: string): number | null => (ctx.stepGoalFor ? ctx.stepGoalFor(key) : ctx.stepGoal);
+const mealsOf = (ctx: DayContext, key: string): MealSlot[] => (ctx.mealsFor ? ctx.mealsFor(key) : ctx.meals);
+
+/** Daily step goal on a day: the effective-dated `stepsPerDayHistory` over the stored `stepsPerDay`, else the default. */
+export function stepGoalForDay(targets: FitnessPrefs['targets'] | undefined, key: string, fallback: number): number {
+  return valueForMonth(targets?.stepsPerDay ?? fallback, targets?.stepsPerDayHistory, key.slice(0, 7));
 }
 export function progressForKey(ctx: DayContext, key: string): DayProgress & { adherence: number | null } {
   const day = ctx.log?.[key];
   const date = parseDayKey(key);
   const planned = plannedForDate(ctx.plans, date);
   const done = (day?.workouts || []).length > 0 && planned.some((w) => isWorkoutDone(day, w));
-  const adherence = dietAdherence({ meals: ctx.meals, done: day?.mealsDone || [], extraKcal: day?.extraKcal, targetKcal: ctx.kcalTarget });
+  const meals = mealsOf(ctx, key);
+  const adherence = dietAdherence({ meals, done: day?.mealsDone || [], extraKcal: day?.extraKcal, targetKcal: ctx.kcalTarget });
   const p = dayProgress({
-    steps: stepsForDay(day, ctx.sessions, key).steps, stepGoal: ctx.stepGoal,
+    steps: stepsForDay(day, ctx.sessions, key).steps, stepGoal: goalOf(ctx, key),
     waterMl: day?.waterMl || 0, waterTarget: ctx.waterTarget,
-    eatenKcal: eatenKcal(ctx.meals, day?.mealsDone || [], day?.extraKcal), kcalTarget: ctx.kcalTarget,
-    mealsExist: ctx.meals.length > 0, adherence,
+    eatenKcal: eatenKcal(meals, day?.mealsDone || [], day?.extraKcal), kcalTarget: ctx.kcalTarget,
+    mealsExist: meals.length > 0, adherence,
     workoutPlanned: planned.length > 0, workoutDone: done,
   });
   return { ...p, adherence };
@@ -246,7 +259,8 @@ export function weeklySummary(today: Date, ctx: DayContext, entries: FitnessEntr
   const todayKey = dayKey(today);
   const days = keys.map((key) => {
     const steps = stepsForDay(ctx.log?.[key], ctx.sessions, key).steps;
-    return { key, steps, metGoal: !!ctx.stepGoal && steps >= ctx.stepGoal, future: key > todayKey, hasData: steps > 0 };
+    const goal = goalOf(ctx, key);
+    return { key, steps, metGoal: !!goal && steps >= goal, future: key > todayKey, hasData: steps > 0 };
   });
   const elapsed = days.filter((d) => !d.future);
   const avgSteps = elapsed.length ? Math.round(elapsed.reduce((n, d) => n + d.steps, 0) / elapsed.length) : 0;
@@ -263,7 +277,7 @@ export function weeklySummary(today: Date, ctx: DayContext, entries: FitnessEntr
     workoutsDone += planned.filter((w) => isWorkoutDone(day, w)).length;
     if (ctx.waterTarget && (day?.waterMl || 0) >= ctx.waterTarget) waterGoalDays += 1;
     if (day) {
-      const a = dietAdherence({ meals: ctx.meals, done: day.mealsDone || [], extraKcal: day.extraKcal, targetKcal: ctx.kcalTarget });
+      const a = dietAdherence({ meals: mealsOf(ctx, key), done: day.mealsDone || [], extraKcal: day.extraKcal, targetKcal: ctx.kcalTarget });
       if (a !== null) adherences.push(a);
     }
   });

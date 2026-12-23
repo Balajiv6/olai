@@ -141,13 +141,14 @@ describe('PersonalInfoSubPage', () => {
 });
 
 describe('PersonalInfoSubPage person filter', () => {
-  it('shows one chip per person and filters the list; All brings everything back', () => {
+  it('is one filter icon that opens a person menu; All brings everything back', async () => {
     setup({ owners: ['Self', 'Spouse'], items: [passport, { ...bank, belongsTo: 'Spouse' }] });
-    const filter = screen.getByTestId('vault-filter');
-    fireEvent.click(within(filter).getByRole('button', { name: 'Spouse' }));
+    fireEvent.click(screen.getByTestId('vault-filter'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Spouse' }));
     expect(screen.queryByTestId('pi-card-p1')).toBeNull();
     expect(screen.getByTestId('pi-card-b1')).toBeInTheDocument();
-    fireEvent.click(within(filter).getByRole('button', { name: 'All' }));
+    fireEvent.click(screen.getByTestId('vault-filter'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'All' }));
     expect(screen.getByTestId('pi-card-p1')).toBeInTheDocument();
   });
 

@@ -1,4 +1,3 @@
-import { App } from 'antd';
 import { EyeInvisibleOutlined, EyeOutlined, LogoutOutlined, MoonOutlined, SunOutlined } from '@ant-design/icons';
 import { useTheme } from '../../context/ThemeContext';
 import { useNavigate } from 'react-router-dom';
@@ -18,20 +17,11 @@ export function ProfileButton({ account, testId = 'header-profile' }: { account:
   );
 }
 
-/** Small separate logout button; always asks before logging out. */
+/** Small separate logout button; logs out immediately, no confirmation. */
 export function LogoutButton({ account, testId = 'header-logout' }: { account: Account; testId?: string }) {
   const { t } = useTranslation();
-  const { modal } = App.useApp();
-  const ask = () => modal.confirm({
-    title: t('header.logoutTitle'),
-    content: t('header.logoutBody', { appName: account.appName }),
-    okText: t('header.logout'),
-    cancelText: t('common.cancel'),
-    okButtonProps: { danger: true },
-    onOk: () => account.logout(),
-  });
   return (
-    <button type="button" className="pp-iconbtn pp-iconbtn--sm" aria-label={t('header.logout')} data-testid={testId} onClick={ask}>
+    <button type="button" className="pp-iconbtn pp-iconbtn--sm" aria-label={t('header.logout')} data-testid={testId} onClick={() => account.logout()}>
       <LogoutOutlined />
     </button>
   );

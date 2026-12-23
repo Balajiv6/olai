@@ -2,14 +2,14 @@ import type { CSSProperties, ReactNode } from 'react';
 import { FireOutlined, MoonOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import TodayRings, { type RingSpec } from './TodayRings';
-import { DropletIcon, DumbbellIcon, FootprintsIcon } from './FitnessIcons';
+import { DropletIcon, DumbbellIcon, FootprintsIcon, WeightScaleIcon } from './FitnessIcons';
 import { Chip, Skeleton } from '../ui';
 import { formatInt } from '../../utils/format';
 import { buildWeekSchedule, formatClock, formatVolume } from '../../utils/fitnessHub';
 import { DEFAULT_REMINDERS } from '../../constants/fitness';
 import type { FitnessModel } from './useFitnessModel';
 
-export type SheetName = 'steps' | 'water' | 'weight' | 'diet' | 'workout' | 'targets' | 'reminders';
+export type SheetName = 'steps' | 'water' | 'weight' | 'diet' | 'workout' | 'targets' | 'reminders' | 'plans';
 
 export function HeroSkeleton() {
   return (
@@ -37,6 +37,7 @@ export default function TodayHero({ m, locale, ringSize, onOpen }: Props) {
       ? <Chip size="sm" tone="ok">{t('fitnessHub.workoutDone')}</Chip>
       : <Chip size="sm" tone="info">{t('fitnessHub.workoutPlanned', { time: formatClock(workoutTime, locale) })}</Chip>;
 
+  const kgFmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const rings: RingSpec[] = [
     { key: 'steps', fraction: p.steps.fraction, icon: <FootprintsIcon /> },
     { key: 'water', fraction: p.water.fraction, icon: <DropletIcon /> },
@@ -64,7 +65,7 @@ export default function TodayHero({ m, locale, ringSize, onOpen }: Props) {
 
   return (
     <section className="ft-card ft-hero" style={{ '--tone': 'var(--pp-a)' } as CSSProperties} aria-labelledby="ft-hero-h" data-testid="fitness-hero">
-      <h2 id="ft-hero-h" className="pp-sr">{t('fitnessHub.today')}</h2>
+      <h2 id="ft-hero-h" className="ft-card__title ft-hero__title">{t('dietPlan.progressTitle')}</h2>
       <TodayRings
         rings={rings} score={p.score} size={ringSize} dayKey={m.key}
         ariaLabel={t('fitnessHub.ringsAria', { steps: stepsText, water: waterText, calories: calText, workout: workoutText })}
@@ -93,6 +94,18 @@ export default function TodayHero({ m, locale, ringSize, onOpen }: Props) {
               <span className="ft-legend__big ft-legend__big--name">{workoutName || t('fitnessHub.ringWorkout')}</span>
             </span>
             {workoutChip}
+          </button>
+        </li>
+        <li>
+          <button type="button" className="ft-legend__row" data-testid="hero-weight" onClick={() => onOpen('weight')}>
+            <span className="ft-legend__icon" aria-hidden="true"><WeightScaleIcon /></span>
+            <span className="ft-legend__text">
+              <span className="ft-legend__label">{t('fitnessHub.quickWeight')}</span>
+              <span className="ft-legend__big">{m.weight.currentKg !== null ? `${kgFmt.format(m.weight.currentKg)} kg` : '—'}</span>
+            </span>
+            {m.weight.currentKg === null
+              ? <span className="ft-legend__link">{t('dietPlan.logWeight')}</span>
+              : m.weight.targetKg !== null && <span className="ft-legend__small">{t('dietPlan.weightTarget', { kg: kgFmt.format(m.weight.targetKg) })}</span>}
           </button>
         </li>
       </ul>

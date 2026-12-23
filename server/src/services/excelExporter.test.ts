@@ -308,6 +308,13 @@ describe('excelExporter Service', () => {
     });
   });
 
+  it('skips the loan sheets when the Loans module is switched off, and keeps them otherwise', async () => {
+    const off = await readWorkbook(await exportToExcel({ ...mockAppData, settings: { ...mockAppData.settings, modules: { loans: false } } }));
+    for (const n of ['Home Loan', 'Transactions', 'EMI Schedule']) expect(off.SheetNames).not.toContain(n);
+    const on = await readWorkbook(await exportToExcel({ ...mockAppData, settings: { ...mockAppData.settings, modules: { loans: true } } }));
+    for (const n of ['Home Loan', 'Transactions', 'EMI Schedule']) expect(on.SheetNames).toContain(n);
+  });
+
   it('skips empty arrays in export', async () => {
     const minimalData: AppData = {
       ...mockAppData,

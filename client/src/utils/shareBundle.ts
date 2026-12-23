@@ -7,6 +7,7 @@ import type { AppData, CalendarEvent, Expense, ExpensePeriod, Goal, NoteItem, Pl
 import { newId } from './id';
 import { isDayKey } from './calendar';
 import { cleanEvent, cleanGoal, cleanNote, cleanSavingsGoal, cleanTodo, isObj, text } from './importSanitize';
+import { sanitizePlanHistory } from './planHistory';
 
 export const SHARE_KIND = 'family-share';
 export const SHARE_VERSION = 1;
@@ -89,8 +90,9 @@ const cleanExpense = (o: Record<string, unknown>): Expense => {
   for (const [k, n] of Object.entries(o.amounts as Record<string, unknown>)) {
     if (k !== '__proto__' && Number.isFinite(n)) amounts[k] = n as number;
   }
+  const planHistory = sanitizePlanHistory(o.planHistory);
   return {
-    name: text(o.name, 500), amounts, source: o.source === 'foodCard' || o.source === 'both' ? o.source : 'salary',
+    name: text(o.name, 500), amounts, ...(planHistory ? { planHistory } : {}), source: o.source === 'foodCard' || o.source === 'both' ? o.source : 'salary',
     ...(typeof o.groupId === 'string' ? { groupId: text(o.groupId, 100) } : {}),
   };
 };

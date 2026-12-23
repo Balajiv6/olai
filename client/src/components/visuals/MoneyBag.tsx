@@ -7,7 +7,7 @@ export interface MoneyBagProps {
   label: string;
 }
 
-/** Currency-neutral money sack. Under = calm, over = bulging with coins dropping out, none = dashed outline. Motion is CSS-only (dashboard.css). */
+/** Currency-neutral money sack. Under = calm, over = bulging sack with the pouch hero's slow water wave inside (same `pp-wave` motion as the Expenses pouch), none = dashed outline. Motion is CSS-only. */
 export default function MoneyBag({ state, size = 64, label }: MoneyBagProps) {
   const over = state === 'over';
   const none = state === 'none';
@@ -24,6 +24,7 @@ export default function MoneyBag({ state, size = 64, label }: MoneyBagProps) {
           <stop offset="0" stopColor="var(--pp-a)" />
           <stop offset="1" stopColor="var(--pp-a2)" />
         </linearGradient>
+        <clipPath id={`${id}-clip`}><path d={sack} /></clipPath>
       </defs>
       {over && (
         <g className="pp-bag__coins">
@@ -40,6 +41,13 @@ export default function MoneyBag({ state, size = 64, label }: MoneyBagProps) {
         <path d={sack} fill={none ? 'none' : `url(#${id})`} fillOpacity={none ? 0 : over ? 0.85 : 1}
           stroke={outline} strokeWidth={over ? 2.5 : 2} strokeDasharray={none ? '4 3' : undefined} strokeLinejoin="round" />
         <path d={over ? 'M23 20 L27 12 L32 16 L37 12 L41 20' : 'M26 20 L28 11 L36 11 L38 20'} fill="none" stroke={outline} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        {over && (
+          <g clipPath={`url(#${id}-clip)`} data-testid="bag-wave">
+            <g className="pp-wave">
+              <path d="M0 38 q15 -3 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V70 H0z" fill="var(--pp-bad)" fillOpacity=".5" />
+            </g>
+          </g>
+        )}
         {!none && <path className="pp-bag__gloss" d="M18 38 C17 31 20 27 25 24" stroke="var(--pp-on-accent)" strokeWidth="3" strokeLinecap="round" fill="none" opacity=".4" />}
         {!none && (
           <g stroke="var(--pp-on-accent)" strokeWidth="2" fill="none" strokeLinecap="round" opacity=".9">

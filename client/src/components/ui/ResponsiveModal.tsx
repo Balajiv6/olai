@@ -13,6 +13,8 @@ export interface ResponsiveModalProps {
   size?: 'sm' | 'md' | 'lg';
   detents?: 'auto' | 'half' | 'full';
   testId?: string;
+  /** Receives the header slot (between title and close) so a child can portal its action icons into the fixed header. */
+  headerSlotRef?: (el: HTMLElement | null) => void;
 }
 
 const DISMISS_DISTANCE = 80;
@@ -21,7 +23,7 @@ let openCount = 0;
 let sheetCount = 0;
 
 /** Bottom sheet on phones/tablets (<= 768px), centred modal on desktop. */
-export default function ResponsiveModal({ open, onClose, title, children, footer, size = 'md', detents = 'auto', testId = 'responsive-modal' }: ResponsiveModalProps) {
+export default function ResponsiveModal({ open, onClose, title, children, footer, size = 'md', detents = 'auto', testId = 'responsive-modal', headerSlotRef }: ResponsiveModalProps) {
   const { t } = useTranslation();
   const { isTablet } = useResponsive();
   const titleId = useId();
@@ -92,6 +94,7 @@ export default function ResponsiveModal({ open, onClose, title, children, footer
         )}
         <div className="pp-modal__head">
           <h2 id={titleId} className="pp-modal__title">{title}</h2>
+          {headerSlotRef && <div className="pp-modal__actions" ref={headerSlotRef} />}
           <button type="button" className="pp-modal__close" data-testid={`${testId}-close`} aria-label={t('common.close')} onClick={onClose}>
             <CloseOutlined />
           </button>

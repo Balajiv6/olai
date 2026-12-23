@@ -74,8 +74,11 @@ export async function exportToExcel(data: AppData): Promise<Buffer> {
     wb.addJsonSheet('Actual Expenses', actualData);
   }
 
+  // Loans is an optional module: an explicit off hides its sheets (the data itself stays in the backup).
+  const loansOn = data.settings?.modules?.loans !== false;
+
   // === Home Loan sheet ===
-  if (data.homeLoan) {
+  if (loansOn && data.homeLoan) {
     const hl = data.homeLoan;
     const hlp = hl.propertyLoan;
     const loanData = [
@@ -93,7 +96,7 @@ export async function exportToExcel(data: AppData): Promise<Buffer> {
   }
 
   // === Construction Transactions sheet ===
-  if (data.constructionTransactions.length > 0) {
+  if (loansOn && data.constructionTransactions.length > 0) {
     const txData = data.constructionTransactions.map(t => ({
       Type: t.type,
       Amount: t.amount,
@@ -104,7 +107,7 @@ export async function exportToExcel(data: AppData): Promise<Buffer> {
   }
 
   // === EMI Schedule sheet ===
-  if (data.emiSchedule.length > 0) {
+  if (loansOn && data.emiSchedule.length > 0) {
     const emiData = data.emiSchedule.map(e => ({
       Month: e.month,
       'Principal Amount': e.principalAmount,

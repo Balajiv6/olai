@@ -54,5 +54,14 @@ export function useAccount(): Account {
     message.success(t('home.photoRemoved'));
   };
 
-  return { name, initials, photoUrl, appName: displayAppName(data?.settings?.appName), uploadPhoto, removePhoto, logout };
+  /** Logging out always returns to the dashboard, so the next login never lands on the screen it was left from. */
+  const logoutToDashboard = () => {
+    if (window.location.pathname !== '/') {
+      window.history.replaceState(null, '', '/');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+    void logout();
+  };
+
+  return { name, initials, photoUrl, appName: displayAppName(data?.settings?.appName), uploadPhoto, removePhoto, logout: logoutToDashboard };
 }

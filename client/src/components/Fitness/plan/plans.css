@@ -1,0 +1,94 @@
+/* Diet and workout plans (Fitness). Tokens only: no hex/rgb. Grouped inset rows, 44px targets, works from 320px up. */
+.fp-card{min-width:0}
+@media(min-width:769px){.fp-card{grid-column:1/-1}}
+
+.fp-toolbar,.fp-actions{display:flex;flex-wrap:wrap;gap:var(--pp-sp-2);align-items:center}
+.fp-toolbar .ant-btn,.fp-actions .ant-btn{min-height:44px}
+.fp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pp-sp-2) var(--pp-sp-3)}
+@media(min-width:600px){.fp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fp-form .ant-input-number,.fp-form .ant-select,.fp-form .ant-picker{width:100%}
+.fp-fieldset{margin:0;padding:0;border:0;min-width:0}
+.fp-details{border:1px solid var(--pp-line);border-radius:var(--pp-r-md);padding:var(--pp-sp-2) var(--pp-sp-3);background:var(--pp-surface-2);color:var(--pp-ink);display:grid;gap:var(--pp-sp-2)}
+.fp-details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--pp-a2)}
+
+/* Grouped inset list rows */
+.fp-list{list-style:none;margin:0;padding:0;border:1px solid var(--pp-line);border-radius:var(--pp-r-md);background:var(--pp-surface-2);overflow:hidden}
+.fp-list>li+li{border-top:1px solid var(--pp-line)}
+.fp-row{display:flex;align-items:center;gap:var(--pp-sp-3);width:100%;min-height:52px;padding:var(--pp-sp-2) var(--pp-sp-3);border:0;background:none;color:var(--pp-ink);font:inherit;text-align:start;cursor:pointer}
+.fp-row:hover{background:color-mix(in srgb,var(--pp-ink) 5%,transparent)}
+.fp-row:focus-visible,.fp-set:focus-visible,.fp-days__pill:focus-visible,.fp-meal__head:focus-visible{outline:2px solid var(--pp-ring);outline-offset:-2px}
+.fp-row__icon{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:var(--pp-r-sm);background:color-mix(in srgb,var(--pp-ok) 18%,transparent);color:var(--pp-ink);font-size:16px}
+.fp-row__main{display:flex;flex-direction:column;min-width:0;flex:1 1 auto}
+.fp-row__name{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.fp-row__sub{font-size:12px;color:var(--pp-muted);font-variant-numeric:tabular-nums}
+.fp-row__note{font-size:12px;color:var(--pp-muted);font-style:italic;overflow-wrap:anywhere}
+.fp-row__kcal{flex:none;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--pp-muted)}
+.fp-row__chev{flex:none;color:var(--pp-muted);font-size:12px}
+
+/* Plan day selector */
+.fp-days{display:flex;gap:var(--pp-sp-1);overflow-x:auto;padding-bottom:var(--pp-sp-1);scroll-snap-type:x proximity}
+.fp-days__pill{flex:0 0 auto;min-width:48px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 var(--pp-sp-2);border:1px solid var(--pp-line);border-radius:var(--pp-r-md);background:var(--pp-surface-2);color:var(--pp-ink);font:inherit;font-weight:700;cursor:pointer;scroll-snap-align:start}
+.fp-days__pill.is-on{background:var(--pp-lit);color:var(--pp-on-accent);border-color:transparent}
+.fp-days__n{font-size:16px}
+.fp-days__today{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.02em}
+
+/* Meals */
+.fp-meals{list-style:none;margin:0;padding:0;display:grid;gap:var(--pp-sp-3)}
+.fp-meal{display:grid;gap:var(--pp-sp-1);padding:var(--pp-sp-2) 0;border-top:1px solid var(--pp-line)}
+.fp-meal:first-child{border-top:0}
+.fp-meal__head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--pp-sp-2);min-height:44px;padding:0;border:0;background:none;color:var(--pp-ink);font:inherit;text-align:start;cursor:pointer}
+.fp-meal__time{font-size:13px;font-weight:600;color:var(--pp-muted);font-variant-numeric:tabular-nums;min-width:48px}
+.fp-meal__name{font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.fp-meal__kcal{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.fp-meal__macros{font-size:12px;color:var(--pp-muted);font-variant-numeric:tabular-nums}
+.fp-items{list-style:none;margin:0;padding:0;border:1px solid var(--pp-line);border-radius:var(--pp-r-md);background:var(--pp-surface-2);overflow:hidden}
+.fp-items:empty{display:none}
+.fp-items>li+li{border-top:1px solid var(--pp-line)}
+.fp-items .fp-row{min-height:44px}
+
+/* Bars */
+.fp-bars{list-style:none;margin:0;padding:0;display:grid;gap:var(--pp-sp-3)}
+.fp-bars__row{--bar:var(--pp-a);display:grid;gap:var(--pp-sp-1)}
+.fp-bars__row--proteinG{--bar:var(--pp-ok)}
+.fp-bars__row--carbsG{--bar:var(--pp-info)}
+.fp-bars__row--fatG{--bar:var(--pp-warn)}
+.fp-bars__head{display:flex;justify-content:space-between;gap:var(--pp-sp-2);flex-wrap:wrap;font-size:13px}
+.fp-bars__label{font-weight:600}
+.fp-bars__value{font-variant-numeric:tabular-nums;color:var(--pp-muted)}
+.fp-bars__track{position:relative;height:10px;border-radius:var(--pp-r-full);background:color-mix(in srgb,var(--pp-ink) 10%,transparent);overflow:hidden}
+.fp-bars__fill{position:absolute;inset-block:0;inset-inline-start:0;border-radius:inherit;background:var(--bar);transition:inline-size 600ms var(--pp-ease)}
+.fp-bars__row.is-over .fp-bars__fill{background:repeating-linear-gradient(45deg,var(--pp-bad) 0 6px,color-mix(in srgb,var(--pp-bad) 70%,transparent) 6px 12px)}
+.fp-bars__over{font-size:12px;font-weight:600;color:var(--pp-bad)}
+
+/* Calculator */
+.fp-breakdown{display:grid;gap:var(--pp-sp-1);margin:0}
+.fp-breakdown>div{display:flex;justify-content:space-between;gap:var(--pp-sp-2);font-size:14px}
+.fp-breakdown dt{color:var(--pp-muted)}
+.fp-breakdown dd{margin:0;font-variant-numeric:tabular-nums;font-weight:600}
+.fp-breakdown>.is-total{padding-top:var(--pp-sp-1);border-top:1px solid var(--pp-line);font-weight:700}
+.fp-breakdown>.is-total dt{color:var(--pp-ink)}
+.fp-target{display:flex;justify-content:space-between;align-items:baseline;gap:var(--pp-sp-2);flex-wrap:wrap}
+.fp-target strong{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+
+/* Food picker */
+.fp-stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:var(--pp-sp-2)}
+.fp-stepper .ant-btn{width:44px;height:44px}
+.fp-stepper .ant-input-number{width:100%}
+.fp-amount__tot{margin:0;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* Workout session */
+.fp-exlist{list-style:none;margin:0;padding:0;display:grid;gap:var(--pp-sp-2)}
+.fp-ex{display:grid;gap:var(--pp-sp-1);border-top:1px solid var(--pp-line);padding-top:var(--pp-sp-1)}
+.fp-ex:first-child{border-top:0;padding-top:0}
+.fp-ex .fp-row{padding-inline:0}
+.fp-sets{display:flex;flex-wrap:wrap;gap:var(--pp-sp-2)}
+.fp-set{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:2px solid var(--pp-muted);background:var(--pp-bg);color:var(--pp-ink);font:inherit;font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color 160ms var(--pp-ease),border-color 160ms var(--pp-ease)}
+.fp-set.is-on{background:var(--pp-ok);border-color:var(--pp-ok);color:var(--pp-on-accent)}
+.fp-set:disabled{cursor:not-allowed;opacity:.5}
+.fp-cardio{list-style:none;margin:0;padding:0;display:grid;gap:var(--pp-sp-1)}
+.fp-cardio li{display:flex;justify-content:space-between;gap:var(--pp-sp-2);padding:var(--pp-sp-1) var(--pp-sp-2);border-radius:var(--pp-r-sm);font-size:13px;font-variant-numeric:tabular-nums}
+.fp-cardio li.is-now{background:color-mix(in srgb,var(--pp-info) 16%,transparent);font-weight:700}
+.fp-cardio__now{margin:0;font-size:16px;font-weight:700}
+.fp-notes{margin:0;padding-inline-start:var(--pp-sp-4);display:grid;gap:var(--pp-sp-1);font-size:13px;color:var(--pp-ink)}
+
+@media (prefers-reduced-motion:reduce){.fp-bars__fill,.fp-set{transition:none}}

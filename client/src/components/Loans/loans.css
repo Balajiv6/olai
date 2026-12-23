@@ -65,7 +65,7 @@
 .ln-scene__block--end { align-items: flex-end; text-align: end; }
 .ln-scene__block b { font-size: 13px; font-weight: 600; color: var(--pp-ink); }
 .ln-scene__block small { font-size: 12px; color: var(--pp-muted); font-variant-numeric: tabular-nums; }
-.ln-scene__block > * { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ln-scene__block > * { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .ln-vault { transform-box: fill-box; transform-origin: 0% 50%; transition: scale 500ms var(--pp-ease), opacity 500ms var(--pp-ease); }
 .ln-vault-open { scale: .2 1; opacity: .5; }
 .ln-vault-open .ln-vault__wheel { opacity: 0; }

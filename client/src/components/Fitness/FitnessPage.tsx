@@ -12,23 +12,22 @@ import { useFitnessModel } from './useFitnessModel';
 import TodayHero, { HeroSkeleton, type SheetName } from './TodayHero';
 import QuickBar from './QuickBar';
 import CoachStrip from './CoachStrip';
-import OnboardingCard from './OnboardingCard';
 import PlanTimeline from './PlanTimeline';
 import WeightCard from './WeightCard';
 import WeekCard from './WeekCard';
 import StepsSheet from './StepsSheet';
 import WaterSheet from './WaterSheet';
 import WeightSheet from './WeightSheet';
-import DietSheet from './DietSheet';
-import WorkoutSheet from './WorkoutSheet';
 import TargetsSheet from './TargetsSheet';
 import RemindersSheet from './RemindersSheet';
 import { nextBestAction, type CoachCta } from '../../utils/fitnessHub';
 import { DEFAULT_REMINDERS } from '../../constants/fitness';
 import AreaGoals from '../Goals/AreaGoals';
+import PlansSheet from './plan/PlansSheet';
+import TargetsTile from './TargetsTile';
 import './fitness.css';
 
-const SHEETS: SheetName[] = ['steps', 'water', 'weight', 'diet', 'workout', 'targets', 'reminders'];
+const SHEETS: SheetName[] = ['steps', 'water', 'weight', 'diet', 'workout', 'targets', 'reminders', 'plans'];
 const celebrated = new Set<string>();
 
 function FitnessSkeleton() {
@@ -81,6 +80,7 @@ export default function FitnessPage() {
     const next = new URLSearchParams(params);
     next.delete('sheet');
     next.delete('date');
+    next.delete('tab');
     setParams(next, { replace: true });
   };
 
@@ -129,7 +129,6 @@ export default function FitnessPage() {
   const dateLabel = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
   const prof = m.profile;
   const hasProfile = !!(prof.sex && prof.age && prof.heightCm);
-  const onboarding = !m.hasTargets && !m.prefs.profile && m.entries.length === 0;
   const wTimes = m.prefs.reminders?.water;
   const enabledFractions = [p.steps.fraction, p.water.fraction, p.calories.fraction !== null && (m.meals.length > 0 || p.calories.value > 0) ? Math.min(p.calories.fraction, p.calories.over ? 0 : 1) : null, p.workout.fraction];
   const enabled = enabledFractions.filter((f): f is number => f !== null);
@@ -181,12 +180,11 @@ export default function FitnessPage() {
       <div className="ft-quickwrap">
         <QuickBar onWater={addGlass} onWaterSheet={() => openSheet('water')} onWalk={() => openSheet('steps')} onWeight={() => openSheet('weight')} onMeal={() => openSheet('diet')} />
       </div>
+      <CoachStrip action={action} locale={locale} onCta={onCta} />
       <TodayHero m={m} locale={locale} ringSize={ringSize} onOpen={openSheet} />
-      {onboarding
-        ? <OnboardingCard done={{ profile: hasProfile, targets: m.hasTargets, reminders: master }} onOpen={openSheet} />
-        : <CoachStrip action={action} locale={locale} onCta={onCta} />}
-      <PlanTimeline m={m} locale={locale} onOpen={openSheet} />
+      <TargetsTile m={m} locale={locale} onOpen={() => openSheet('targets')} />
       <WeightCard m={m} now={now} locale={locale} onOpen={openSheet} />
+      <PlanTimeline m={m} locale={locale} onOpen={openSheet} />
       <WeekCard m={m} locale={locale} onOpenDate={(k) => openSheet('steps', k)} />
       <section className="ft-goals" data-testid="fitness-goals">
         <h2 className="ft-goals__title">{t('goals.fitnessTitle')}</h2>
@@ -197,10 +195,14 @@ export default function FitnessPage() {
       {sheet === 'steps' && <StepsSheet m={m} dateKey={dateKey} locale={locale} onClose={closeSheet} />}
       {sheet === 'water' && <WaterSheet m={m} locale={locale} onClose={closeSheet} onOpenSheet={openSheet} />}
       {sheet === 'weight' && <WeightSheet m={m} locale={locale} onClose={closeSheet} />}
-      {sheet === 'diet' && <DietSheet m={m} now={now} locale={locale} onClose={closeSheet} onOpenSheet={openSheet} />}
-      {sheet === 'workout' && <WorkoutSheet m={m} now={now} locale={locale} onClose={closeSheet} />}
       {sheet === 'targets' && <TargetsSheet m={m} now={now} locale={locale} onClose={closeSheet} />}
       {sheet === 'reminders' && <RemindersSheet m={m} now={now} locale={locale} onClose={closeSheet} />}
+      {(sheet === 'plans' || sheet === 'diet' || sheet === 'workout') && (
+        <PlansSheet
+          key={sheet} m={m} now={now} locale={locale} initialTab={sheet === 'workout' || params.get('tab') === 'workout' ? 'workout' : 'diet'}
+          onClose={closeSheet} onOpenTargets={() => openSheet('targets')}
+        />
+      )}
     </div>
   );
 }

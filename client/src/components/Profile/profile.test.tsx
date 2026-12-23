@@ -91,11 +91,19 @@ describe('ProfilePage', () => {
     expect(screen.getByText('No data loaded.')).toBeInTheDocument();
   });
 
-  it('opens personal info and goes back to the menu', () => {
+  it('opens personal info as a pop-up sheet and closes it back to the menu', () => {
     setup();
     fireEvent.click(screen.getByTestId('settings-tile-personal'));
     expect(screen.getByTestId('pi-card-p1')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('page-header-back'));
+    expect(screen.getByTestId('vault-sheet-personal')).toBeInTheDocument();
+    expect(screen.queryByTestId('page-header-back')).toBeNull();
+    // add and PDF sit in the fixed sheet header, outside the scrolling body
+    const sheet = screen.getByTestId('vault-sheet-personal');
+    expect(sheet.querySelector('.pp-modal__head')).toContainElement(screen.getByTestId('vault-add'));
+    expect(sheet.querySelector('.pp-modal__head')).toContainElement(screen.getByTestId('vault-pdf'));
+    expect(sheet.querySelector('.pp-modal__body')).not.toContainElement(screen.getByTestId('vault-add'));
+    fireEvent.click(screen.getByTestId('vault-sheet-personal-close'));
+    expect(screen.queryByTestId('vault-sheet-personal')).toBeNull();
     expect(screen.getByTestId('settings-menu')).toBeInTheDocument();
   });
 
@@ -181,7 +189,7 @@ describe('ProfilePage', () => {
     setup();
     fireEvent.click(screen.getByTestId('settings-tile-credentials'));
     await unlock();
-    fireEvent.click(screen.getByTestId('page-header-back'));
+    fireEvent.click(screen.getByTestId('vault-sheet-credentials-close'));
     fireEvent.click(screen.getByTestId('settings-tile-credentials'));
     expect(screen.getByTestId('cred-verify')).toBeInTheDocument();
   });
@@ -282,7 +290,7 @@ describe('ProfilePage', () => {
     expect(lastUpdate().personalInfo).toBeUndefined(); // the records are not touched
   });
 
-  it('a tag whose family member was removed is still a person chip and a form suggestion', () => {
+  it('a tag whose family member was removed is still a person filter option and a form suggestion', async () => {
     const cfg = base().settings.configDropdowns;
     appData = {
       ...base(),
@@ -291,11 +299,12 @@ describe('ProfilePage', () => {
     } as AppData;
     setup();
     fireEvent.click(screen.getByTestId('settings-tile-personal'));
-    const filter = screen.getByTestId('vault-filter');
-    fireEvent.click(within(filter).getByRole('button', { name: 'Spouse' }));
+    fireEvent.click(screen.getByTestId('vault-filter'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Spouse' }));
     expect(screen.getByTestId('pi-card-p1')).toBeInTheDocument();
     expect(screen.queryByTestId('pi-card-p2')).toBeNull();
-    fireEvent.click(within(filter).getByRole('button', { name: 'All' }));
+    fireEvent.click(screen.getByTestId('vault-filter'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'All' }));
     expect(screen.getByTestId('pi-card-p2')).toBeInTheDocument();
   });
 
@@ -405,10 +414,15 @@ describe('ProfilePage', () => {
     await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith(expect.stringContaining('Full Name: Asha')));
   });
 
+  /** Export is one row that opens a sheet of formats (backup, PDF, share); pick one by its test id. */
+  const pickExport = (optionId: string) => {
+    fireEvent.click(screen.getByTestId('data-export-row'));
+    fireEvent.click(screen.getByTestId(optionId));
+  };
   function startExport(rowId: string) {
     post.mockResolvedValue({});
     setup();
-    fireEvent.click(screen.getByTestId(rowId));
+    pickExport(rowId);
   }
   const enterPin = () => {
     fireEvent.change(screen.getByTestId('pin-verify-input'), { target: { value: '1234' } });
@@ -635,7 +649,7 @@ describe('ProfilePage', () => {
       const { saveJsPdfDoc } = await import('../../utils/pdfExport');
       post.mockRejectedValueOnce(new Error('bad pin'));
       setup();
-      fireEvent.click(screen.getByTestId('data-pdf'));
+      pickExport('data-pdf');
       expect(screen.getByTestId('pin-verify-modal')).toBeInTheDocument();
       expect(saveJsPdfDoc).not.toHaveBeenCalled();
       enterPin();
@@ -653,7 +667,7 @@ describe('ProfilePage', () => {
     it.each(['data-export', 'data-pdf', 'data-share', 'data-erase'])('%s is blocked with a message and opens nothing', async (id) => {
       demo = true;
       setup();
-      fireEvent.click(screen.getByTestId(id));
+      if (id === 'data-erase') fireEvent.click(screen.getByTestId(id)); else pickExport(id);
       expect(await screen.findByText(/Turn off demo mode first/)).toBeInTheDocument();
       expect(screen.queryByTestId('pin-verify-modal')).toBeNull();
       expect(screen.queryByTestId('erase-modal')).toBeNull();
@@ -716,7 +730,7 @@ describe('ProfilePage', () => {
       const save = await saved();
       post.mockResolvedValue({});
       setup();
-      fireEvent.click(screen.getByTestId('data-share'));
+      pickExport('data-share');
       expect(screen.queryByTestId('share-modal')).toBeNull();
       enterPin();
       await screen.findByTestId('share-modal');
@@ -744,7 +758,7 @@ describe('ProfilePage', () => {
     it('a wrong PIN opens no share picker', async () => {
       post.mockRejectedValueOnce(new Error('bad pin'));
       setup();
-      fireEvent.click(screen.getByTestId('data-share'));
+      pickExport('data-share');
       enterPin();
       await waitFor(() => expect(post).toHaveBeenCalled());
       expect(screen.queryByTestId('share-modal')).toBeNull();
@@ -753,7 +767,7 @@ describe('ProfilePage', () => {
     it('cannot create an empty share', async () => {
       post.mockResolvedValue({});
       setup();
-      fireEvent.click(screen.getByTestId('data-share'));
+      pickExport('data-share');
       enterPin();
       await screen.findByTestId('share-modal');
       ['calendar', 'todos', 'notes'].forEach((k) => fireEvent.click(screen.getByTestId(`share-cat-${k}`)));

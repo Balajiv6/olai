@@ -21,7 +21,9 @@ import {
   benefitTypesOf, buildSharesLookup, buildSourceLines, describeShares, impliedShares, sameShares, sharesForMode,
 } from '../../utils/expenseFunding';
 import { buildNameToGroup, dueDayResolver, insertGroup, resolveDueDay, resolveGroups, suggestGroup, type StatusCtx } from '../../utils/expenseGroups';
+import { appliesFromMonth, incomeForMonth, isoFromMonthKey, valueForMonth, benefitForMonth, salaryForMonth, withPlanChange } from '../../utils/planHistory';
 import { ErrorState, GlassHeader, ResponsiveModal, SegmentedTabs } from '../ui';
+import AppliesFrom, { DEFAULT_APPLIES_FROM, type AppliesFromValue } from '../ui/AppliesFrom';
 import { exportAllExpensesPdf, exportMonthlyPdf, type PdfContext } from './expensesPdf';
 import MonthPill from './MonthPill';
 import HistoryStrip from './HistoryStrip';
@@ -57,7 +59,9 @@ const emptyForm: ExpenseForm = { name: '', r1: null, r1Source: 'salary', actual:
 /** The funding mode of an expense. */
 const effectiveMode = (f: Pick<ExpenseForm, 'r1Source'>): Source => f.r1Source;
 
-interface IncomeForm { name: string; salary: number; benefits: Benefit[] }
+/** `base` = the stored original of an existing benefit (undefined for a new one); `amount` is the value shown for the viewed month. */
+interface BenefitForm { type: string; amount: number; base?: number; history?: Benefit['history'] }
+interface IncomeForm { name: string; salary: number; benefits: BenefitForm[] }
 const emptyIncome: IncomeForm = { name: '', salary: 0, benefits: [] };
 
 /** Income = salary + sum of benefits per source (CLAUDE.md). */
@@ -117,6 +121,7 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
   const [incOpen, setIncOpen] = useState(false);
   const [incIndex, setIncIndex] = useState<number | null>(null);
   const [incErrors, setIncErrors] = useState({ name: '', salary: '' });
+  const [applies, setApplies] = useState<AppliesFromValue>(DEFAULT_APPLIES_FROM);
 
   const expenses: Expense[] = data.expenses || [];
   const actualExpenses = data.actualExpenses || [];
@@ -136,7 +141,9 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
   const monthIso = isoMonthOf(month);
   const monthLabel = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(month);
   const isFutureMonth = monthIndexOf(month) > monthIndexOf(today);
-  const totalIncome = incomeTotal(income);
+  // Income as it was in the viewed month: salary and benefits resolve through their effective-dated history.
+  const incomeView = incomeForMonth(income, monthIso);
+  const totalIncome = incomeTotal(incomeView);
 
   // One source for hero, strip and list: buildMonthRows, then summarize.
   const budgetSummaries = buildBudgetSummaries(data.budgetLimits || [], actualExpenses, monthKey);
@@ -148,7 +155,7 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
   const statusCtx: StatusCtx = { today, monthDate: month, dueDay: dueDayResolver(groups, resolveDueDay(settings)) };
   const groupFunding = Object.fromEntries(groups.map((g) => [g.id, g.funding]));
   const sharesFor = buildSharesLookup(expenses, nameToGroup, groupFunding, incomeBenefits);
-  const sourceLines = buildSourceLines(income, allRows, summary.hasActuals, sharesFor);
+  const sourceLines = buildSourceLines(incomeView, allRows, summary.hasActuals, sharesFor);
   // History strip: the last 12 months up to and including this one (never future months).
   const points = buildMonthSeries(expenses, actualExpenses, monthWindow(today, today, 12, 0), today);
 
@@ -163,6 +170,7 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
   const openAdd = () => {
     setForm(emptyForm);
     setGroupTouched(false);
+    setApplies(DEFAULT_APPLIES_FROM);
     setEditName(null);
     setErrors({ name: '', amount: '' });
     setFormOpen(true);
@@ -176,7 +184,7 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
     const own = e1 && (e1.funding !== undefined || e1.source !== 'salary') ? e1 : undefined;
     setForm({
       name,
-      r1: e1 ? getExpenseAmount(e1) : null,
+      r1: e1 ? getExpenseAmount(e1, monthIso) : null,
       r1Source: e1?.source || 'salary',
       actual: act?.actual ?? null,
       groupId: e1?.groupId,
@@ -185,6 +193,7 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
       fundInherit: own === undefined,
     });
     setGroupTouched(true);
+    setApplies(DEFAULT_APPLIES_FROM);
     setEditName(name);
     setErrors({ name: '', amount: '' });
     setFormOpen(true);
@@ -217,7 +226,12 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
     let nextExpenses = [...expenses];
     if (form.r1 !== null) {
       const keep = gid ?? (idx1 >= 0 ? expenses[idx1].groupId : undefined);
-      const item: Expense = { name, amounts: { ...(idx1 >= 0 ? expenses[idx1].amounts : {}), default: form.r1 }, source: r1Source, ...fundingProp, ...(keep ? { groupId: keep } : {}) };
+      const prev = idx1 >= 0 ? expenses[idx1] : undefined;
+      // A changed amount on an existing expense is a dated change: the stored original and earlier months stay as they were.
+      const changed = prev !== undefined && form.r1 !== getExpenseAmount(prev, monthIso);
+      const planHistory = changed ? withPlanChange(prev?.planHistory, appliesFromMonth(applies.choice, monthIso, applies.picked), form.r1) : prev?.planHistory;
+      const amounts = prev === undefined ? { default: form.r1 } : prev.amounts;
+      const item: Expense = { name, amounts, ...(planHistory?.length ? { planHistory } : {}), source: r1Source, ...fundingProp, ...(keep ? { groupId: keep } : {}) };
       if (idx1 >= 0) nextExpenses[idx1] = item; else nextExpenses.push(item);
     } else if (idx1 >= 0) nextExpenses = nextExpenses.filter((_, i) => i !== idx1);
 
@@ -225,10 +239,10 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
       ? actualExpenses.map((a) => (a.name === editName ? { ...a, name } : a))
       : actualExpenses;
     const hasEntry = nextActuals.some((a) => a.name === name && a.month === monthKey);
-    const plannedMap = buildPlannedMap(nextExpenses);
+    const plannedMap = buildPlannedMap(nextExpenses, monthIso);
     if (form.covered) nextActuals = setCovered(nextActuals, name, monthKey, true, plannedMap[name] || 0);
     else if (form.actual !== null || hasEntry) nextActuals = upsertActual(nextActuals, name, monthKey, form.actual, plannedMap[name] || 0);
-    nextActuals = syncCovered(nextActuals, plannedMap);
+    nextActuals = syncCovered(nextActuals, (mk) => buildPlannedMap(nextExpenses, isoFromMonthKey(mk)));
 
     void updateData({ expenses: nextExpenses, actualExpenses: nextActuals });
     setFormOpen(false);
@@ -267,10 +281,11 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
   };
 
   // ---------------------------------------------------------------- income form
-  const saveIncomeList = (list: Income[]) => { void updateData({ income: list, totalIncome: incomeTotal(list) }); };
+  const saveIncomeList = (list: Income[]) => { void updateData({ income: list, totalIncome: incomeTotal(incomeForMonth(list, isoMonthOf(today))) }); };
 
   const openAddIncome = () => {
     setIncForm(emptyIncome);
+    setApplies(DEFAULT_APPLIES_FROM);
     setIncIndex(null);
     setIncErrors({ name: '', salary: '' });
     setIncOpen(true);
@@ -278,7 +293,12 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
 
   const openEditIncome = (index: number) => {
     const item = income[index];
-    setIncForm({ name: item.name, salary: item.salary, benefits: (item.benefits || []).map((b) => ({ ...b })) });
+    setIncForm({
+      name: item.name,
+      salary: salaryForMonth(item, monthIso),
+      benefits: (item.benefits || []).map((b) => ({ type: b.type, amount: benefitForMonth(b, monthIso), base: b.amount, history: b.history })),
+    });
+    setApplies(DEFAULT_APPLIES_FROM);
     setIncIndex(index);
     setIncErrors({ name: '', salary: '' });
     setIncOpen(true);
@@ -290,10 +310,24 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
     const salaryV = validateSalaryAmount(incForm.salary);
     setIncErrors({ name: nameV.error || '', salary: salaryV.error || '' });
     if (!nameV.isValid || !salaryV.isValid) return;
+    const from = appliesFromMonth(applies.choice, monthIso, applies.picked);
+    const prev = incIndex === null ? undefined : income[incIndex];
+    // Edited amounts of an existing source become dated changes: the stored originals and earlier months stay as they were.
+    const salary = Math.floor(incForm.salary);
+    const salaryChanged = prev !== undefined && salary !== salaryForMonth(prev, monthIso);
+    const salaryHistory = salaryChanged ? withPlanChange(prev?.salaryHistory, from, salary) : prev?.salaryHistory;
+    const benefits: Benefit[] = incForm.benefits.map((b) => {
+      const amount = Math.floor(b.amount);
+      if (b.base === undefined) return { type: b.type, amount };
+      const changed = amount !== valueForMonth(b.base, b.history, monthIso);
+      const history = changed ? withPlanChange(b.history, from, amount) : b.history;
+      return { type: b.type, amount: b.base, ...(history?.length ? { history } : {}) };
+    });
     const item: Income = {
       name: incForm.name.trim(),
-      salary: Math.floor(incForm.salary),
-      benefits: incForm.benefits.map((b) => ({ ...b, amount: Math.floor(b.amount) })),
+      salary: prev === undefined ? salary : prev.salary,
+      ...(salaryHistory?.length ? { salaryHistory } : {}),
+      benefits,
     };
     saveIncomeList(incIndex === null ? [...income, item] : income.map((x, i) => (i === incIndex ? item : x)));
     setIncOpen(false);
@@ -326,7 +360,7 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
   };
   const pdfItems = [
     { key: 'monthly', label: t('expensesPage.pdfMonthly'), onClick: () => { void runPdf(() => exportMonthlyPdf(pdfCtx, monthKey, allRows, totalIncome)); } },
-    { key: 'all', label: t('expensesPage.pdfAll'), onClick: () => { void runPdf(() => exportAllExpensesPdf(pdfCtx, expenses, dayjs().format('YYYY-MM-DD'))); } },
+    { key: 'all', label: t('expensesPage.pdfAll'), onClick: () => { void runPdf(() => exportAllExpensesPdf(pdfCtx, expenses, dayjs().format('YYYY-MM-DD'), monthIso)); } },
   ];
   const setSource = (v: Source) => setForm((p) => {
     const next = { ...p, r1Source: v };
@@ -390,7 +424,7 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
             <ExpensesHero
               monthLabel={monthLabel}
               income={totalIncome}
-              incomeList={income}
+              incomeList={incomeView}
               planned={summary.planned}
               actual={summary.actual}
               hasActuals={summary.hasActuals}
@@ -486,6 +520,7 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
           </div>
 
           {errors.amount && <span className="pp-exp__error" role="alert">{errors.amount}</span>}
+          {editName !== null && <AppliesFrom viewedIso={monthIso} value={applies} onChange={setApplies} locale={locale} idPrefix="expense-applies" />}
 
           {hasGroupDefault && (
             <label className="pp-exp__covered" data-testid="expense-inherit-label">
@@ -582,6 +617,7 @@ function ExpensesContent({ data, updateData }: { data: AppData; updateData: (pat
               {t('expensesPage.addBenefit')}
             </Button>
           </div>
+          {incIndex !== null && <AppliesFrom viewedIso={monthIso} value={applies} onChange={setApplies} locale={locale} idPrefix="income-applies" />}
         </div>
       </ResponsiveModal>
     </div>

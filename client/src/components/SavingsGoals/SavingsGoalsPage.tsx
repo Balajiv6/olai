@@ -96,7 +96,7 @@ export default function SavingsGoalsPage() {
   const fd = fc;
 
   const sorted = [...savingsGoals].sort((a, b) => a.priority - b.priority);
-  const capacity = monthlySavingsCapacity(data);
+  const capacity = monthlySavingsCapacity(data, dayjs(today).format('YYYY-MM'));
   const sheetGoal = sheet?.id ? savingsGoals.find((g) => g.id === sheet.id) ?? null : null;
   const hero = savingsHeroModel(savingsGoals, today);
   const leftForSavings = monthSavings(data, dayjs(today)).leftForSavings;

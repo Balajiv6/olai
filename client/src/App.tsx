@@ -14,10 +14,12 @@ import DashboardPage from './components/Dashboard/DashboardPage';
 import SavingsGoalsPage from './components/SavingsGoals/SavingsGoalsPage';
 import ExpensesPage from './components/Expenses/ExpensesPage';
 import LoansPage from './components/Loans/LoansPage';
+import ModuleGate from './components/Layout/ModuleGate';
 import PlannerPage from './components/Planner/PlannerPage';
 import LegacyPlannerRedirect from './components/Layout/LegacyPlannerRedirect';
 import ProfilePage from './components/Profile/profile';
 import FitnessPage from './components/Fitness/FitnessPage';
+import DocumentsPage from './components/Documents/DocumentsPage';
 import PrivacyPolicyPage from './components/Legal/PrivacyPolicyPage';
 import { validateName } from './utils/validation';
 import { APP_NAME } from './utils/appBrand';
@@ -224,12 +226,13 @@ function AppShell() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/savings" element={<SavingsGoalsPage />} />
           <Route path="/expenses" element={<ExpensesPage />} />
-          <Route path="/loans" element={<LoansPage />} />
+          <Route path="/loans" element={<ModuleGate id="loans"><LoansPage /></ModuleGate>} />
           <Route path="/planner" element={<PlannerPage />} />
           <Route path="/todos" element={<LegacyPlannerRedirect tab="tasks" />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/personal-info" element={<Navigate to="/profile" replace />} />
           <Route path="/fitness" element={<FitnessPage />} />
+          <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/fitness/workout-plans" element={<Navigate to="/fitness?sheet=workout" replace />} />
           <Route path="/fitness/measurements" element={<Navigate to="/fitness?sheet=weight" replace />} />
           <Route path="/fitness/steps" element={<Navigate to="/fitness?sheet=steps" replace />} />

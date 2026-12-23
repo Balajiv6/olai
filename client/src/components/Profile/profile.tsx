@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { isModuleOn } from '../../utils/modules';
 import { App, Empty, Input, Button, Checkbox } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Capacitor } from '@capacitor/core';
@@ -15,6 +16,7 @@ import { fileStorage } from '../../services/FileStorageService';
 import { getRoutingCodeMeta, isBankInfoType, normalizeCredentialByType, ownerTags, ownerUsage, renameOwner } from '../../utils/profileForms';
 import { ResponsiveModal } from '../ui';
 import GeneralSubPage, { type SubPageKey } from './subpages/GeneralSubPage';
+import { VaultSheetContext } from './VaultScreen';
 import PersonalInfoSubPage from './subpages/PersonalInfoSubPage';
 import CredentialsSubPage from './subpages/CredentialsSubPage';
 import FamilySubPage from './subpages/FamilySubPage';
@@ -63,6 +65,9 @@ export default function ProfilePage() {
   const { changePin, verifyPin: verifyPinLocal, biometricAvailable, biometricEnabled, toggleBiometric, getBiometricType, eraseAllData } = useAuth();
   const account = useAccount();
   const [view, setView] = useState<'menu' | SubPageKey>('menu');
+  const closeVault = () => setView('menu');
+  const [vaultSlot, setVaultSlot] = useState<HTMLElement | null>(null);
+  const vaultCtx = useMemo(() => ({ slot: vaultSlot }), [vaultSlot]);
   const [pinVerified, setPinVerified] = useState(false);
   const [pinModal, setPinModal] = useState(false);
   /** What a successful PIN check is for: unlocking the credentials page, or one single PDF export. */
@@ -799,7 +804,7 @@ export default function ProfilePage() {
       }
 
       // Loan Overview
-      if (data.homeLoan) {
+      if (data.homeLoan && isModuleOn(data, 'loans')) {
         if (y > 220) { doc.addPage(); y = 20; }
         addSection(`${(data.homeLoan.loanName || data.homeLoan.loanType || 'Loan')} Overview`);
         const hl = data.homeLoan;
@@ -944,47 +949,59 @@ export default function ProfilePage() {
         />
       )}
 
-      {view === 'personal' && (
-        <PersonalInfoSubPage
-          items={personalInfo}
-          types={personalInfoTypes}
-          owners={personalOwners}
-          countries={bankCountryOptions}
-          pinVerified={pinVerified}
-          requestPin={() => { void requestUnlock(); }}
-          onItemsChange={(items) => updateData({ personalInfo: items })}
-          onDeleteItem={removeInfo}
-          onUpload={handleUpload}
-          onDownload={handleDownload}
-          onDeleteAttachment={handleDeleteAttachment}
-          onShare={handleShareInfo}
-          onPdf={handleDownloadPdf}
-          onBack={() => setView('menu')}
-        />
-      )}
+      <ResponsiveModal
+        open={view !== 'menu'}
+        onClose={closeVault}
+        title={view === 'personal' ? t('profile.personalInfo') : view === 'credentials' ? t('profile.credentials') : t('profile.familyMembers')}
+        size="md"
+        detents="full"
+        testId={`vault-sheet-${view}`}
+        headerSlotRef={setVaultSlot}
+      >
+        <VaultSheetContext.Provider value={vaultCtx}>
+        {view === 'personal' && (
+          <PersonalInfoSubPage
+            items={personalInfo}
+            types={personalInfoTypes}
+            owners={personalOwners}
+            countries={bankCountryOptions}
+            pinVerified={pinVerified}
+            requestPin={() => { void requestUnlock(); }}
+            onItemsChange={(items) => updateData({ personalInfo: items })}
+            onDeleteItem={removeInfo}
+            onUpload={handleUpload}
+            onDownload={handleDownload}
+            onDeleteAttachment={handleDeleteAttachment}
+            onShare={handleShareInfo}
+            onPdf={handleDownloadPdf}
+            onBack={closeVault}
+          />
+        )}
 
-      {view === 'credentials' && (
-        <CredentialsSubPage
-          items={credentials}
-          types={credentialTypes}
-          owners={credentialOwners}
-          pinVerified={pinVerified}
-          requestPin={() => { void requestUnlock(); }}
-          onItemsChange={(items) => updateData({ credentials: items })}
-          onPdf={handleDownloadCredentialsPdf}
-          onBack={() => setView('menu')}
-        />
-      )}
+        {view === 'credentials' && (
+          <CredentialsSubPage
+            items={credentials}
+            types={credentialTypes}
+            owners={credentialOwners}
+            pinVerified={pinVerified}
+            requestPin={() => { void requestUnlock(); }}
+            onItemsChange={(items) => updateData({ credentials: items })}
+            onPdf={handleDownloadCredentialsPdf}
+            onBack={closeVault}
+          />
+        )}
 
-      {view === 'family' && (
-        <FamilySubPage
-          members={familyMembers}
-          usage={familyUsage}
-          onAdd={() => setFamilyModal({ visible: true, name: '' })}
-          onEdit={(i) => setFamilyModal({ visible: true, editIndex: i, name: familyMembers[i] })}
-          onBack={() => setView('menu')}
-        />
-      )}
+        {view === 'family' && (
+          <FamilySubPage
+            members={familyMembers}
+            usage={familyUsage}
+            onAdd={() => setFamilyModal({ visible: true, name: '' })}
+            onEdit={(i) => setFamilyModal({ visible: true, editIndex: i, name: familyMembers[i] })}
+            onBack={closeVault}
+          />
+        )}
+        </VaultSheetContext.Provider>
+      </ResponsiveModal>
 
       <ResponsiveModal
         open={pinModal}

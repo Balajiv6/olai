@@ -4,7 +4,10 @@
  * `YYYY-MM`, amounts must be finite numbers, and nothing that is rendered as text can be an object.
  * Pure functions, no React.
  */
+import { migrateModules, sanitizeModules } from './modules';
 import { migrateToEuroOnly } from './euroMigration';
+import { sanitizePlanHistory } from './planHistory';
+import { sanitizeFitnessPlan } from './diet/sanitize';
 import type { AppData, CalendarEvent, Goal, GoalCheckpoint, GoalReview, MonthlyAllocation, NoteItem, PlanStep, SavingsGoal, TodoItem } from '../types';
 
 /** Files above this size are rejected before parsing. */
@@ -165,6 +168,35 @@ export function cleanEvent(o: Record<string, unknown>): CalendarEvent {
   };
 }
 
+/** Sets, validates or removes a plan-history field (valid `YYYY-MM`, finite non-negative amounts, unique and sorted). */
+function cleanHistoryField(o: Record<string, unknown>, key: string): void {
+  const h = sanitizePlanHistory(o[key]);
+  if (h) o[key] = h; else delete o[key];
+}
+
+/** Expenses and income carry effective-dated plan histories: validate them, everything else was already deep-copied. */
+function cleanPlanHistories(key: 'expenses' | 'income', list: Record<string, unknown>[]): Record<string, unknown>[] {
+  for (const o of list) {
+    if (key === 'expenses') cleanHistoryField(o, 'planHistory');
+    else {
+      cleanHistoryField(o, 'salaryHistory');
+      if (Array.isArray(o.benefits)) for (const b of o.benefits) if (isObj(b)) cleanHistoryField(b, 'history');
+    }
+  }
+  return list;
+}
+
+/** `settings.fitness.targets.stepsPerDayHistory` gets the same validation. */
+function cleanSettingsHistories(settings: unknown): unknown {
+  if (!isObj(settings)) return settings;
+  const fitness = settings.fitness;
+  const targets = isObj(fitness) ? fitness.targets : undefined;
+  if (isObj(targets)) cleanHistoryField(targets, 'stepsPerDayHistory');
+  const mods = sanitizeModules(settings.modules);
+  if (mods) settings.modules = mods; else delete settings.modules;
+  return settings;
+}
+
 const items = <T>(v: unknown, clean: (o: Record<string, unknown>) => T): T[] => arr(v).filter(isObj).map(clean);
 
 type Kind = 'array' | 'object' | 'string' | 'number';
@@ -174,7 +206,7 @@ const BACKUP_KEYS: Record<keyof AppData, Kind> = {
   savingsGoals: 'array', goals: 'array', canSave: 'object', savingsStatus: 'array', indiaExpenses: 'array', loanTransactions: 'array',
   homeLoan: 'object', constructionTransactions: 'array', constructionSummary: 'object', emiSchedule: 'array', actualExpenses: 'array',
   budgetLimits: 'array', budgetAlerts: 'array', todos: 'array', personalInfo: 'array', credentials: 'array', fitnessEntries: 'array',
-  notes: 'array', events: 'array', workoutPlans: 'array', walkSessions: 'array', fitnessLog: 'object', settings: 'object',
+  notes: 'array', events: 'array', workoutPlans: 'array', walkSessions: 'array', fitnessLog: 'object', fitnessPlan: 'object', settings: 'object',
 };
 
 export interface SanitizedBackup {
@@ -212,6 +244,10 @@ export function sanitizeBackup(parsed: unknown): SanitizedBackup | null {
         data[key] = cs;
         break;
       }
+      case 'expenses': case 'income': data[key] = cleanPlanHistories(key, arr(stripUnsafeKeys(value)).filter(isObj) as Record<string, unknown>[]); break;
+      case 'settings': data[key] = cleanSettingsHistories(stripUnsafeKeys(value)); break;
+      // Same strict whitelist as the "Import plan from file" sheet (caps, ranges, known food ids).
+      case 'fitnessPlan': data[key] = sanitizeFitnessPlan(value).plan; break;
       default: data[key] = kind === 'array' ? arr(stripUnsafeKeys(value)).filter(isObj) : stripUnsafeKeys(value);
     }
     if (Array.isArray(data[key])) counts[key] = (data[key] as unknown[]).length;
@@ -219,7 +255,8 @@ export function sanitizeBackup(parsed: unknown): SanitizedBackup | null {
   if (Object.keys(data).length === 0) return null;
   // Old files carry a secondary region in another currency: convert it to euro here so every import path is euro only.
   const migrated = migrateToEuroOnly(data as Partial<AppData>);
-  const result = migrated.data as Record<string, unknown>;
+  // A backup with loan data and no module flag keeps Loans on.
+  const result = migrateModules(migrated.data).data as Record<string, unknown>;
   for (const key of Object.keys(counts)) if (Array.isArray(result[key])) counts[key] = (result[key] as unknown[]).length;
   return { data: result as Partial<AppData>, counts, dropped, needsReview: migrated.needsReview };
 }

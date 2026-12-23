@@ -120,7 +120,8 @@ export function useTheme(): ThemeCtx {
 /** Ant Design provider that follows the current mode and palette. */
 export function ThemedConfigProvider({ children }: { children: ReactNode }) {
   const { isDark, palette } = useTheme();
-  const font = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+  // Same stack as the --pp-font CSS variable in index.css (single source of truth).
+  const font = 'var(--pp-font)';
   return (
     <ConfigProvider
       theme={{

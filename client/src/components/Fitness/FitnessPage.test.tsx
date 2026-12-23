@@ -126,13 +126,13 @@ describe('FitnessPage', () => {
     expect(screen.getByTestId('hero-steps')).toHaveTextContent('of 8,000');
   });
 
-  it('shows the onboarding checklist for a new user and opens its sheets', async () => {
+  it('a new user gets the targets tile (it replaced the onboarding checklist) and it opens Targets', async () => {
     const user = userEvent.setup();
     useData({ fitnessEntries: [] });
     renderPage();
-    await user.click(screen.getByTestId('onboard-reminders'));
-    expect(await screen.findByTestId('reminders-sheet')).toBeInTheDocument();
-    expect(screen.getByTestId('loc')).toHaveTextContent('sheet=reminders');
+    await user.click(screen.getByTestId('targets-tile-open'));
+    expect(await screen.findByTestId('targets-sheet')).toBeInTheDocument();
+    expect(screen.getByTestId('loc')).toHaveTextContent('sheet=targets');
   });
 
   it('shows the streak chip only when the streak is above zero', () => {
@@ -205,7 +205,7 @@ describe('quick bar and coach', () => {
     expect(await screen.findByTestId('weight-sheet')).toBeInTheDocument();
     await user.click(screen.getByTestId('weight-sheet-close'));
     await user.click(screen.getByTestId('quick-meal'));
-    expect(await screen.findByTestId('diet-sheet')).toBeInTheDocument();
+    expect(await screen.findByTestId('plans-sheet')).toBeInTheDocument();
   });
 
   it('coach: setup for a user with nothing, CTA opens Targets', async () => {
@@ -324,7 +324,7 @@ describe('plan timeline', () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(screen.getByTestId('plan-empty-workout'));
-    expect(await screen.findByTestId('workout-sheet')).toBeInTheDocument();
+    expect(await screen.findByTestId('workout-plan-empty')).toBeInTheDocument();
   });
 
   it('footer buttons and row bodies open the Diet and Workout sheets', async () => {
@@ -332,7 +332,7 @@ describe('plan timeline', () => {
     useData({ fitnessEntries: [entry()], workoutPlans: [plan()] as any });
     renderPage();
     await user.click(screen.getByTestId('plan-edit-diet'));
-    expect(await screen.findByTestId('diet-sheet')).toBeInTheDocument();
+    expect(await screen.findByTestId('plans-sheet')).toBeInTheDocument();
   });
 });
 
@@ -540,216 +540,35 @@ describe('Weight sheet', () => {
   });
 });
 
-describe('Workout sheet', () => {
-  it('lists today workout, marks it done for the date and toggles back', async () => {
-    const user = userEvent.setup();
-    useData({ fitnessEntries: [entry()], workoutPlans: [plan()] as any });
-    renderPage('/fitness?sheet=workout');
-    expect(screen.getByTestId('workout-card-p1-d1')).toHaveTextContent('Push');
-    expect(screen.getByTestId(`workout-day-${weekdayIso}`)).toHaveAttribute('aria-checked', 'true');
-    await user.click(screen.getByTestId('workout-done'));
-    expect(lastPatch('fitnessLog').fitnessLog[key].workouts).toEqual([{ planId: 'p1', dayId: 'd1' }]);
-  });
-
-  it('Done, undo when already done', async () => {
-    const user = userEvent.setup();
-    useData({ fitnessEntries: [entry()], workoutPlans: [plan()] as any, fitnessLog: { [key]: { workouts: [{ planId: 'p1', dayId: 'd1' }] } } });
-    renderPage('/fitness?sheet=workout');
-    expect(screen.getByTestId('workout-done')).toHaveTextContent('Done, undo');
-    await user.click(screen.getByTestId('workout-done'));
-    expect(lastPatch('fitnessLog').fitnessLog[key].workouts).toEqual([]);
-  });
-
-  it('chooses another weekday with the keyboard and shows the rest day state', async () => {
-    const user = userEvent.setup();
-    useData({ fitnessEntries: [entry()], workoutPlans: [plan([weekdayIso]) as any] });
-    renderPage('/fitness?sheet=workout');
-    screen.getByTestId(`workout-day-${weekdayIso}`).focus();
-    await user.keyboard('{ArrowRight}');
-    expect(screen.getByTestId(`workout-day-${(weekdayIso % 7) + 1}`)).toHaveAttribute('aria-checked', 'true');
-    expect(screen.queryByTestId('workout-done')).toBeNull();
-    await user.keyboard('{ArrowLeft}{ArrowLeft}');
-    expect(screen.getByTestId(`workout-day-${((weekdayIso + 5) % 7) + 1}`)).toHaveAttribute('aria-checked', 'true');
-  });
-
-  it('assigns a day to the selected weekday and writes weekdays (dropping the legacy hint)', async () => {
-    const user = userEvent.setup();
-    // The legacy hint must name a day other than the selected one, or the checkbox starts checked and the click unchecks it.
-    const [legacyName, legacyIso] = weekdayIso === 1 ? ['Tuesday', 2] : ['Monday', 1];
-    const legacy = plan([], { workoutDays: [{ id: 'd1', name: 'Push', dayOfWeek: legacyName, exercises: [] }] });
-    useData({ fitnessEntries: [entry()], workoutPlans: [legacy] as any });
-    renderPage('/fitness?sheet=workout');
-    await user.click(screen.getByTestId('workout-assign'));
-    await user.click(screen.getByTestId('workout-assign-p1-d1'));
-    const days = lastPatch('workoutPlans').workoutPlans[0].workoutDays[0];
-    expect(days.weekdays).toEqual([legacyIso, weekdayIso].sort((a, b) => a - b));
-    expect(days.dayOfWeek).toBeUndefined();
-  });
-
-  it('picks a legacy unscheduled day onto the selected weekday', async () => {
-    const user = userEvent.setup();
-    useData({ fitnessEntries: [entry()], workoutPlans: [plan([], { workoutDays: [{ id: 'd9', name: 'Loose', exercises: [] }] })] as any });
-    renderPage('/fitness?sheet=workout');
-    await user.click(within(screen.getByTestId('workout-pick-d9')).getByRole('button'));
-    expect(lastPatch('workoutPlans').workoutPlans[0].workoutDays[0].weekdays).toEqual([weekdayIso]);
-  });
-
-  it('creates a new workout day and adds it to a new plan or an existing category', async () => {
-    const user = userEvent.setup();
-    useData({ fitnessEntries: [entry()], workoutPlans: [plan()] as any });
-    renderPage('/fitness?sheet=workout');
-    await user.click(screen.getByTestId('workout-new'));
-    await user.click(screen.getByTestId('workout-new-save'));
-    expect(await screen.findByText('Enter a workout name')).toBeInTheDocument();
-    await user.type(screen.getByTestId('workout-new-name'), 'Core');
-    await user.click(screen.getByTestId('workout-new-save'));
-    const plans = lastPatch('workoutPlans').workoutPlans;
-    expect(plans).toHaveLength(2);
-    expect(plans[1].workoutDays[0]).toMatchObject({ name: 'Core', weekdays: [weekdayIso] });
-  });
-
-  it('adds an exercise to a day (with validation) and edits and deletes one', async () => {
-    const user = userEvent.setup();
-    useData({ fitnessEntries: [entry()], workoutPlans: [plan()] as any });
-    renderPage('/fitness?sheet=workout');
-    await user.click(screen.getByTestId('exercise-add-d1'));
-    await user.click(screen.getByTestId('exercise-save'));
-    expect(await screen.findByText(/name/i, { selector: '.pp-field__error, [role="alert"], .ant-form-item-explain-error, span' })).toBeTruthy();
-    expect(mockUpdate).not.toHaveBeenCalled();
-    await user.type(document.getElementById('ex-name') as HTMLElement, 'Dips');
-    await user.type(document.getElementById('ex-set') as HTMLElement, '3');
-    await user.type(document.getElementById('ex-reps') as HTMLElement, '10');
-    await user.click(screen.getByTestId('exercise-save'));
-    expect(lastPatch('workoutPlans').workoutPlans[0].workoutDays[0].exercises).toHaveLength(3);
-
-    await user.click(screen.getByTestId('exercise-card-p1-d1-0'));
-    const name = document.getElementById('ex-name') as HTMLInputElement;
-    expect(name.value).toBe('Bench Press');
-    await user.clear(name);
-    await user.type(name, 'Incline Press');
-    await user.click(screen.getByTestId('exercise-save'));
-    expect(lastPatch('workoutPlans').workoutPlans[0].workoutDays[0].exercises[0].type).toBe('Incline Press');
-
-    await user.click(screen.getByTestId('exercise-card-p1-d1-1'));
-    await user.click(screen.getByTestId('exercise-delete'));
-    await user.click(await confirmOk());
-    await waitFor(() => expect(lastPatch('workoutPlans').workoutPlans[0].workoutDays[0].exercises).toHaveLength(1));
-  });
-
-  it('deletes a workout day after confirming and exports a PDF', async () => {
-    const user = userEvent.setup();
-    useData({ fitnessEntries: [entry()], workoutPlans: [plan()] as any });
-    renderPage('/fitness?sheet=workout');
-    await user.click(screen.getByTestId('workout-export-pdf'));
-    await waitFor(() => expect(pdf.saveJsPdfDoc).toHaveBeenCalled());
-    await user.click(screen.getByTestId('workout-delete-d1'));
-    await user.click(await confirmOk());
-    await waitFor(() => expect(lastPatch('workoutPlans').workoutPlans[0].workoutDays).toEqual([]));
-  });
-
-  it('shows a 4 week history grid and warns without a full name', () => {
-    useData({ fitnessEntries: [entry()], workoutPlans: [plan()] as any }, { userName: '' });
-    renderPage('/fitness?sheet=workout');
-    expect(within(screen.getByTestId('workout-history')).getAllByRole('row')).toHaveLength(4);
-    expect(screen.getByTestId('fitness-name-warning')).toBeInTheDocument();
-  });
-});
-
-describe('Diet sheet', () => {
-  it('generates a template with kcal from the target and sums to it', async () => {
-    const user = userEvent.setup();
-    useData({ fitnessEntries: [entry()] }, { fitness: { calories: { mode: 'manual', manualKcal: 2000 } } });
-    renderPage('/fitness?sheet=diet');
-    expect(screen.getByTestId('diet-estimate-note')).toBeInTheDocument();
-    await user.click(within(screen.getByTestId('diet-template-4')).getByRole('button'));
-    const meals = lastPatch('settings').settings.fitness.meals;
-    expect(meals.map((m: any) => m.name)).toEqual(['Breakfast', 'Lunch', 'Snack', 'Dinner']);
-    expect(meals.reduce((s: number, m: any) => s + m.kcal, 0)).toBe(2000);
-  });
-
-  it('asks before replacing existing meals', async () => {
-    const user = userEvent.setup();
-    useData({ fitnessEntries: [entry()] }, { fitness: { meals: [{ id: 'x', name: 'Old', time: '09:00', kcal: 100 }] } });
-    renderPage('/fitness?sheet=diet');
-    await user.click(within(screen.getByTestId('diet-template-3')).getByRole('button'));
-    expect(mockUpdate).not.toHaveBeenCalled();
-    await user.click(await screen.findByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(lastPatch('settings').settings.fitness.meals).toHaveLength(3));
-  });
-
-  it('adds, edits, ticks and deletes a meal; validates the name', async () => {
-    const user = userEvent.setup();
-    useData({ fitnessEntries: [entry()] }, { fitness: { meals: [{ id: 'b', name: 'Breakfast', time: '08:00', kcal: 500 }] } });
-    renderPage('/fitness?sheet=diet');
-    await user.click(screen.getByTestId('diet-add-meal'));
-    const newId = document.querySelector('[data-testid^="diet-save-"]')!.getAttribute('data-testid')!.replace('diet-save-', '');
-    await user.click(screen.getByTestId(`diet-save-${newId}`));
-    expect(await screen.findByText('Enter a meal name')).toBeInTheDocument();
-    await user.type(screen.getByTestId(`diet-name-${newId}`), 'Brunch');
-    await user.click(screen.getByTestId(`diet-save-${newId}`));
-    expect(lastPatch('settings').settings.fitness.meals.map((m: any) => m.name)).toEqual(['Breakfast', 'Brunch']);
-
-    await user.click(screen.getByTestId('diet-tick-b'));
-    expect(lastPatch('fitnessLog').fitnessLog[key].mealsDone).toEqual(['b']);
-
-    await user.click(screen.getByTestId('diet-row-b'));
-    await user.click(screen.getByTestId('diet-delete-b'));
-    await user.click(await confirmOk());
-    await waitFor(() => expect(lastPatch('settings').settings.fitness.meals).toEqual([]));
-  });
-
-  it('edits a meal in place', async () => {
-    const user = userEvent.setup();
-    useData({ fitnessEntries: [entry()] }, { fitness: { meals: [{ id: 'b', name: 'Breakfast', time: '08:00', kcal: 500 }] } });
-    renderPage('/fitness?sheet=diet');
-    await user.click(screen.getByTestId('diet-row-b'));
-    const name = screen.getByTestId('diet-name-b');
-    await user.clear(name);
-    await user.type(name, 'Porridge');
-    await user.click(screen.getByTestId('diet-save-b'));
-    expect(lastPatch('settings').settings.fitness.meals[0].name).toBe('Porridge');
-  });
-
-  it('caps the plan at eight meals', async () => {
-    const user = userEvent.setup();
-    const meals = Array.from({ length: 8 }, (_, i) => ({ id: `m${i}`, name: `M${i}`, time: '10:00', kcal: 100 }));
-    useData({ fitnessEntries: [entry()] }, { fitness: { meals } });
-    renderPage('/fitness?sheet=diet');
-    expect(screen.getByTestId('diet-add-meal')).toBeDisabled();
-    await user.click(screen.getByTestId('diet-add-meal'));
-  });
-
-  it('writes extra kcal and shows the weekly adherence block', () => {
-    useData({ fitnessEntries: [entry()] }, { fitness: { meals: [{ id: 'b', name: 'B', kcal: 500 }] } });
-    renderPage('/fitness?sheet=diet');
-    fireEvent.change((screen.getByTestId('diet-extra-kcal') as HTMLInputElement), { target: { value: '150' } });
-    expect(lastPatch('fitnessLog').fitnessLog[key].extraKcal).toBe(150);
-    expect(screen.getByTestId('diet-adherence')).toBeInTheDocument();
-  });
-
-  it('without a calorie target it offers Targets', async () => {
-    const user = userEvent.setup();
-    useData({ fitnessEntries: [] });
-    renderPage('/fitness?sheet=diet');
-    await user.click(screen.getByTestId('diet-set-targets'));
-    expect(await screen.findByTestId('targets-sheet')).toBeInTheDocument();
-  });
-});
+// The old Workout and Diet sheets were merged into the Plans sheet (requirement change); see plan/PlansSheet.test.tsx.
 
 describe('Targets sheet', () => {
   it('shows a live calorie result with macros and the estimate note, from the latest measurement', () => {
     useData({ fitnessEntries: [entry({ height: 70.87, age: 35, weight: 80 })] }, { fitness: { profile: { sex: 'male', activity: 'moderate' }, targets: { weightKg: 72, paceKgPerWeek: 0.5 } } });
     renderPage('/fitness?sheet=targets');
-    expect(screen.getByTestId('cal-bmr')).toHaveTextContent('1,755');
-    expect(screen.getByTestId('cal-tdee')).toHaveTextContent('2,720');
-    expect(screen.getByTestId('cal-target')).toHaveTextContent('2,170');
+    expect(screen.getByTestId('calc-bmr')).toHaveTextContent('1,755');
+    expect(screen.getByTestId('calc-result')).toBeInTheDocument();
     expect(screen.getByTestId('estimate-note')).toBeInTheDocument();
   });
 
   it('lists what is missing for a calorie target', () => {
     useData({ fitnessEntries: [] });
     renderPage('/fitness?sheet=targets');
-    expect(screen.getByTestId('cal-missing')).toHaveTextContent(/Add .*sex.* to get a calorie target/);
+    expect(screen.getByTestId('calc-incomplete')).toBeInTheDocument();
+  });
+
+  it('changing an existing step goal is a dated change: the stored goal and earlier days keep theirs', async () => {
+    const user = userEvent.setup();
+    useData({ fitnessEntries: [] }, { fitness: { targets: { stepsPerDay: 8000 } } });
+    renderPage('/fitness?sheet=targets');
+    expect(screen.queryByTestId('steps-applies-field')).not.toBeInTheDocument();
+    fireEvent.change((screen.getByTestId('t-steps') as HTMLInputElement), { target: { value: '12000' } });
+    await user.click(screen.getByTestId('steps-applies-next'));
+    await user.click(screen.getByTestId('targets-save'));
+    const t = lastPatch('settings').settings.fitness.targets;
+    const next = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+    expect(t.stepsPerDay).toBe(8000);
+    expect(t.stepsPerDayHistory).toEqual([{ from: `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`, amount: 12000 }]);
   });
 
   it('saves profile, targets and calories; stores the start weight once', async () => {
@@ -758,28 +577,26 @@ describe('Targets sheet', () => {
     renderPage('/fitness?sheet=targets');
     await user.click(within(screen.getByTestId('t-sex-female')).getByRole('button'));
     fireEvent.change((screen.getByTestId('t-weight') as HTMLInputElement), { target: { value: '72' } });
-    await user.click(screen.getByTestId('t-pace-075'));
     fireEvent.change((screen.getByTestId('t-steps') as HTMLInputElement), { target: { value: '9000' } });
     await user.click(screen.getByTestId('targets-save'));
     const f = lastPatch('settings').settings.fitness;
     expect(f.profile.sex).toBe('female');
-    expect(f.targets).toMatchObject({ stepsPerDay: 9000, weightKg: 72, paceKgPerWeek: 0.75, startWeightKg: 80, startedOn: key });
+    expect(f.targets).toMatchObject({ stepsPerDay: 9000, weightKg: 72, startWeightKg: 80, startedOn: key });
     expect(f.targets.waterMl).toBeUndefined();
-    expect(f.calories).toMatchObject({ mode: 'auto', formulaId: 'mifflin-st-jeor' });
+    // The calculator result is the calorie target (dated in the plan, mirrored as the daily kcal).
+    expect(f.calories.mode).toBe('manual');
+    expect(lastPatch('fitnessPlan').fitnessPlan.diet.targets[0]).toMatchObject({ from: key, kcal: f.calories.manualKcal });
   });
 
-  it('manual water and manual kcal are stored, and an existing start weight is kept', async () => {
+  it('manual water is stored, and an existing start weight is kept', async () => {
     const user = userEvent.setup();
     useData({ fitnessEntries: [entry({ weight: 70 })] }, { fitness: { targets: { weightKg: 65, startWeightKg: 80, startedOn: '2031-01-01' } } });
     renderPage('/fitness?sheet=targets');
     await user.click(screen.getByTestId('t-water-auto'));
     fireEvent.change((screen.getByTestId('t-water') as HTMLInputElement), { target: { value: '2600' } });
-    await user.click(screen.getByTestId('t-manual'));
-    fireEvent.change((screen.getByTestId('t-manual-kcal') as HTMLInputElement), { target: { value: '1900' } });
     await user.click(screen.getByTestId('targets-save'));
     const f = lastPatch('settings').settings.fitness;
     expect(f.targets).toMatchObject({ waterMl: 2600, startWeightKg: 80, startedOn: '2031-01-01' });
-    expect(f.calories).toMatchObject({ mode: 'manual', manualKcal: 1900 });
   });
 
   it('clearing the target weight clears the start weight', async () => {

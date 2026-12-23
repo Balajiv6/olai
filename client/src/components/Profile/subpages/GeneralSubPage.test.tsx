@@ -54,16 +54,18 @@ beforeEach(() => {
 });
 
 describe('Settings tile menu', () => {
-  it('has exactly two groups, My Vault and one flat Settings list, with one-line current values and no tables', () => {
+  it('has My Vault, Setup and one flat Settings list (plus a separate danger zone), with one-line current values and no tables', () => {
     setup();
     expect(screen.getByTestId('account-name')).toHaveTextContent('Asha Rao');
-    const groups = ['section-vault', 'section-settings'].map((id) => screen.getByTestId(id));
+    const groups = ['section-vault', 'section-setup', 'section-settings'].map((id) => screen.getByTestId(id));
     expect(groups[0].compareDocumentPosition(groups[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(Array.from(document.querySelectorAll('.pp-ssec__title')).map((n) => n.textContent)).toEqual(['My Vault', 'Settings']);
+    expect(Array.from(document.querySelectorAll('.pp-ssec__title')).map((n) => n.textContent?.trim())).toEqual(['My Vault', 'Setup', 'Settings', 'Danger zone']);
+    expect(document.querySelectorAll('.pp-ssec__title .anticon')).toHaveLength(4);
     const vault = within(groups[0]);
     for (const k of ['personal', 'credentials', 'family']) expect(vault.getByTestId(`settings-tile-${k}`)).toBeInTheDocument();
-    for (const k of ['language', 'groups', 'benefits', 'security', 'appearance', 'about', 'legal']) {
-      expect(within(groups[1]).getByTestId(`settings-tile-${k}`)).toBeInTheDocument();
+    for (const k of ['groups', 'benefits']) expect(within(groups[1]).getByTestId(`settings-tile-${k}`)).toBeInTheDocument();
+    for (const k of ['language', 'security', 'about', 'legal']) {
+      expect(within(groups[2]).getByTestId(`settings-tile-${k}`)).toBeInTheDocument();
     }
     expect(screen.getByTestId('settings-tile-language')).toHaveTextContent('English');
     // euro only: no currency or region row at all
@@ -116,10 +118,11 @@ describe('Settings tile menu', () => {
     expect(screen.getByTestId('settings-modal-security')).toBeInTheDocument();
   });
 
-  it('appearance is a row with a one-line value; tapping it opens a pop-up with System, Light, Dark', () => {
+  it('appearance is a button next to Edit in the account card (not a Settings row); tapping it opens a pop-up with System, Light, Dark', () => {
     setup();
     expect(screen.queryByTestId('appearance-card')).toBeNull();
-    expect(screen.getByTestId('settings-tile-appearance')).toHaveTextContent('System, Ember, Glossy');
+    expect(within(screen.getByTestId('section-settings')).queryByTestId('settings-tile-appearance')).toBeNull();
+    expect(within(screen.getByTestId('account-card')).getByTestId('settings-tile-appearance')).toHaveAttribute('title', 'System, Ember, Glossy');
     fireEvent.click(screen.getByTestId('settings-tile-appearance'));
     expect(screen.getByTestId('settings-modal-appearance')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('mode-light'));
@@ -222,22 +225,28 @@ describe('Settings tile menu', () => {
     expect(await screen.findByText('Wrong PIN')).toBeInTheDocument();
   });
 
-  it('the Data section lists the backup, share and erase rows directly (no pop-up), erase last and in the danger tone', () => {
+  it('Export is ONE row opening a sheet of formats (backup, PDF, share); import stays its own row; erase is its own danger-toned row', () => {
     const p = setup();
     const section = screen.getByTestId('section-settings');
-    const rows = ['data-export', 'data-import', 'data-share', 'data-pdf', 'data-erase'].map((id) => within(section).getByTestId(id));
-    rows.slice(1).forEach((n, i) => expect(rows[i].compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
-    expect(rows[4]).toHaveClass('pp-srow--danger');
-    expect(screen.queryByTestId('settings-tile-data')).toBeNull();
-    expect(screen.queryByTestId('settings-modal-data')).toBeNull();
+    expect(within(section).queryByTestId('data-export')).toBeNull();
+    expect(within(section).queryByTestId('data-pdf')).toBeNull();
+    expect(within(section).queryByTestId('data-share')).toBeNull();
+    expect(within(section).queryByTestId('data-erase')).toBeNull();
+    const exportRow = within(section).getByTestId('data-export-row');
+    const importRow = within(section).getByTestId('data-import');
+    expect(exportRow.compareDocumentPosition(importRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId('data-erase')).toHaveClass('pp-srow--danger');
+    expect(screen.queryByTestId('export-sheet')).toBeNull();
 
-    fireEvent.click(rows[0]);
-    fireEvent.click(rows[2]);
-    fireEvent.click(rows[3]);
-    fireEvent.click(rows[4]);
+    const choose = (id: string) => { fireEvent.click(screen.getByTestId('data-export-row')); fireEvent.click(within(screen.getByTestId('export-sheet')).getByTestId(id)); };
+    choose('data-export');
+    expect(screen.queryByTestId('export-sheet')).toBeNull(); // the sheet closes on pick
+    choose('data-pdf');
+    choose('data-share');
+    fireEvent.click(screen.getByTestId('data-erase'));
     expect(p.handleExportJson).toHaveBeenCalled();
-    expect(p.handleShareFamily).toHaveBeenCalled();
     expect(p.handleExportPdf).toHaveBeenCalled();
+    expect(p.handleShareFamily).toHaveBeenCalled();
     expect(p.handleClearData).toHaveBeenCalled();
   });
 
@@ -262,9 +271,23 @@ describe('Settings tile menu', () => {
     expect(screen.getByTestId('privacy-page')).toBeInTheDocument();
   });
 
-  it('keeps the flat Settings order: basics, privacy and security, data, appearance, about, legal', () => {
+  it('has three sections in order (My Vault, Setup, Settings); Setup holds groups and benefits, not Settings', () => {
     setup();
-    const ids = ['settings-tile-language', 'privacy-hide-row', 'settings-tile-security', 'data-export', 'data-erase', 'settings-tile-appearance', 'settings-tile-about', 'settings-tile-legal'];
+    const vault = screen.getByTestId('section-vault');
+    const setupSec = screen.getByTestId('section-setup');
+    const settingsSec = screen.getByTestId('section-settings');
+    expect(vault.compareDocumentPosition(setupSec) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(setupSec.compareDocumentPosition(settingsSec) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(setupSec).getByTestId('settings-tile-groups')).toBeInTheDocument();
+    expect(within(setupSec).getByTestId('settings-tile-benefits')).toBeInTheDocument();
+    expect(within(settingsSec).queryByTestId('settings-tile-groups')).toBeNull();
+    expect(within(settingsSec).queryByTestId('settings-tile-benefits')).toBeNull();
+  });
+
+  it('keeps the Settings order: language, privacy, security, export, import, about, legal, then erase at the very bottom', () => {
+    setup();
+    const ids = ['settings-tile-language', 'privacy-hide-row', 'privacy-reveal-row', 'privacy-demo-row', 'settings-tile-security',
+      'data-export-row', 'data-import', 'settings-tile-about', 'settings-tile-legal', 'data-erase'];
     const nodes = ids.map((id) => screen.getByTestId(id));
     nodes.slice(1).forEach((n, i) => expect(nodes[i].compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
   });

@@ -4,6 +4,8 @@
    Design Tokens
 ───────────────────────────────────────────── */
 :root {
+  /* Single source of truth for the app font. Ant Design (ThemeContext) and every component use this variable. */
+  --pp-font: 'Plus Jakarta Sans Variable', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --brand: var(--pp-a);
   --brand-deep: var(--pp-a2);
   --brand-gradient: linear-gradient(135deg, var(--pp-a) 0%, var(--pp-a2) 100%);
@@ -95,8 +97,7 @@ html {
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto,
-    'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--pp-font);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
@@ -104,6 +105,12 @@ body {
   color: var(--text-primary);
   line-height: 1.5;
 }
+
+/* Form controls do not inherit the font by default: follow the app font. */
+button, input, select, textarea { font-family: inherit; }
+
+/* Money amounts and numeric columns: digits line up in the same column across rows. */
+.pp-amount, .ant-statistic-content-value, .ant-table-cell { font-variant-numeric: tabular-nums; }
 
 #root { min-height: 100vh; min-height: 100dvh; }
 
@@ -604,6 +611,7 @@ body{background:radial-gradient(900px 520px at 5% -10%,color-mix(in srgb,var(--p
 .pp-modal--sm .pp-modal__panel{max-width:420px}.pp-modal--md .pp-modal__panel{max-width:520px}.pp-modal--lg .pp-modal__panel{max-width:640px}
 .pp-modal__head{display:flex;align-items:center;gap:var(--pp-sp-3);padding:var(--pp-sp-4) var(--pp-sp-4) var(--pp-sp-2) var(--pp-sp-5)}
 .pp-modal__title{flex:1;margin:0;font-size:18px;font-weight:700;color:var(--pp-ink)}
+.pp-modal__actions{display:flex;align-items:center;gap:var(--pp-sp-1)}
 .pp-modal__close{min-width:44px;min-height:44px;border:0;border-radius:50%;background:transparent;color:var(--pp-muted);cursor:pointer;font-size:16px}
 .pp-modal__close:hover{background:var(--pp-surface-2);color:var(--pp-ink)}
 .pp-modal__body{padding:var(--pp-sp-2) var(--pp-sp-5) var(--pp-sp-5);overflow-y:auto;flex:1 1 auto}
@@ -648,7 +656,7 @@ body[data-pp-modal] .pp-fab{display:none}
 .pp-itemcard__lead{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:var(--pp-r-sm);background:color-mix(in srgb,var(--tone) 16%,transparent);color:var(--tone)}
 .pp-itemcard__main{flex:1;min-width:0}
 .pp-itemcard__title{font-weight:600;font-size:15px;color:var(--pp-ink);overflow-wrap:anywhere}
-.pp-itemcard__sub{font-size:13px;color:var(--pp-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-itemcard__sub{font-size:13px;color:var(--pp-muted);min-width:0;white-space:normal;overflow-wrap:anywhere}
 .pp-itemcard__valuebox{text-align:end;flex:none}
 .pp-itemcard__value{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--pp-ink)}
 .pp-itemcard__hint{font-size:12px;color:var(--pp-muted)}

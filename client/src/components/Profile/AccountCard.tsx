@@ -1,4 +1,4 @@
-import { CameraOutlined } from '@ant-design/icons';
+import { BgColorsOutlined, CameraOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { AccountAvatar } from '../Layout/AccountAvatar';
@@ -9,10 +9,13 @@ export interface AccountCardProps {
   email?: string;
   onChangePhoto: () => void;
   onEdit: () => void;
+  /** Opens the Appearance popup; the button sits next to Edit. */
+  onAppearance?: () => void;
+  appearanceHint?: string;
 }
 
 /** Top card of Profile: the big avatar (tap to change the photo), name, e-mail and an Edit button. */
-export default function AccountCard({ account, email, onChangePhoto, onEdit }: AccountCardProps) {
+export default function AccountCard({ account, email, onChangePhoto, onEdit, onAppearance, appearanceHint }: AccountCardProps) {
   const { t } = useTranslation();
   return (
     <div className="pp-acct" data-testid="account-card">
@@ -24,7 +27,12 @@ export default function AccountCard({ account, email, onChangePhoto, onEdit }: A
         <strong data-testid="account-name">{account.name}</strong>
         <span className="pp-muted">{email?.trim() || t('home.noEmail')}</span>
       </div>
-      <Button onClick={onEdit} data-testid="account-edit">{t('home.edit')}</Button>
+      <div className="pp-acct__btns">
+        {onAppearance && (
+          <Button icon={<BgColorsOutlined />} onClick={onAppearance} title={appearanceHint} data-testid="settings-tile-appearance">{t('settingsUi.tileAppearance')}</Button>
+        )}
+        <Button onClick={onEdit} data-testid="account-edit">{t('home.edit')}</Button>
+      </div>
     </div>
   );
 }

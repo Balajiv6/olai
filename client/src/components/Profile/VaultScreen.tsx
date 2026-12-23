@@ -1,11 +1,15 @@
-import type { KeyboardEvent, ReactNode } from 'react';
-import { LeftOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons';
+import { createContext, useContext, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { Badge, Dropdown, type MenuProps } from 'antd';
+import { FilterOutlined, LeftOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
-import { Chip } from '../ui';
+
+/** Set when a vault screen renders inside a bottom sheet: `slot` is the sheet's fixed header, where the action icons are portaled. */
+export const VaultSheetContext = createContext<{ slot: HTMLElement | null } | null>(null);
 
 /**
- * Pushed detail screen of My Vault (iOS style): back chevron top-left, add button top-right in the nav bar,
- * large title, optional person filter, then inset grouped lists. Shared by Personal info, Credentials and Family.
+ * Detail screen of My Vault. In a sheet the add / PDF / filter icons live in the fixed sheet header and only the
+ * content scrolls; standalone (pushed) it has its own nav bar. Shared by Personal info, Credentials and Family.
  */
 export function VaultScreen({ title, subtitle, onBack, onAdd, addLabel, addDisabled, extraActions, filter, children, testId }: {
   title: ReactNode;
@@ -14,43 +18,65 @@ export function VaultScreen({ title, subtitle, onBack, onAdd, addLabel, addDisab
   onAdd: () => void;
   addLabel: string;
   addDisabled?: boolean;
-  /** Secondary nav-bar buttons (each needs an aria-label), shown before the add button. */
+  /** Secondary header buttons (each needs an aria-label), shown before the add button. */
   extraActions?: ReactNode;
+  /** Person filter icon button (see OwnerFilter), shown first. */
   filter?: ReactNode;
   children: ReactNode;
   testId: string;
 }) {
   const { t } = useTranslation();
+  const sheet = useContext(VaultSheetContext);
+  const actions = (
+    <>
+      {filter}
+      {extraActions}
+      <button type="button" className="pp-vnav__btn pp-vnav__btn--add" data-testid="vault-add" aria-label={addLabel} disabled={addDisabled} onClick={onAdd}>
+        <PlusOutlined aria-hidden="true" />
+      </button>
+    </>
+  );
   return (
     <div className="pp-subpage pp-vault" data-testid={testId}>
-      <div className="pp-vnav">
-        <button type="button" className="pp-vnav__btn pp-vnav__btn--back" data-testid="page-header-back" aria-label={t('common.back')} onClick={onBack}>
-          <LeftOutlined aria-hidden="true" />
-        </button>
-        <div className="pp-vnav__actions">
-          {extraActions}
-          <button type="button" className="pp-vnav__btn pp-vnav__btn--add" data-testid="vault-add" aria-label={addLabel} disabled={addDisabled} onClick={onAdd}>
-            <PlusOutlined aria-hidden="true" />
+      {sheet ? (sheet.slot && createPortal(actions, sheet.slot)) : (
+        <div className="pp-vnav">
+          <button type="button" className="pp-vnav__btn pp-vnav__btn--back" data-testid="page-header-back" aria-label={t('common.back')} onClick={onBack}>
+            <LeftOutlined aria-hidden="true" />
           </button>
+          <div className="pp-vnav__actions">{actions}</div>
         </div>
-      </div>
-      <h1 className="pp-vtitle">{title}</h1>
+      )}
+      {!sheet && <h1 className="pp-vtitle">{title}</h1>}
       {subtitle && <p className="pp-vsub">{subtitle}</p>}
-      {filter}
       {children}
     </div>
   );
 }
 
-/** Person filter: "All" plus one chip per person tag. Hidden when there is nothing to filter. */
+/** Person filter: one icon button with an active dot; opens a menu with All, each person tag (also removed tags still in use). Hidden when there is nothing to filter. */
 export function OwnerFilter({ owners, value, onChange }: { owners: string[]; value: string | null; onChange: (owner: string | null) => void }) {
   const { t } = useTranslation();
   if (owners.length < 2) return null;
+  const ALL = '__all__';
+  const items: MenuProps['items'] = [
+    { key: ALL, label: t('settingsUi.filterAll') },
+    ...owners.map((o) => ({ key: `o:${o}`, label: o })),
+  ];
   return (
-    <div className="pp-vfilter" role="group" aria-label={t('settingsUi.filterPerson')} data-testid="vault-filter">
-      <Chip selected={value === null} onClick={() => onChange(null)}>{t('settingsUi.filterAll')}</Chip>
-      {owners.map((o) => <Chip key={o} selected={value === o} onClick={() => onChange(value === o ? null : o)}>{o}</Chip>)}
-    </div>
+    <Dropdown
+      trigger={['click']}
+      placement="bottomRight"
+      menu={{
+        items,
+        selectable: true,
+        selectedKeys: [value === null ? ALL : `o:${value}`],
+        onClick: ({ key }) => onChange(key === ALL ? null : String(key).slice(2)),
+      }}
+    >
+      <button type="button" className="pp-vnav__btn" data-testid="vault-filter" aria-label={t('settingsUi.filterPerson')} aria-haspopup="menu">
+        <Badge dot={value !== null} offset={[-2, 2]}><FilterOutlined aria-hidden="true" style={{ fontSize: 20, color: 'inherit' }} /></Badge>
+      </button>
+    </Dropdown>
   );
 }
 

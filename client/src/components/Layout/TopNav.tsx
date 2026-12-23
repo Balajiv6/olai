@@ -5,7 +5,9 @@ import { DashboardOutlined, DownOutlined } from '@ant-design/icons';
 import { AmountsEye, ThemeToggle, LogoutButton, ProfileButton } from './HeaderParts';
 import NotificationBell from './NotificationBell';
 import type { Account } from './useAccount';
-import { groupForPath, navGroups, routeItem } from './navConfig';
+import { groupForPath, navGroups, routeItem, visibleGroups } from './navConfig';
+import { useAppData } from '../../context/AppContext';
+import { disabledRoutes } from '../../utils/modules';
 import { useNavMenuState } from './useNavMenu';
 import { useSlidingIndicator } from '../../hooks/useSlidingIndicator';
 
@@ -17,6 +19,8 @@ export default function TopNav({ account }: { account: Account }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { data } = useAppData();
+  const groups = visibleGroups(disabledRoutes(data));
   const listRef = useRef<HTMLUListElement>(null);
   const menu = useNavMenuState(GROUP_KEYS);
   const onProfile = pathname.startsWith('/profile');
@@ -40,7 +44,7 @@ export default function TopNav({ account }: { account: Account }) {
         <nav aria-label={t('nav.primary')} className="pp-topnav__nav">
           <ul className="pp-topnav__list" ref={listRef} role="list">
             <span className="pp-navind" aria-hidden="true" />
-            {navGroups.map((g) => {
+            {groups.map((g) => {
               if (g.key === 'dashboard') {
                 const here = pathname === '/dashboard';
                 return (

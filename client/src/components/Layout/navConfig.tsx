@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {
-  DashboardOutlined, AimOutlined, WalletOutlined, BankOutlined, HeartOutlined, ScheduleOutlined,
+  DashboardOutlined, AimOutlined, WalletOutlined, BankOutlined, HeartOutlined, ScheduleOutlined, FileProtectOutlined,
 } from '@ant-design/icons';
 import { DumbbellIcon } from '../Fitness/FitnessIcons';
 
@@ -16,6 +16,8 @@ export const allMenuItems: NavRoute[] = [
   { key: '/loans', icon: <BankOutlined />, labelKey: 'nav.loans' },
   { key: '/fitness', icon: <DumbbellIcon />, labelKey: 'nav.fitness' },
   { key: '/planner', icon: <ScheduleOutlined />, labelKey: 'nav.productivity' },
+  // Opened from Settings (My Vault); not a tab, so it is deliberately not part of navGroups.
+  { key: '/documents', icon: <FileProtectOutlined />, labelKey: 'documents.navLabel' },
 ];
 
 export const navGroups: NavGroup[] = [
@@ -25,9 +27,14 @@ export const navGroups: NavGroup[] = [
   { key: 'productivity', icon: <ScheduleOutlined />, labelKey: 'nav.productivity', children: ['/planner'] },
 ];
 
+/** Nav groups without the routes of disabled optional modules (see utils/modules.ts). */
+export function visibleGroups(disabled: string[]): NavGroup[] {
+  return navGroups.map((g) => ({ ...g, children: g.children.filter((c) => !disabled.includes(c)) })).filter((g) => g.children.length > 0);
+}
+
 /** Reading order used for the route slide direction. Unknown paths have index -1 (no direction). */
 export const routeOrder: string[] = [
-  '/dashboard', '/expenses', '/savings', '/loans', '/fitness', '/planner', '/profile',
+  '/dashboard', '/expenses', '/savings', '/loans', '/fitness', '/planner', '/profile', '/documents',
 ];
 
 export function routeIndex(pathname: string): number {

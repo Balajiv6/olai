@@ -61,7 +61,7 @@
 .pp-acct__photo:focus-visible{outline:2px solid var(--pp-ring);outline-offset:3px}
 .pp-acct__badge{position:absolute;inset-inline-end:-2px;bottom:-2px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--pp-a);color:var(--pp-on-accent);border:2px solid var(--pp-sheet);font-size:13px}
 .pp-acct__who{display:flex;flex-direction:column;flex:1;min-width:0}
-.pp-acct__who strong{font-size:18px;color:var(--pp-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-acct__who strong{font-size:18px;color:var(--pp-ink);min-width:0;white-space:normal;overflow-wrap:anywhere}
 .pp-profile-home{max-width:760px;margin-inline:auto}
 .pp-ssec__body .pp-appearance{margin:0}
 .pp-ssec__seg{padding:0 var(--pp-sp-3) var(--pp-sp-3)}
@@ -96,9 +96,6 @@
 [dir=rtl] .pp-vnav__btn--back{scale:-1 1}
 .pp-vtitle{margin:var(--pp-sp-1) 0 0;font-size:34px;font-weight:700;line-height:1.1;letter-spacing:-.01em;color:var(--pp-title,var(--pp-ink))}
 .pp-vsub{margin:var(--pp-sp-1) 0 0;font-size:14px;color:var(--pp-muted)}
-.pp-vfilter{display:flex;flex-wrap:nowrap;gap:var(--pp-sp-2);margin-top:var(--pp-sp-4);padding-bottom:var(--pp-sp-1);overflow-x:auto;scrollbar-width:none}
-.pp-vfilter::-webkit-scrollbar{display:none}
-.pp-vfilter .pp-chip{flex:none;min-height:44px}
 .pp-vgroup{margin-top:var(--pp-sp-5)}
 .pp-vgroup__title{margin:0 0 var(--pp-sp-2);padding-inline:var(--pp-sp-4);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--pp-muted)}
 .pp-vgroup__card{display:flex;flex-direction:column;background:var(--pp-card);border:1px solid var(--pp-line);border-radius:var(--pp-r-lg);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);overflow:hidden}
@@ -115,3 +112,7 @@
 .pp-vcell__chev{flex:none;font-size:12px;color:var(--pp-muted)}
 [dir=rtl] .pp-vcell__chev{scale:-1 1}
 .pp-vnotice{margin-top:var(--pp-sp-4)}
+
+.pp-acct{flex-wrap:wrap}
+.pp-acct__btns{display:flex;align-items:center;gap:var(--pp-sp-2);flex-wrap:wrap}
+.pp-danger-zone{margin-top:var(--pp-sp-4)}

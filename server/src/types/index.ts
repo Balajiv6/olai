@@ -1,11 +1,19 @@
+/** Effective-dated change of a planned value: `amount` applies from plan month `from` (YYYY-MM) onward. */
+export interface PlanChange {
+  from: string;
+  amount: number;
+}
+
 export interface Benefit {
   type: string;  // e.g., "Food Card", "Transport Allowance", "Medical Benefits"
   amount: number;
+  history?: PlanChange[];
 }
 
 export interface Income {
   name: string;
   salary: number;
+  salaryHistory?: PlanChange[];
   benefits: Benefit[];  // Replaces hard-coded foodCard
   foodCard?: number;  // Deprecated - for backward compatibility only
 }
@@ -18,6 +26,7 @@ export interface ExpensePeriod {
 export interface Expense {
   name: string;
   amounts: Record<string, number>; // keyed by ExpensePeriod.id
+  planHistory?: PlanChange[];
   source: 'salary' | 'foodCard' | 'both';
 }
 
@@ -345,6 +354,8 @@ export interface AppSettings {
   displayCurrency: 'EUR' | 'INR';
   /** 2 = euro-only migration done. */
   schemaVersion?: number;
+  /** Optional modules the user switched on/off (client owns the ids). */
+  modules?: Record<string, boolean>;
   appName: string;
   users: UserAccount[];
   configDropdowns: ConfigDropdowns;
@@ -376,7 +387,19 @@ export interface AppData {
   notes: NoteItem[];
   events?: CalendarEvent[];
   workoutPlans: WorkoutPlan[];
+  /**
+   * Diet plan, training plan and per-set workout log (optional, stored and returned as is; the client validates it with
+   * `utils/diet/sanitize.ts`). Shape: `client/src/types` `FitnessPlanData`, docs/fitness-plans.md.
+   */
+  fitnessPlan?: FitnessPlanData;
   settings: AppSettings;
+}
+
+/** Opaque on the server: the client owns the schema (see `client/src/types` `FitnessPlanData`). */
+export interface FitnessPlanData {
+  diet?: Record<string, unknown>;
+  training?: Record<string, unknown>;
+  log?: Record<string, unknown>[];
 }
 
 export interface AuthData {

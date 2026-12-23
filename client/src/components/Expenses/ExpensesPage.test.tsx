@@ -524,7 +524,8 @@ describe('ExpensesPage', () => {
       await user.type(actual, '1000');
       await user.click(screen.getByTestId('expense-save'));
       const patch = lastPatch();
-      expect(patch.expenses[0]).toEqual({ name: 'Rent', amounts: { default: 1250 }, source: 'salary' });
+      // A changed plan is a dated change (default: this month); the stored original and earlier months stay.
+      expect(patch.expenses[0]).toEqual({ name: 'Rent', amounts: { default: 1200 }, planHistory: [{ from: dayjs().format('YYYY-MM'), amount: 1250 }], source: 'salary' });
       expect(patch.actualExpenses[0]).toMatchObject({ name: 'Rent', actual: 1000, month: monthKey });
       // another month is untouched
       expect(patch.actualExpenses[3]).toMatchObject({ name: 'Rent', actual: 1, month: 'January 1999' });
@@ -565,7 +566,7 @@ describe('ExpensesPage', () => {
       await user.clear(screen.getByLabelText(/Planned \(EUR\)/));
       await user.type(screen.getByLabelText(/Planned \(EUR\)/), '10');
       await user.click(screen.getByTestId('expense-save'));
-      expect(lastPatch().expenses.find((e: any) => e.name === 'Temple')).toEqual({ name: 'Temple', amounts: { default: 10 }, source: 'salary' });
+      expect(lastPatch().expenses.find((e: any) => e.name === 'Temple')).toEqual({ name: 'Temple', amounts: { default: 50 }, planHistory: [{ from: dayjs().format('YYYY-MM'), amount: 10 }], source: 'salary' });
       expect(lastPatch().indiaExpenses).toBeUndefined();
 
       mockUpdateData.mockClear();
@@ -574,6 +575,51 @@ describe('ExpensesPage', () => {
       await user.click(screen.getByTestId('expense-save'));
       expect(lastPatch().actualExpenses[1]).toMatchObject({ name: 'Groceries', actual: null });
       expect(lastPatch().expenses).toHaveLength(4);
+    });
+
+    it('Applies from: next month writes the change from next month, earlier months keep the old plan', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(screen.getByTestId('expense-card-Rent'));
+      expect(screen.getByTestId('expense-applies-hint')).toBeInTheDocument();
+      await user.click(screen.getByTestId('expense-applies-next'));
+      await user.clear(screen.getByLabelText(/Planned \(EUR\)/));
+      await user.type(screen.getByLabelText(/Planned \(EUR\)/), '1300');
+      await user.click(screen.getByTestId('expense-save'));
+      const rent = lastPatch().expenses[0];
+      expect(rent.amounts).toEqual({ default: 1200 });
+      expect(rent.planHistory).toEqual([{ from: dayjs().add(1, 'month').format('YYYY-MM'), amount: 1300 }]);
+    });
+
+    it('Applies from: a second edit in the same month replaces that entry and keeps the earlier ones', async () => {
+      const d = buildData();
+      const thisIso = dayjs().format('YYYY-MM');
+      const earlier = { from: dayjs().subtract(3, 'month').format('YYYY-MM'), amount: 1100 };
+      d.expenses = d.expenses.map((e: any) => (e.name === 'Rent' ? { ...e, planHistory: [earlier, { from: thisIso, amount: 1250 }] } : e));
+      setCtx({}, d);
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(screen.getByTestId('expense-card-Rent'));
+      expect(screen.getByLabelText(/Planned \(EUR\)/)).toHaveValue('1250.00');
+      await user.clear(screen.getByLabelText(/Planned \(EUR\)/));
+      await user.type(screen.getByLabelText(/Planned \(EUR\)/), '1400');
+      await user.click(screen.getByTestId('expense-save'));
+      expect(lastPatch().expenses[0].planHistory).toEqual([earlier, { from: thisIso, amount: 1400 }]);
+    });
+
+    it('saving an expense without changing the amount adds no history', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(screen.getByTestId('expense-card-Rent'));
+      await user.click(screen.getByTestId('expense-save'));
+      expect(lastPatch().expenses[0].planHistory).toBeUndefined();
+    });
+
+    it('a new expense has no Applies from choice', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(screen.getByTestId('add-expense'));
+      expect(screen.queryByTestId('expense-applies-field')).not.toBeInTheDocument();
     });
 
     it('deletes after confirmation and removes its actuals', async () => {
@@ -715,8 +761,25 @@ describe('ExpensesPage', () => {
       await user.clear(salary);
       await user.type(salary, '4200');
       await user.click(screen.getByTestId('income-save'));
-      expect(lastPatch().income).toEqual([{ name: 'Main Salary', salary: 4200, benefits: [{ type: 'Food Card', amount: 150 }] }]);
+      expect(lastPatch().income).toEqual([{ name: 'Main Salary', salary: 4000, salaryHistory: [{ from: dayjs().format('YYYY-MM'), amount: 4200 }], benefits: [{ type: 'Food Card', amount: 150 }] }]);
       expect(lastPatch().totalIncome).toBe(4350);
+    });
+
+    it('income: a benefit raise is a dated change and the salary stays untouched', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(screen.getByTestId('income-toggle'));
+      await user.click(screen.getByTestId('income-row-0'));
+      await user.click(screen.getByTestId('income-applies-next'));
+      const amount = screen.getAllByLabelText('Amount')[0];
+      await user.clear(amount);
+      await user.type(amount, '200');
+      await user.click(screen.getByTestId('income-save'));
+      const saved = lastPatch().income[0];
+      expect(saved.salary).toBe(4000);
+      expect(saved.salaryHistory).toBeUndefined();
+      expect(saved.benefits).toEqual([{ type: 'Food Card', amount: 150, history: [{ from: dayjs().add(1, 'month').format('YYYY-MM'), amount: 200 }] }]);
+      expect(lastPatch().totalIncome).toBe(4150);
     });
 
     it('edits a source without re-validating an unchanged legacy name', async () => {
@@ -732,7 +795,7 @@ describe('ExpensesPage', () => {
       await user.clear(salary);
       await user.type(salary, '200');
       await user.click(screen.getByTestId('income-save'));
-      expect(lastPatch().income).toEqual([{ name: 'Job 2', salary: 200, benefits: [] }]);
+      expect(lastPatch().income).toEqual([{ name: 'Job 2', salary: 100, salaryHistory: [{ from: dayjs().format('YYYY-MM'), amount: 200 }], benefits: [] }]);
       expect(lastPatch().totalIncome).toBe(200);
     });
 
@@ -800,7 +863,7 @@ describe('ExpensesPage', () => {
       const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
       await user.click(await screen.findByText('All expenses'));
       expect(await screen.findByText('Failed to generate PDF.')).toBeInTheDocument();
-      expect(exportAllExpensesPdf).toHaveBeenCalledWith(expect.anything(), expect.any(Array), dayjs().format('YYYY-MM-DD'));
+      expect(exportAllExpensesPdf).toHaveBeenCalledWith(expect.anything(), expect.any(Array), dayjs().format('YYYY-MM-DD'), dayjs().format('YYYY-MM'));
       spy.mockRestore();
     });
   });

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { isModuleOn } from '../../utils/modules';
 import {
   AimOutlined, CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, ExclamationCircleOutlined, FileTextOutlined,
   BankOutlined, UnorderedListOutlined, WalletOutlined, WarningOutlined,
@@ -18,7 +19,7 @@ import {
 import { fillFraction } from '../../utils/visuals';
 import { activeTodos } from '../../utils/todoView';
 import { calendarContent, nextDaysItems } from '../../utils/calendar';
-import { dayKey } from '../../utils/fitnessHub';
+import { dayKey, stepGoalForDay } from '../../utils/fitnessHub';
 import { Amount, Chip, CountUp, EmptyState, ErrorState, type Tone } from '../ui';
 import { WalkingInCircleIcon } from '../Fitness/FitnessIcons';
 import type { AppData } from '../../types';
@@ -27,7 +28,8 @@ import AttentionTile from './AttentionTile';
 import QuickAddButton from './QuickAddButton';
 import MiniRing from './MiniRing';
 import Vessel from '../visuals/Vessel';
-import MoneyBag from '../visuals/MoneyBag';
+import PlanSpentPouch from '../visuals/PlanSpentPouch';
+
 import './dashboard.css';
 
 export default function DashboardPage() {
@@ -79,8 +81,8 @@ function DashboardContent({ data }: { data: AppData }) {
   const goals = data.savingsGoals || [];
   const attentionGoals = goalsNeedingAttention(goals, today);
 
-  const emi = nextEmi(data.emiSchedule || [], today, data.homeLoan?.loanStartDate);
-  const stepGoal = data.settings?.fitness?.targets?.stepsPerDay ?? DAILY_STEP_GOAL;
+  const emi = isModuleOn(data, 'loans') ? nextEmi(data.emiSchedule || [], today, data.homeLoan?.loanStartDate) : null;
+  const stepGoal = stepGoalForDay(data.settings?.fitness?.targets, dayKey(today), DAILY_STEP_GOAL);
   const steps = todaySteps(data.walkSessions || [], today, data.fitnessLog);
   const progress = stepsProgress(steps, stepGoal);
 
@@ -160,12 +162,36 @@ function DashboardContent({ data }: { data: AppData }) {
   const bagLabel = t(monthStatus === 'none' ? 'dashboardUi.monthBagNone' : monthStatus === 'over' ? 'dashboardUi.monthBagOver' : 'dashboardUi.monthBagUnder');
   const pctText = (n: number) => `${n}%`;
   const leftLabel = month.left < 0 ? t('dashboardUi.monthOverBy') : t('dashboardUi.monthLeft');
-  const monthSub = monthStatus === 'none' ? <span>{t('dashboardUi.monthNoneHint')}</span> : undefined;
-  const monthFigures = monthStatus === 'none' ? undefined : (
-    <span className="pp-ov-month" data-testid="month-figures">
-      <span className="pp-ov-month__fig"><small>{t('dashboardUi.monthPlanned')}</small><strong><Amount>{raw(month.planned)}</Amount></strong></span>
-      <span className="pp-ov-month__fig"><small>{t('dashboardUi.monthSpent')}</small><strong><Amount>{raw(month.spent)}</Amount></strong></span>
-      <span className={`pp-ov-month__fig${month.left < 0 ? ' pp-ov-month__fig--over' : ''}`}><small>{leftLabel}</small><strong><Amount>{raw(Math.abs(month.left))}</Amount></strong></span>
+  const monthLabel = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(today);
+  const monthBody = (
+    <span className="pp-ov-month" data-testid="month-figures" data-status={monthStatus}>
+      <span className="pp-ov-month__period">{monthLabel}</span>
+      <span className="pp-ov-month__basis">
+        {monthStatus !== 'none' && <Chip size="sm" tone={month.hasActuals ? 'ok' : 'neutral'}>{month.hasActuals ? t('expensesPage.heroBasisActual') : t('expensesPage.heroBasisPlan')}</Chip>}
+      </span>
+      <span className="pp-ov-month__row">
+        <span className="pp-ov-monthbag" data-state={monthStatus} data-testid="month-bag">
+          <PlanSpentPouch planned={month.planned} spent={month.spent} label={bagLabel} size={72} />
+        </span>
+        {monthStatus === 'none' ? (
+          <span className="pp-ov-month__line"><strong>{monthHead}</strong><small>{t('dashboardUi.monthNoneHint')}</small></span>
+        ) : (
+          <span className="pp-ov-month__figs">
+            <span className={`pp-ov-month__fig pp-ov-month__fig--${monthStatus === 'over' ? 'over' : 'left'}`} data-testid="month-left">
+              <small>{leftLabel}</small>
+              <strong><Amount>{raw(Math.abs(month.left))}</Amount></strong>
+            </span>
+            <span className="pp-ov-month__fig pp-ov-month__fig--planned" data-testid="month-planned-fig">
+              <small><i className="pp-ov-month__dot pp-ov-month__dot--planned" aria-hidden="true" />{t('dashboardUi.monthPlanned')}</small>
+              <strong><Amount>{raw(month.planned)}</Amount></strong>
+            </span>
+            <span className="pp-ov-month__fig pp-ov-month__fig--spent" data-testid="month-spent-fig">
+              <small><i className="pp-ov-month__dot pp-ov-month__dot--spent" aria-hidden="true" />{t('dashboardUi.monthSpent')}</small>
+              <strong><Amount>{raw(month.spent)}</Amount></strong>
+            </span>
+          </span>
+        )}
+      </span>
     </span>
   );
   const monthTone: Tone = monthStatus === 'over' ? 'bad' : monthStatus === 'under' ? 'ok' : 'neutral';
@@ -241,33 +267,30 @@ function DashboardContent({ data }: { data: AppData }) {
         </div>
       </header>
 
-      {attention.length > 0 && (
-        <section aria-labelledby="pp-ov-attn-label">
-          <h2 id="pp-ov-attn-label" className="pp-ov-sectionlabel">{t('dashboardUi.sectionAttention')}</h2>
-          <div className="pp-ov-attnlist">
-            {attention.map((item, i) => {
-              const v = attnView(item.id, item.params);
-              return <AttentionTile key={item.id} testId={`attn-${item.id === 'emiOverdue' ? 'emi-overdue' : item.id === 'todoOverdue' ? 'todo-overdue' : 'emi-soon'}`} tone={item.tone} icon={v.icon} title={v.title} sub={v.sub} index={i} onClick={() => navigate(item.route)} />;
-            })}
-          </div>
-        </section>
-      )}
-      {!anyAttention && (
-        <div className="pp-ov-allclear pp-tone-ok" data-testid="all-clear">
-          <span className="pp-attn__icon" aria-hidden="true"><CheckCircleOutlined /></span>
-          <span className="pp-attn__text"><strong>{t('dashboardUi.allClearTitle')}</strong><span>{t('dashboardUi.allClearHint')}</span></span>
-        </div>
-      )}
+      <section className="pp-ov-grid pp-ov-grid--week" aria-label={t('calendar.next7')} data-testid="week-top">
+        <OverviewTile
+          testId="tile-week" tileKey="week" variant="wide" tone={weekItems.length > 0 ? 'accent' : 'neutral'} label={t('calendar.next7')} icon={<CalendarOutlined />} index={0}
+          headline={weekHead} extra={weekList}
+          empty={weekItems.length === 0 ? (
+            <span className="pp-ov-empty">
+              <span className="pp-ov-empty__disc pp-ov-empty__disc--muted" aria-hidden="true"><CalendarOutlined /></span>
+              <span className="pp-ov-empty__text"><strong>{weekHead}</strong><span>{t('calendar.next7EmptyHint')}</span></span>
+            </span>
+          ) : undefined}
+          ariaLabel={aria(t('calendar.next7'), [weekHead, weekShown.map((x) => x.event.title).join(', ')], openName(t('calendar.tabCalendar')))}
+          onClick={weekItems.length > 0 ? () => navigate('/planner?tab=calendar') : undefined}
+          action={weekItems.length === 0 ? <button type="button" className="pp-ov-cta" data-testid="week-empty-add" onClick={() => navigate('/planner?tab=calendar&add=1')}>{t('calendar.next7Add')}</button> : undefined}
+        />
+      </section>
 
       <section aria-labelledby="pp-ov-today-label">
         <h2 id="pp-ov-today-label" className="pp-ov-sectionlabel">{t('dashboardUi.sectionToday')}</h2>
-        <div className="pp-ov-grid" data-month={monthStatus === 'none' ? 'none' : undefined}>
+        <div className="pp-ov-grid pp-ov-grid--today" data-month={monthStatus === 'none' ? 'none' : undefined}>
           <OverviewTile
-            testId="tile-month" tileKey="month" variant={monthStatus === 'none' ? undefined : 'hero'} tone={monthTone} label={t('dashboardUi.tileMonth')} index={0} attn={monthStatus === 'over'}
+            testId="tile-month" tileKey="month" tone={monthTone} label={t('dashboardUi.monthTitle')} index={0} attn={monthStatus === 'over'}
             icon={monthStatus === 'over' ? <WarningOutlined /> : <WalletOutlined />}
-            headline={monthHead} subline={monthSub} extra={monthFigures}
-            visual={<MoneyBag state={monthStatus} size={monthStatus === 'none' ? 40 : '100%'} label={bagLabel} />}
-            ariaLabel={aria(t('dashboardUi.tileMonth'), monthAriaParts, openName(t('nav.expenses')), monthStatus === 'over')}
+            headline={monthHead} empty={monthBody}
+            ariaLabel={aria(t('dashboardUi.monthTitle'), [monthLabel, ...monthAriaParts], openName(t('nav.expenses')), monthStatus === 'over')}
             onClick={() => navigate('/expenses')}
           />
           <OverviewTile
@@ -292,23 +315,33 @@ function DashboardContent({ data }: { data: AppData }) {
             onClick={inAction.length > 0 ? () => navigate('/planner?tab=tasks') : undefined}
             action={inAction.length === 0 ? <button type="button" className="pp-ov-cta" data-testid="todo-empty-add" onClick={() => navigate('/planner?tab=tasks&add=1')}>{t('dashboardUi.todoEmptyAdd')}</button> : undefined}
           />
+        </div>
+      </section>
+
+      {attention.length > 0 && (
+        <section aria-labelledby="pp-ov-attn-label">
+          <h2 id="pp-ov-attn-label" className="pp-ov-sectionlabel">{t('dashboardUi.sectionAttention')}</h2>
+          <div className="pp-ov-attnlist">
+            {attention.map((item, i) => {
+              const v = attnView(item.id, item.params);
+              return <AttentionTile key={item.id} testId={`attn-${item.id === 'emiOverdue' ? 'emi-overdue' : item.id === 'todoOverdue' ? 'todo-overdue' : 'emi-soon'}`} tone={item.tone} icon={v.icon} title={v.title} sub={v.sub} index={i} onClick={() => navigate(item.route)} />;
+            })}
+          </div>
+        </section>
+      )}
+      {!anyAttention && (
+        <div className="pp-ov-allclear pp-tone-ok" data-testid="all-clear">
+          <span className="pp-attn__icon" aria-hidden="true"><CheckCircleOutlined /></span>
+          <span className="pp-attn__text"><strong>{t('dashboardUi.allClearTitle')}</strong><span>{t('dashboardUi.allClearHint')}</span></span>
+        </div>
+      )}
+
+      <section aria-label={t('dashboardUi.tileGoals')}>
+        <div className="pp-ov-grid pp-ov-grid--goals">
           <OverviewTile
             testId="tile-goals" tileKey="goals" variant="wide" tone={goalsTone} label={t('dashboardUi.tileGoals')} icon={<AimOutlined />} index={3} attn={goalsAttn}
             headline={goalsHead} subline={goalsSub} extra={goalsExtra} empty={goalsEmpty} action={goalsEmptyCta}
             ariaLabel={aria(t('dashboardUi.tileGoals'), [goalsHead, goalsAttn ? attentionGoals.map((g) => g.title).join(', ') : ''], openName(t('nav.savings')), goalsAttn)}
-          />
-          <OverviewTile
-            testId="tile-week" tileKey="week" variant="wide" tone={weekItems.length > 0 ? 'accent' : 'neutral'} label={t('calendar.next7')} icon={<CalendarOutlined />} index={4}
-            headline={weekHead} extra={weekList}
-            empty={weekItems.length === 0 ? (
-              <span className="pp-ov-empty">
-                <span className="pp-ov-empty__disc pp-ov-empty__disc--muted" aria-hidden="true"><CalendarOutlined /></span>
-                <span className="pp-ov-empty__text"><strong>{weekHead}</strong><span>{t('calendar.next7EmptyHint')}</span></span>
-              </span>
-            ) : undefined}
-            ariaLabel={aria(t('calendar.next7'), [weekHead, weekShown.map((x) => x.event.title).join(', ')], openName(t('calendar.tabCalendar')))}
-            onClick={weekItems.length > 0 ? () => navigate('/planner?tab=calendar') : undefined}
-            action={weekItems.length === 0 ? <button type="button" className="pp-ov-cta" data-testid="week-empty-add" onClick={() => navigate('/planner?tab=calendar&add=1')}>{t('calendar.next7Add')}</button> : undefined}
           />
         </div>
       </section>

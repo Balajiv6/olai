@@ -61,12 +61,12 @@ export async function exportMonthlyPdf(ctx: PdfContext, monthKey: string, rows: 
 }
 
 /** Full monthly plan: every expense with its planned amount and the total. */
-export async function exportAllExpensesPdf(ctx: PdfContext, expenses: Expense[], dateStamp: string): Promise<void> {
+export async function exportAllExpensesPdf(ctx: PdfContext, expenses: Expense[], dateStamp: string, month?: string): Promise<void> {
   const { default: jsPDF } = await import('jspdf');
   const { default: autoTable } = await import('jspdf-autotable');
   const { fc } = ctx;
 
-  const rows = expenses.map((e) => ({ name: e.name, amount: getExpenseAmount(e) }));
+  const rows = expenses.map((e) => ({ name: e.name, amount: getExpenseAmount(e, month) }));
 
   const doc = new jsPDF();
   doc.setFontSize(16);

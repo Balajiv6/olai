@@ -13,7 +13,8 @@ import { AmountsEye, ThemeToggle, LogoutButton, ProfileButton } from './HeaderPa
 import { useAppData } from '../../context/AppContext';
 import { usePrivacy } from '../../context/PrivacyContext';
 import { useAccount } from './useAccount';
-import { groupForPath, navGroups, routeItem, type NavGroupKey } from './navConfig';
+import { groupForPath, routeItem, visibleGroups, type NavGroupKey } from './navConfig';
+import { disabledRoutes } from '../../utils/modules';
 import './layout.css';
 
 export default function AppLayout() {
@@ -34,7 +35,8 @@ export default function AppLayout() {
     const offOrigin = installOriginTracker();
     return () => { offSpot(); offOrigin(); };
   }, []);
-  const { isDemo } = useAppData();
+  const { isDemo, data } = useAppData();
+  const navGroups = visibleGroups(disabledRoutes(data));
   const { setPrefs } = usePrivacy();
   const activeItems = navGroups.find((g) => g.key === activeGroup)?.children || [];
 

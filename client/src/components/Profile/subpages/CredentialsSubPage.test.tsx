@@ -148,10 +148,11 @@ describe('CredentialsSubPage', () => {
 });
 
 describe('CredentialsSubPage person filter', () => {
-  it('filters credentials by the tapped person', () => {
+  it('filters credentials by the person picked from the filter menu', async () => {
     const p = { items: [login, { ...card, belongsTo: 'Spouse' }], types: ['WIFI', 'Debit Card'], owners: ['Self', 'Spouse'], pinVerified: true, requestPin: vi.fn(), onItemsChange: vi.fn(), onPdf: vi.fn(), onBack: vi.fn() };
     render(<App><CredentialsSubPage {...p} /></App>);
-    fireEvent.click(within(screen.getByTestId('vault-filter')).getByRole('button', { name: 'Self' }));
+    fireEvent.click(screen.getByTestId('vault-filter'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Self' }));
     expect(screen.getByTestId('cred-card-g1')).toBeInTheDocument();
     expect(screen.queryByTestId('cred-card-c1')).toBeNull();
   });

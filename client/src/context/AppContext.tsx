@@ -5,12 +5,16 @@ import { createDataService } from '../services/DataService';
 import { usePrivacy } from './PrivacyContext';
 import { buildDemoData } from '../utils/demoData';
 import { euroSettingsDefaults, migrateToEuroOnly } from '../utils/euroMigration';
+import { migrateModules } from '../utils/modules';
 
 /** Loads the document and runs the euro-only migration once; the converted document is saved right away. */
 async function loadMigrated(service: DataService): Promise<AppData | null> {
   const loaded = await service.getData();
   if (!loaded) return loaded;
-  const { data, changed } = migrateToEuroOnly(loaded);
+  const euro = migrateToEuroOnly(loaded);
+  const mods = migrateModules(euro.data);
+  const data = mods.data;
+  const changed = euro.changed || mods.changed;
   if (changed) {
     try { await service.updateData(data); } catch { /* shown converted now, saved again on the next change */ }
   }

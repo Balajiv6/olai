@@ -201,6 +201,32 @@ describe('Data Routes Integration Tests', () => {
       expect(saved.expenses[0].amounts).toEqual({ period1: 800, period2: 900 });
       expect(saved.totalIncome).toBe(5000);
     });
+
+    it('stores the optional fitness plan as is and returns it unchanged, without touching other data', async () => {
+      const agent = await loginAndGetAgent();
+      fs.writeFileSync(REAL_DATA_FILE, JSON.stringify({ todos: [{ id: 't1', name: 'Keep me' }] }));
+      const fitnessPlan = {
+        diet: {
+          days: [{ id: 'd1', meals: [{ id: 'm1', name: 'Breakfast', time: '08:00', items: [{ foodId: 'oats', grams: 50 }] }] }],
+          targets: [{ from: '2030-01-01', kcal: 2400, proteinG: 166, carbsG: 286, fatG: 66 }],
+        },
+        training: { days: [{ id: 'push', name: 'Push', weekdays: [1, 4], exercises: [{ id: 'e1', name: 'Bench', sets: 4, reps: '6-10' }] }] },
+        log: [{ date: '2030-01-07', dayId: 'push', exerciseId: 'e1', exercise: 'Bench', set: 1, done: true }],
+      };
+      const put = await agent.put('/api/data').send({ fitnessPlan });
+      expect(put.status).toBe(200);
+      const res = await agent.get('/api/data');
+      expect(res.body.fitnessPlan).toEqual(fitnessPlan);
+      expect(res.body.todos[0].name).toBe('Keep me');
+    });
+
+    it('older files without a fitness plan load without one', async () => {
+      const agent = await loginAndGetAgent();
+      fs.writeFileSync(REAL_DATA_FILE, JSON.stringify({ income: [] }));
+      const res = await agent.get('/api/data');
+      expect(res.status).toBe(200);
+      expect(res.body.fitnessPlan).toBeUndefined();
+    });
   });
 
   // ── DELETE /api/data (erase everything) ─────────────────────────────────────

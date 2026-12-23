@@ -160,7 +160,7 @@ describe('ExpensesPage funding and covered', () => {
       expect(lastPatch().actualExpenses.find((a: any) => a.name === 'Temple')).toMatchObject({ actual: 50, coveredAsPlanned: true });
     });
 
-    it('a later plan edit flows into the covered actual, in every month', async () => {
+    it('a later plan edit flows into this month\'s covered actual; earlier months keep their plan', async () => {
       const user = userEvent.setup();
       const d = buildData();
       d.actualExpenses = [...(d.actualExpenses || []), covered(), covered({ month: prevKey })];
@@ -172,7 +172,8 @@ describe('ExpensesPage funding and covered', () => {
       await user.click(screen.getByTestId('expense-save'));
       const temple = lastPatch().actualExpenses.filter((a: any) => a.name === 'Temple');
       expect(temple).toHaveLength(2);
-      temple.forEach((a: any) => expect(a).toMatchObject({ planned: 70, actual: 70, coveredAsPlanned: true }));
+      expect(temple.find((a: any) => a.month === monthKey)).toMatchObject({ planned: 70, actual: 70, coveredAsPlanned: true });
+      expect(temple.find((a: any) => a.month === prevKey)).toMatchObject({ planned: 50, actual: 50, coveredAsPlanned: true });
     });
 
     it('entering an amount on a covered row (a deviation) unticks it', async () => {

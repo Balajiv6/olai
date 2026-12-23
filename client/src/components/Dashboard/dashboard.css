@@ -13,29 +13,22 @@
 
 /* v8 grid (design spec 13.4): 2 columns <= 768, 12 columns above. DOM order = This month, Steps, To-Do, Goals. */
 .pp-ov-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pp-sp-3)}
-.pp-ov-grid>[data-tile=month],.pp-ov-grid>[data-tile=goals],.pp-ov-grid>[data-tile=week]{grid-column:1/-1}
-@media(max-width:768px){.pp-ov-grid>[data-tile=goals][data-attn=true]{order:-1}}
+.pp-ov-grid>[data-tile=goals],.pp-ov-grid>[data-tile=week]{grid-column:1/-1}
+/* phones: Spending takes the full row (pouch left, figures in a 3-column mini grid); Steps and To-Do share the next row 50/50 */
+.pp-ov-grid>[data-tile=month]{grid-column:1/-1}
 @media(min-width:769px){
   .pp-ov-grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--pp-sp-4);grid-auto-rows:minmax(152px,auto)}
-  .pp-ov-grid>[data-tile=month]{grid-column:1/8;grid-row:1/3;min-height:320px}
-  .pp-ov-grid>[data-tile=steps]{grid-column:8/13;grid-row:1}
-  .pp-ov-grid>[data-tile=todo]{grid-column:8/13;grid-row:2}
-  .pp-ov-grid>[data-tile=goals]{grid-column:1/-1;grid-row:3;min-height:168px}
-  .pp-ov-grid>[data-tile=week]{grid-column:1/-1;grid-row:4}
-  /* no plan yet: compact tile, so This month, Steps and To-Do share one row of equal small tiles */
-  .pp-ov-grid[data-month=none]>[data-tile=month]{grid-column:1/5;grid-row:1;min-height:0}
-  .pp-ov-grid[data-month=none]>[data-tile=steps]{grid-column:5/9;grid-row:1}
-  .pp-ov-grid[data-month=none]>[data-tile=todo]{grid-column:9/13;grid-row:1}
-  .pp-ov-grid[data-month=none]>[data-tile=goals]{grid-row:2}
-  .pp-ov-grid[data-month=none]>[data-tile=week]{grid-row:3}
+  /* tablets and desktop: Spending, Steps and To-Do as three columns in one row */
+  .pp-ov-grid>[data-tile=month]{grid-column:1/5;min-height:0}
+  .pp-ov-grid>[data-tile=steps]{grid-column:5/9}
+  .pp-ov-grid>[data-tile=todo]{grid-column:9/13}
+  .pp-ov-grid>[data-tile=goals]{grid-column:1/-1;min-height:168px}
 }
 @media(min-width:1200px){.pp-ov-grid{gap:20px}}
-.pp-ov-grid[data-month=none]>[data-tile=month] .pp-ov-tile__head{font-size:22px}
 .pp-ov-skel-head{height:72px}
 .pp-ov-grid--skel .pp-skeleton__card{height:auto;min-height:152px;border-radius:var(--pp-r-lg)}
-.pp-ov-grid--skel [data-tile=month]{min-height:220px}
+.pp-ov-grid--skel [data-tile=month]{min-height:128px}
 .pp-ov-grid--skel [data-tile=goals]{min-height:168px}
-@media(min-width:769px){.pp-ov-grid--skel [data-tile=month]{min-height:320px}}
 
 /* glossy tile surface (13.4): tone-tinted gradient, specular top edge, corner glow, spotlight layer on ::after */
 .pp-ov-tile{--tone:var(--pp-muted);position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:var(--pp-sp-2);min-height:128px;min-width:0;padding:var(--pp-sp-4);border-radius:var(--pp-r-lg);background:linear-gradient(165deg,color-mix(in srgb,var(--tone) 12%,var(--pp-card)) 0%,var(--pp-card) 55%),var(--pp-surface-2);border:1px solid color-mix(in srgb,var(--tone) 22%,var(--pp-line));box-shadow:inset 0 1px 0 var(--pp-spec),var(--pp-shadow-card);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--pp-ink);font:inherit;text-align:start;cursor:pointer;transition:translate 200ms var(--pp-ease),box-shadow 200ms var(--pp-ease),scale 280ms var(--pp-spring)}
@@ -51,7 +44,7 @@
 .pp-ov-tile__visual{flex:none;display:inline-flex;align-items:center;max-height:44px;color:var(--tone);font-size:20px}
 .pp-ov-tile__sub .pp-chip{align-self:flex-start}
 .pp-ov-ring__fill{transition:stroke-dashoffset 600ms var(--pp-ease);filter:drop-shadow(0 0 6px var(--pp-glow))}
-.pp-ov-ellipsis{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-ov-ellipsis{min-width:0;white-space:normal;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){.pp-ov-tile,.pp-ov-ring__fill{transition:none}}
 
 /* ---- v7: action dashboard (design spec v5, section 12) ---- */
@@ -76,7 +69,7 @@
 .pp-attn__icon{flex:none;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,color-mix(in srgb,var(--tone) 28%,transparent),color-mix(in srgb,var(--tone) 10%,transparent));color:var(--tone);font-size:18px}
 .pp-attn__text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--pp-muted)}
 .pp-attn__text strong{font-size:14px;font-weight:700;color:var(--pp-ink)}
-.pp-attn__text span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-attn__text span{min-width:0;white-space:normal;overflow-wrap:anywhere}
 .pp-attn__chev{flex:none;font-size:12px;color:var(--pp-muted)}
 .pp-attn.pp-tone-bad{animation:pp-tile-in 280ms var(--pp-ease) both,pp-attn-pulse 900ms var(--pp-ease) 1}
 .pp-attn,.pp-ov-allclear{animation:pp-tile-in 280ms var(--pp-ease) both;animation-delay:calc(var(--i,0) * 40ms)}
@@ -92,18 +85,11 @@
 /* money bag */
 .pp-bag{overflow:visible;display:block}
 .pp-bag__body{transform-origin:32px 54px;transform-box:fill-box}
-.pp-bag--under .pp-bag__body{animation:pp-bag-settle 400ms var(--pp-ease) both}
-.pp-bag--over .pp-bag__body{animation:pp-bag-wobble 1.6s ease-in-out 3;transform:scale(1.08)}
-.pp-ov-tile:hover .pp-bag--over .pp-bag__body{animation:pp-bag-wobble 1.6s ease-in-out 1}
-.pp-bag__coin{animation:pp-coin-drop 1.4s ease-in 3 both}
-.pp-bag__coin--1{animation-delay:.35s}
-.pp-bag__coin--2{animation-delay:.7s}
-@keyframes pp-bag-wobble{0%,100%{transform:scale(1.08) rotate(0)}25%{transform:scale(1.08) rotate(-3deg)}75%{transform:scale(1.08) rotate(3deg)}}
-@keyframes pp-coin-drop{0%{transform:translateY(-6px);opacity:0}20%{opacity:1}100%{transform:translateY(22px) rotate(160deg);opacity:0}}
+.pp-bag--under .pp-bag__body{animation:pp-bag-settle 1.6s cubic-bezier(.34,1.2,.64,1) both}
 @keyframes pp-bag-settle{from{transform:scale(.94)}to{transform:scale(1)}}
 @keyframes pp-tile-in{from{opacity:0;transform:translateY(8px)}}
 @keyframes pp-attn-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--pp-bad) 30%,transparent)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--pp-bad) 30%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
-@media(prefers-reduced-motion:reduce){.pp-ov *,.pp-ov *::before,.pp-ov *::after{animation:none!important;transition:none!important}.pp-bag--over .pp-bag__body{transform:scale(1.08)}.pp-bag__coin{opacity:1}}
+@media(prefers-reduced-motion:reduce){.pp-ov *,.pp-ov *::before,.pp-ov *::after{animation:none!important;transition:none!important}}
 
 /* ---- v8 (design spec 13.4) ---- */
 .pp-ov-tile__head{font-variant-numeric:tabular-nums}
@@ -147,20 +133,46 @@
 .pp-ov-empty__text strong{font-size:18px;font-weight:800;color:var(--pp-ink)}
 @media (max-width:768px){.pp-ov-empty{flex-direction:column;align-items:flex-start;gap:var(--pp-sp-2)}.pp-ov-empty__disc{width:56px;height:56px;font-size:26px}}
 
-.pp-ov-vessels{display:flex;align-items:flex-end;gap:var(--pp-sp-5);margin-top:var(--pp-sp-2);padding-block:var(--pp-sp-1);overflow-x:auto;scroll-snap-type:x proximity}
+.pp-ov-vessels{display:flex;align-items:flex-start;gap:var(--pp-sp-5);margin-top:var(--pp-sp-2);padding-block:var(--pp-sp-1);overflow-x:auto;scroll-snap-type:x proximity}
 .pp-ov-vessel{flex:none;display:flex;flex-direction:column;align-items:center;gap:var(--pp-sp-1);min-width:88px;min-height:44px;padding:var(--pp-sp-1);border:0;border-radius:var(--pp-r-md);background:transparent;color:var(--pp-ink);font:inherit;cursor:pointer;scroll-snap-align:start}
 .pp-ov-vessel .pp-vessel svg{height:72px;width:auto}
 @media(min-width:769px){.pp-ov-vessel .pp-vessel svg{height:88px}}
-.pp-ov-vessel__title{max-width:96px;font-size:12px;color:var(--pp-muted)}
+.pp-ov-vessel__title{max-width:96px;min-height:calc(3 * 1.3em);font-size:12px;line-height:1.3;color:var(--pp-muted);text-align:center}
 .pp-ov-vessel__pct{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
 .pp-ov-vessel:focus-visible,.pp-ov-viewall:focus-visible{outline:2px solid var(--pp-ring);outline-offset:2px}
 .pp-ov-viewall{flex:none;align-self:center;margin-inline-start:auto;min-height:44px;padding:0 var(--pp-sp-3);border:0;background:transparent;color:var(--pp-a);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
 .pp-ov-tile[data-tile=goals] .pp-ov-tile__body{align-items:flex-start}
 
-/* This month tile: Planned / Spent / Left figures */
-.pp-ov-month{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--pp-sp-2);margin-top:var(--pp-sp-2)}
+/* This month tile: same surface as the Expenses hero, a static two-tone pouch (water = planned, warm = spent) and one Left / Over by line */
+.pp-ov-month{display:flex;flex:1;flex-direction:column;gap:var(--pp-sp-2);min-width:0}
+.pp-ov-month__period{font-size:13px;font-weight:600;color:var(--pp-ink)}
+.pp-ov-month__basis{display:flex;min-width:0}
+.pp-ov-month__basis:empty{display:none}
+.pp-ov-month__basis .pp-chip{white-space:normal;height:auto;text-align:start}
+.pp-ov-month__row{display:flex;align-items:center;gap:var(--pp-sp-2);min-width:0;container:month-row/inline-size}
+.pp-ov-monthbag{flex:none;display:inline-flex}
+/* three figures in a mini grid beside the pouch; each cell is label (13px) + value (16px) */
+.pp-ov-month__figs{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--pp-sp-2);min-width:0}
 .pp-ov-month__fig{display:flex;flex-direction:column;gap:2px;min-width:0}
-.pp-ov-month__fig small{font-size:12px;color:var(--pp-muted)}
-.pp-ov-month__fig strong{font-size:16px;font-weight:700;color:var(--pp-ink);overflow-wrap:anywhere}
+.pp-ov-month__fig small{display:flex;align-items:center;gap:var(--pp-sp-1);min-width:0;font-size:13px;line-height:1.3;color:var(--pp-muted)}
+.pp-ov-month__fig strong{font-size:16px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--pp-ink);overflow-wrap:anywhere}
+.pp-ov-month__fig--left strong{color:var(--pp-ok)}
 .pp-ov-month__fig--over strong{color:var(--pp-bad)}
-@media(max-width:380px){.pp-ov-month{grid-template-columns:1fr}}
+.pp-ov-month__fig--over small{color:var(--pp-bad);font-weight:600}
+/* narrow tile (tablet columns): the three figures stack, label left and value right */
+@container month-row (max-width:240px){
+  .pp-ov-month__figs{grid-template-columns:minmax(0,1fr)}
+  .pp-ov-month__fig{flex-direction:row;align-items:center;justify-content:space-between}
+}
+.pp-ov-month__line{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pp-ov-month__line small{font-size:13px;color:var(--pp-muted)}
+.pp-ov-month__line strong{font-size:16px;font-weight:800;color:var(--pp-ink);overflow-wrap:anywhere}
+.pp-ov-month__dot{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%}
+.pp-ov-month__dot--planned{background:var(--pp-water-1)}
+.pp-ov-month__dot--spent{background:var(--pp-warn)}
+.pp-ov-tile[data-tile=month]:is([data-attn=true],.pp-tone-bad) .pp-ov-month__dot--spent{background:var(--pp-bad)}
+@media(min-width:1024px){.pp-ov-month__row{gap:var(--pp-sp-4)}.pp-ov-month .pp-planpouch{height:96px;width:68px}}
+
+/* Next 7 days sits on its own right under the greeting: a one-row grid, no implicit empty rows */
+.pp-ov-grid--week{grid-auto-rows:auto}
+.pp-ov-grid--week>[data-tile=week]{grid-column:1/-1;grid-row:auto;min-height:0}

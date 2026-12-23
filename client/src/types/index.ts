@@ -14,14 +14,25 @@ export interface MigratedFrom {
   needsReview?: boolean;
 }
 
+/**
+ * Effective-dated change of a planned value: `amount` applies from plan month `from` (`YYYY-MM`) onward. A history is
+ * sorted with unique `from`; months before the first entry keep the original stored value (see utils/planHistory).
+ */
+export interface PlanChange {
+  from: string;
+  amount: number;
+}
+
 export interface Benefit {
   type: string;  // e.g., "Food Card", "Transport Allowance", "Medical Benefits"
-  amount: number;
+  amount: number;  // original amount; `history` overrides it from a month on
+  history?: PlanChange[];
 }
 
 export interface Income {
   name: string;
-  salary: number;
+  salary: number;  // original salary; `salaryHistory` overrides it from a month on
+  salaryHistory?: PlanChange[];
   benefits: Benefit[];  // Replaces hard-coded foodCard
   foodCard?: number;  // Deprecated - for backward compatibility only
 }
@@ -43,7 +54,9 @@ export interface FundingShare {
 
 export interface Expense {
   name: string;
-  amounts: Record<string, number>; // keyed by ExpensePeriod.id
+  amounts: Record<string, number>; // keyed by ExpensePeriod.id (the original planned amount)
+  /** Planned-amount changes by month; the amount of a month is the latest change on or before it (utils/planHistory). */
+  planHistory?: PlanChange[];
   source: 'salary' | 'foodCard' | 'both';
   /** Optional funding detail. Missing = derived from `source` / the category default. `[]` = explicitly all salary. */
   funding?: FundingShare[];
@@ -521,7 +534,7 @@ export interface ReminderSettings {
 export interface FitnessPrefs {
   profile?: { sex?: FitnessSex; birthDate?: string; heightCm?: number; activity?: FitnessActivity };
   targets?: {
-    stepsPerDay?: number; weightKg?: number; paceKgPerWeek?: number; bodyFatPct?: number; waistCm?: number;
+    stepsPerDay?: number; /** Step goal changes by month; days before the first entry keep `stepsPerDay`. */ stepsPerDayHistory?: PlanChange[]; weightKg?: number; paceKgPerWeek?: number; bodyFatPct?: number; waistCm?: number;
     workoutsPerWeek?: number; waterMl?: number /* absent = auto */; startWeightKg?: number; startedOn?: string;
   };
   calories?: { mode?: 'auto' | 'manual'; manualKcal?: number; formulaId?: string };
@@ -529,6 +542,50 @@ export interface FitnessPrefs {
   meals?: MealSlot[];
   reminders?: ReminderSettings;
 }
+
+/* ------------------------------------------------------------------ diet and workout plans (`AppData.fitnessPlan`) */
+
+export type DietGoal = 'cut' | 'maintain' | 'recomp' | 'leanBulk';
+/** Nutrition per 100 g (approximate generic values). */
+export interface FoodPer100 { kcal: number; proteinG: number; carbsG: number; fatG: number }
+/** A food the user added: name plus values per 100 g; `servingG` = grams of one piece or serving (optional). */
+export interface CustomFood extends FoodPer100 { id: string; name: string; servingG?: number }
+/** One line of a meal: a built-in or custom food id and the grams eaten. */
+export interface PlanMealItem { foodId: string; grams: number }
+export interface PlanMeal { id: string; name: string; time?: string /* HH:mm */; items: PlanMealItem[] }
+export interface PlanDay { id: string; name?: string; meals: PlanMeal[] }
+/** Daily targets from a day on (`YYYY-MM-DD`); earlier days keep the change they had (effective-dated, like `planHistory`). */
+export interface DietTargetChange { from: string; kcal: number; proteinG: number; carbsG: number; fatG: number; goal?: DietGoal }
+/** Last inputs of the energy calculator (so it opens pre-filled). */
+export interface DietCalcInputs {
+  steps?: number; sessionsPerWeek?: number; kcalPerSession?: number; goal?: DietGoal; cutPct?: number;
+}
+export interface DietPlan {
+  days: PlanDay[];
+  customFoods?: CustomFood[];
+  targets?: DietTargetChange[];
+  /** How plan days map to calendar days: Day 1 = Monday (`weekday`, default) or a rotation from `cycleStart`. */
+  mapping?: 'weekday' | 'rotate';
+  cycleStart?: string;
+  calc?: DietCalcInputs;
+}
+export interface TrainingExercise { id: string; name: string; sets: number; reps: string; restSec?: number; notes?: string; group?: string }
+/** A training day planned on ISO weekdays (1 = Monday .. 7 = Sunday). */
+export interface TrainingDay { id: string; name: string; weekdays: number[]; exercises: TrainingExercise[] }
+export interface CardioWeek { week: number; minutes: number; speed?: number; incline?: number; notes?: string }
+export interface TrainingPlan {
+  name?: string;
+  days: TrainingDay[];
+  cardio?: CardioWeek[];
+  /** First day (`YYYY-MM-DD`) of cardio week 1. */
+  cardioStart?: string;
+  notes?: string[];
+}
+/** One ticked set. Names are copied so later plan edits never rewrite history. */
+export interface WorkoutSetLog {
+  date: string; dayId: string; exerciseId: string; exercise: string; set: number; done: boolean; weightKg?: number; reps?: number;
+}
+export interface FitnessPlanData { diet?: DietPlan; training?: TrainingPlan; log?: WorkoutSetLog[] }
 
 /** One small record per local day, keyed `YYYY-MM-DD` in `AppData.fitnessLog`. */
 export interface FitnessDayLog {
@@ -575,6 +632,8 @@ export interface AppSettings {
   fitness?: FitnessPrefs;
   /** Planner: archive completed items older than N days when the Planner opens; 0 or missing = off. */
   plannerAutoArchiveDays?: 0 | 7 | 14 | 30 | 90;
+  /** Optional modules switched on/off by the user (see utils/modules.ts). Missing = module default or migration. */
+  modules?: Record<string, boolean>;
 }
 
 export interface AppData {
@@ -611,6 +670,8 @@ export interface AppData {
   walkSessions?: WalkSession[];
   /** Per-day fitness log keyed YYYY-MM-DD. */
   fitnessLog?: Record<string, FitnessDayLog>;
+  /** Diet plan, training plan and the per-set workout log (optional; never part of a family share). */
+  fitnessPlan?: FitnessPlanData;
   settings: AppSettings;
 }
 

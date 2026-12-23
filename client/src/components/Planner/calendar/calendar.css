@@ -15,7 +15,7 @@
 .pp-cal-row__ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:14px;background:color-mix(in srgb,var(--pp-a) 16%,transparent);color:var(--pp-ink);font-size:18px}
 .pp-cal-row__ic.is-info{background:var(--pp-info-bg);color:var(--pp-info)}
 .pp-cal-row__tx{flex:1;min-width:0}
-.pp-cal-row__tx b{display:block;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-cal-row__tx b{display:block;font-size:15px;font-weight:600;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .pp-cal-row__tx span{display:block;font-size:13px;color:var(--pp-muted)}
 .pp-cal-row__end{flex:none;display:inline-flex;align-items:center}
 .pp-cal-glyph{font-size:18px;color:var(--pp-muted)}

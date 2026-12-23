@@ -91,6 +91,7 @@ const mockData: Partial<AppData> = {
     eurToInrRate: 90,
     displayCurrency: 'EUR',
     appName: 'Test App',
+    modules: { loans: true }, // Loans is an optional module, off by default
     users: [],
     configDropdowns: {
       expenseCategories: [],
@@ -185,20 +186,13 @@ describe('AppLayout', () => {
     expect(document.querySelector('.anticon-calendar')).toBeNull();
   });
 
-  it('logout asks for confirmation and only logs out on confirm', async () => {
+  it('logout logs out immediately, without a confirmation dialog', () => {
     const logout = vi.fn();
     vi.mocked(useAuth).mockReturnValue({ currentUser: { name: 'testuser' }, logout, isAuthenticated: true, biometricAvailable: false, biometricEnabled: false } as any);
     render(<Wrapper><Routes><Route path="/*" element={<AppLayout />} /></Routes></Wrapper>);
     fireEvent.click(screen.getByTestId('topnav-logout'));
-    expect(logout).not.toHaveBeenCalled();
-    const btns = await waitFor(() => { const el = document.querySelector('.ant-modal-confirm-btns'); if (!el) throw new Error('none'); return el as HTMLElement; });
-    expect(document.querySelector('.ant-modal-confirm-title')).toHaveTextContent('header.logoutTitle');
-    fireEvent.click(within(btns).getByRole('button', { name: 'common.cancel' }));
-    expect(logout).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId('topnav-logout'));
-    const btns2 = await waitFor(() => { const els = document.querySelectorAll('.ant-modal-confirm-btns'); if (!els.length) throw new Error('none'); return els[els.length - 1] as HTMLElement; });
-    fireEvent.click(within(btns2).getByRole('button', { name: 'header.logout' }));
-    await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('.ant-modal-confirm-btns')).toBeNull();
   });
 
   it('the eye toggles amount masking (web: no re-check)', async () => {
@@ -335,6 +329,20 @@ describe('AppLayout', () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+
+    it('hides the Loans item when the module is off and shows it when on', () => {
+      vi.mocked(useAppData).mockReturnValue({ data: { ...mockData, settings: { ...mockData.settings, modules: { loans: false } } } as AppData, updateData: vi.fn(), fetchData: vi.fn(), loading: false, error: null, isOffline: false, platform: 'web', clearData: vi.fn(), uploadFiles: vi.fn() } as any);
+      renderNav();
+      fireEvent.click(screen.getByTestId('topnav-group-finance'));
+      expect(screen.getByTestId('topnav-item-/expenses')).toBeInTheDocument();
+      expect(screen.queryByTestId('topnav-item-/loans')).not.toBeInTheDocument();
+    });
+
+    it('shows the Loans item when the module is on', () => {
+      renderNav();
+      fireEvent.click(screen.getByTestId('topnav-group-finance'));
+      expect(screen.getByTestId('topnav-item-/loans')).toBeInTheDocument();
     });
 
     it('closes when the pointer goes down outside the menu', () => {

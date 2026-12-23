@@ -12,7 +12,7 @@ export interface AmountProps {
 export default function Amount({ children, className }: AmountProps) {
   const { masked } = useMask();
   return (
-    <span className={className} data-masked={masked ? 'true' : undefined}>
+    <span className={['pp-amount', className].filter(Boolean).join(' ')} data-masked={masked ? 'true' : undefined}>
       {masked ? MASK_TEXT : children}
     </span>
   );

@@ -14,7 +14,9 @@
 .pp-srow__main{display:flex;flex-direction:column;flex:1;min-width:0}
 .pp-srow__title{font-size:15px;font-weight:600;overflow-wrap:anywhere}
 .pp-srow__hint{font-size:12px;color:var(--pp-muted);overflow-wrap:anywhere}
+.pp-srow__kept{color:var(--pp-ok);white-space:nowrap}
 .pp-srow__badge{flex:none}
 .pp-srow__control{flex:none;display:inline-flex;align-items:center}
 .pp-srow__chev{flex:none;font-size:12px;color:var(--pp-muted)}
 [dir=rtl] .pp-srow__chev{scale:-1 1}
+.pp-ssec__titleicon{display:inline-flex;align-items:center;gap:var(--pp-sp-1)}

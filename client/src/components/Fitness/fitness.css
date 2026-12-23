@@ -59,7 +59,7 @@
 .ft-legend__icon{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--pp-surface-2);color:var(--pp-a2);font-size:14px}
 .ft-legend__text{display:flex;flex-direction:column;min-width:0;flex:1 1 auto}
 .ft-legend__label{font-size:12px;color:var(--pp-muted)}
-.ft-legend__big{font-size:18px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ft-legend__big{font-size:18px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;min-width:0}
 .ft-legend__big--name{font-size:15px;font-weight:700}
 .ft-legend__small{flex:1 0 100%;padding-inline-start:calc(28px + var(--pp-sp-2));font-size:12px;color:var(--pp-muted)}
 .ft-legend__link{flex:1 0 100%;padding-inline-start:calc(28px + var(--pp-sp-2));font-size:12px;font-weight:600;color:var(--pp-a2);text-decoration:underline}
@@ -87,7 +87,7 @@
 .ft-timeline__dot{position:relative;z-index:1;width:12px;height:12px;border-radius:50%;background:var(--pp-bg);border:2px solid var(--pp-muted)}
 .ft-timeline__row.is-done .ft-timeline__dot{background:var(--pp-ok);border-color:var(--pp-ok)}
 .ft-timeline__body{display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:44px;justify-content:center;padding:0;border:0;background:none;color:var(--pp-ink);font:inherit;text-align:start;cursor:pointer}
-.ft-timeline__name{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ft-timeline__name{font-size:15px;font-weight:600;white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:100%}
 .ft-timeline__sub{font-size:12px;color:var(--pp-muted)}
 .ft-timeline__tick{display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--pp-on-accent);cursor:pointer;position:relative}
 .ft-timeline__tick::before{content:"";position:absolute;width:26px;height:26px;border-radius:8px;border:2px solid var(--pp-muted);background:var(--pp-bg)}
@@ -183,14 +183,29 @@
 .ft-rem__item.is-open .ft-rem__inner{padding-bottom:var(--pp-sp-3)}
 
 /* Layout */
+/* Tiles: today's progress | targets; weight to target | today's plan; this week full width. */
+.ft-hero{grid-template-rows:auto 1fr}
+.ft-hero__title{grid-column:1/-1;margin:0}
+.ft-targets{display:flex;flex-direction:column;gap:var(--pp-sp-3)}
+.ft-targets__list{display:grid;gap:var(--pp-sp-2);margin:0}
+.ft-targets__list>div{display:flex;justify-content:space-between;align-items:baseline;gap:var(--pp-sp-2);flex-wrap:wrap;padding-bottom:var(--pp-sp-1);border-bottom:1px solid var(--pp-line)}
+.ft-targets__list dt{font-size:13px;color:var(--pp-muted)}
+.ft-targets__list dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ft-targets__intro{margin:0;font-size:15px;line-height:1.4}
+.ft-targets__btn{min-height:44px;align-self:flex-start;margin-top:auto}
+.ft-week__split{list-style:none;margin:var(--pp-sp-3) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:var(--pp-sp-1) var(--pp-sp-3)}
+.ft-week__split li{display:flex;gap:var(--pp-sp-2);font-size:13px;padding:var(--pp-sp-1) var(--pp-sp-2);border-radius:var(--pp-r-sm)}
+.ft-week__split li.is-today{background:color-mix(in srgb,var(--pp-info) 14%,transparent);font-weight:700}
+.ft-week__split-day{color:var(--pp-muted);min-width:36px}
+.ft-week__split-name{overflow-wrap:anywhere;min-width:0}
 @media(min-width:769px){
   .ft{grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--pp-sp-4)}
-  .ft-header,.ft-quickwrap{grid-column:1/-1}
-  .ft-hero{grid-column:1/8;grid-row:3/5;min-height:340px}
-  .ft-coach{grid-column:8/-1;grid-row:3}
-  .ft-plan{grid-column:8/-1;grid-row:4}
-  .ft-weight{grid-column:1/8;grid-row:5}
-  .ft-week{grid-column:8/-1;grid-row:5}
+  .ft-header,.ft-quickwrap,.ft-coach{grid-column:1/-1}
+  .ft-hero{grid-column:1/7}
+  .ft-targets{grid-column:7/-1}
+  .ft-weight{grid-column:1/7}
+  .ft-plan{grid-column:7/-1}
+  .ft-week{grid-column:1/-1}
   .ft-goals,.ft-note{grid-column:1/-1}
 }
 @media(min-width:1200px){.ft{gap:var(--pp-sp-5)}}

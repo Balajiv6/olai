@@ -165,10 +165,16 @@ describe('DashboardPage', () => {
   });
 
   describe('layout', () => {
-    it('renders the tiles in order This month, Steps, To-Do, Goals, Next 7 days inside the Today section', () => {
+    it('renders the greeting first, then Next 7 days, then This month, Steps, To-Do in the Today grid, the all-clear row and Goals below', () => {
       const { container } = renderDash();
-      const order = Array.from(container.querySelectorAll('.pp-ov-grid > [data-testid]')).map((n) => n.getAttribute('data-testid'));
-      expect(order).toEqual(['tile-month', 'tile-steps', 'tile-todo', 'tile-goals', 'tile-week']);
+      const order = Array.from(container.querySelectorAll('section[aria-labelledby="pp-ov-today-label"] .pp-ov-grid > [data-testid]')).map((n) => n.getAttribute('data-testid'));
+      expect(order).toEqual(['tile-month', 'tile-steps', 'tile-todo']);
+      const all = Array.from(container.querySelectorAll('[data-testid="tile-todo"],[data-testid="all-clear"],[data-testid="tile-goals"]')).map((n) => n.getAttribute('data-testid'));
+      expect(all).toEqual(['tile-todo', 'all-clear', 'tile-goals']);
+      const page = container.querySelector('[data-testid="dashboard-page"]')!;
+      expect(page.firstElementChild!.tagName).toBe('HEADER');
+      expect(page.firstElementChild).toHaveTextContent(/Good (morning|afternoon|evening)/);
+      expect(page.children[1]).toContainElement(screen.getByTestId('tile-week'));
       expect(screen.getByRole('heading', { level: 2, name: 'Today' })).toBeInTheDocument();
     });
     it('Next 7 days: lists events and legacy appointments of the coming week, soonest first, with a link to the calendar', () => {
@@ -205,13 +211,16 @@ describe('DashboardPage', () => {
       fireEvent.click(screen.getByTestId('week-empty-add'));
       expect(screen.getByTestId('loc')).toHaveTextContent('/planner?tab=calendar&add=1');
     });
-    it('puts the attention section above the tiles', () => {
+    it('puts the greeting first, then Next 7 days, then the attention section above the other tiles', () => {
       const d = baseData();
       d.todos = [overdueTodo('t1', 10)];
       const { container } = renderDash(d);
       const sections = Array.from(container.querySelectorAll('section'));
-      expect(sections[0]).toContainElement(screen.getByTestId('attn-todo-overdue'));
+      expect(container.querySelector('header')!.compareDocumentPosition(sections[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(sections[0]).toContainElement(screen.getByTestId('tile-week'));
       expect(sections[1]).toContainElement(screen.getByTestId('tile-month'));
+      expect(sections[2]).toContainElement(screen.getByTestId('attn-todo-overdue'));
+      expect(sections[3]).toContainElement(screen.getByTestId('tile-goals'));
       expect(screen.getByRole('heading', { level: 2, name: 'Needs attention' })).toBeInTheDocument();
     });
     it('archived completed items never change the to-do counts or the attention rows', () => {
@@ -265,6 +274,16 @@ describe('DashboardPage', () => {
       expect(screen.getByTestId('attn-emi-soon')).toHaveTextContent('EMI due in 3 days');
       expect(screen.getByTestId('attn-emi-soon')).toHaveClass('pp-tone-warn');
       expect(screen.queryByTestId('all-clear')).not.toBeInTheDocument();
+    });
+
+    it('builds no EMI attention row when the Loans module is off (the data is kept)', () => {
+      const d = baseData();
+      d.settings.modules = { loans: false };
+      d.emiSchedule = [emiEntry('Apr 2031', true, 4000), emiEntry(MONTH, false)];
+      renderDash(d);
+      expect(screen.queryByTestId('attn-emi-soon')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('attn-emi-overdue')).not.toBeInTheDocument();
+      expect(d.emiSchedule).toHaveLength(2);
     });
 
     it('shows only the todo name when exactly one is overdue', () => {
@@ -334,59 +353,79 @@ describe('DashboardPage', () => {
   });
 
   describe('This month tile', () => {
-    it('within plan: ok tone, planned, spent and left, a calm money bag and a spoken summary', () => {
+    const monthLabel = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(NOW);
+    it('within plan: ok tone, named "Spending" with the month underneath, basis chip, pouch and three figures', () => {
       renderDash();
       const tile = screen.getByTestId('tile-month');
-      expect(tile).toHaveClass('pp-tone-ok', 'pp-ov-tile--hero');
-      expect(tile).toHaveTextContent('This month');
-      expect(tile).toHaveTextContent('Within plan');
-      const figures = within(tile).getByTestId('month-figures');
-      expect(figures).toHaveTextContent('PlannedC1200');
-      expect(figures).toHaveTextContent('SpentC900');
-      expect(figures).toHaveTextContent('LeftC300');
-      expect(within(tile).getByTestId('money-bag')).toHaveAttribute('data-state', 'under');
-      expect(within(tile).getByTestId('money-bag')).toHaveAttribute('aria-label', 'Money bag: within plan');
+      expect(tile).toHaveClass('pp-tone-ok');
+      expect(tile).not.toHaveClass('pp-ov-tile--hero');
+      expect(within(tile).getByText('Spending')).toBeInTheDocument();
+      expect(within(tile).getByText(monthLabel)).toHaveClass('pp-ov-month__period');
+      expect(tile).toHaveTextContent('Based on actuals');
+      expect(within(tile).getByTestId('month-left')).toHaveTextContent('LeftC300');
+      expect(within(tile).getByTestId('month-planned-fig')).toHaveTextContent('PlannedC1200');
+      expect(within(tile).getByTestId('month-spent-fig')).toHaveTextContent('SpentC900');
+      expect(within(tile).queryByTestId('month-legend')).toBeNull();
+      expect(tile).not.toHaveTextContent('Left to save');
+      expect(within(tile).getByTestId('month-bag')).toHaveAttribute('data-state', 'under');
+      expect(within(tile).getByTestId('month-pouch')).toHaveAttribute('aria-label', 'Money bag: within plan');
+      expect(within(tile).getByTestId('pouch-planned')).toBeInTheDocument();
+      expect(within(tile).getByTestId('pouch-spent')).toBeInTheDocument();
       expect(tile).not.toHaveAttribute('data-attn');
-      expect(tile).toHaveAttribute('aria-label', 'This month: Within plan, Planned C1200, Spent C900, Left C300. Open Expenses');
+      expect(tile).toHaveAttribute('aria-label', `Spending: ${monthLabel}, Within plan, Planned C1200, Spent C900, Left C300. Open Expenses`);
     });
 
-    it('over plan: bad tone, promoted, "Over by" the overspend and an over money bag', () => {
+    it('the pouch sits left of three figures in Left, Planned, Spent order, each with a 16px-class value', () => {
+      renderDash();
+      const tile = screen.getByTestId('tile-month');
+      const figs = Array.from(tile.querySelectorAll('.pp-ov-month__fig')).map((el) => el.getAttribute('data-testid'));
+      expect(figs).toEqual(['month-left', 'month-planned-fig', 'month-spent-fig']);
+      const row = within(tile).getByTestId('month-bag').parentElement;
+      expect(row).toHaveClass('pp-ov-month__row');
+      expect(row?.querySelector('.pp-ov-month__figs')).not.toBeNull();
+      expect(within(tile).getByTestId('month-spent-fig').querySelector('.pp-ov-month__dot--spent')).not.toBeNull();
+    });
+
+    it('over plan: bad tone, promoted, "Over by" the overspend, no wave, coins or motion', () => {
       const d = baseData();
       d.actualExpenses = [{ name: 'Rent', planned: 1200, actual: 1500, month: MONTH }];
       renderDash(d);
       const tile = screen.getByTestId('tile-month');
       expect(tile).toHaveClass('pp-tone-bad');
       expect(tile).toHaveAttribute('data-attn', 'true');
-      expect(tile).toHaveTextContent('Over plan');
-      expect(within(tile).getByTestId('month-figures')).toHaveTextContent('SpentC1500');
-      expect(within(tile).getByTestId('month-figures')).toHaveTextContent('Over byC300');
-      expect(within(tile).getByTestId('money-bag')).toHaveAttribute('data-state', 'over');
-      expect(tile).toHaveAttribute('aria-label', 'Needs attention: This month: Over plan, Planned C1200, Spent C1500, Over by C300. Open Expenses');
+      expect(within(tile).getByTestId('month-left')).toHaveTextContent('Over byC300');
+      expect(within(tile).getByTestId('month-left')).toHaveClass('pp-ov-month__fig--over');
+      expect(within(tile).getByTestId('month-spent-fig')).toHaveTextContent('SpentC1500');
+      expect(within(tile).getByTestId('month-bag')).toHaveAttribute('data-state', 'over');
+      expect(within(tile).queryByTestId('bag-wave')).toBeNull();
+      expect(tile.querySelector('.pp-wave, .pp-bag__coins')).toBeNull();
+      expect(tile).toHaveAttribute('aria-label', `Needs attention: Spending: ${monthLabel}, Over plan, Planned C1200, Spent C1500, Over by C300. Open Expenses`);
     });
 
-    it('nothing entered yet: the full plan is left', () => {
+    it('nothing entered yet: the full plan is left and the basis says plan', () => {
       const d = baseData();
       d.actualExpenses = [];
       renderDash(d);
       const tile = screen.getByTestId('tile-month');
       expect(tile).toHaveClass('pp-tone-ok');
-      expect(tile).toHaveTextContent('Nothing spent yet');
-      expect(within(tile).getByTestId('month-figures')).toHaveTextContent('SpentC0');
-      expect(within(tile).getByTestId('month-figures')).toHaveTextContent('LeftC1200');
+      expect(tile).toHaveTextContent('Based on plan');
+      expect(within(tile).getByTestId('month-left')).toHaveTextContent('LeftC1200');
+      expect(within(tile).queryByTestId('pouch-spent')).toBeNull();
     });
 
-    it('no plan: neutral, compact, with a hint and a dashed money bag', () => {
+    it('no plan: neutral, compact, with a hint and no legend', () => {
       const d = baseData();
       d.expenses = [];
       d.actualExpenses = [];
       renderDash(d);
       const tile = screen.getByTestId('tile-month');
       expect(tile).toHaveClass('pp-tone-neutral');
-      expect(tile).not.toHaveClass('pp-ov-tile--hero');
       expect(tile).toHaveTextContent('No plan yet');
       expect(tile).toHaveTextContent('Add planned expenses');
-      expect(within(tile).queryByTestId('month-figures')).toBeNull();
-      expect(within(tile).getByTestId('money-bag')).toHaveAttribute('data-state', 'none');
+      expect(within(tile).queryByTestId('month-left')).toBeNull();
+      expect(within(tile).queryByTestId('month-planned-fig')).toBeNull();
+      expect(within(tile).queryByTestId('month-spent-fig')).toBeNull();
+      expect(within(tile).getByTestId('month-bag')).toHaveAttribute('data-state', 'none');
       expect(tile.parentElement).toHaveAttribute('data-month', 'none');
     });
 
@@ -394,7 +433,7 @@ describe('DashboardPage', () => {
       const d = baseData();
       d.budgetLimits = [];
       renderDash(d);
-      expect(screen.getByTestId('tile-month')).toHaveTextContent('Within plan');
+      expect(screen.getByTestId('tile-month')).toHaveClass('pp-tone-ok');
       expect(screen.queryByText(/No budget set/)).toBeNull();
       expect(screen.queryByTestId('tile-budget')).toBeNull();
     });
@@ -403,7 +442,7 @@ describe('DashboardPage', () => {
       const d = baseData();
       d.actualExpenses = [{ name: 'Rent', planned: 1200, actual: 5000, month: 'April 2031' }];
       renderDash(d);
-      expect(within(screen.getByTestId('tile-month')).getByTestId('month-figures')).toHaveTextContent('SpentC0');
+      expect(within(screen.getByTestId('tile-month')).getByTestId('month-left')).toHaveTextContent('LeftC1200');
       expect(screen.getByTestId('tile-month')).toHaveClass('pp-tone-ok');
     });
 
@@ -411,8 +450,11 @@ describe('DashboardPage', () => {
       privacy.masked = true;
       renderDash();
       const tile = screen.getByTestId('tile-month');
-      expect(within(tile).getByTestId('month-figures')).not.toHaveTextContent('C1200');
-      expect(within(tile).getByTestId('month-figures')).toHaveTextContent('••••');
+      expect(within(tile).getByTestId('month-left')).not.toHaveTextContent('C300');
+      expect(within(tile).getByTestId('month-left')).toHaveTextContent('••••');
+      expect(within(tile).getByTestId('month-planned-fig')).toHaveTextContent('••••');
+      expect(within(tile).getByTestId('month-spent-fig')).toHaveTextContent('••••');
+      expect(within(tile).getByTestId('month-spent-fig')).not.toHaveTextContent('C900');
       expect(tile.getAttribute('aria-label')).not.toMatch(/C\d/);
     });
 
@@ -440,6 +482,14 @@ describe('DashboardPage', () => {
       d.walkSessions = [walk('w0', 14, 9000), walk('w1', 16, 9000)];
       renderDash(d);
       expect(screen.getByTestId('tile-steps')).toHaveTextContent('No steps yet');
+    });
+
+    it('uses the effective-dated step goal for today, not the base stepsPerDay', () => {
+      const d = baseData();
+      d.walkSessions = [walk('w1', 15, 2000)];
+      d.settings = { ...d.settings, fitness: { ...(d.settings as any).fitness, targets: { stepsPerDay: 10000, stepsPerDayHistory: [{ from: '2031-05', amount: 8000 }] } } } as typeof d.settings;
+      renderDash(d);
+      expect(screen.getByTestId('tile-steps')).toHaveTextContent('of 8,000 steps');
     });
 
     it('shows today steps (HealthKit wins over counted), the goal and the percent; the tile opens /fitness', () => {

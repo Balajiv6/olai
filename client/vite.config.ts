@@ -26,6 +26,8 @@ function cspPlugin(): Plugin {
         "font-src 'self' data:",
         `connect-src 'self' ${apiOrigin}`.trim(),
         "worker-src 'self' blob:",
+        // My Documents previews a decrypted PDF from an in-memory blob: URL in a frame (nothing else is framed).
+        "frame-src 'self' blob:",
         "manifest-src 'self'",
         "object-src 'none'",
         "base-uri 'self'",

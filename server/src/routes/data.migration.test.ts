@@ -65,6 +65,17 @@ describe('data migration (GET /api/data)', () => {
     expect(d.income[2].benefits).toEqual([{ type: 'Transport', amount: 9 }]);
   });
 
+  it('keeps effective-dated plan histories on expenses and income through load and save', async () => {
+    const d = await migrate({
+      expenses: [{ name: 'Card', amounts: { default: 170 }, planHistory: [{ from: '2026-12', amount: 500 }] }],
+      income: [{ name: 'J', salary: 3000, salaryHistory: [{ from: '2027-01', amount: 3300 }], benefits: [{ type: 'Food Card', amount: 150, history: [{ from: '2026-12', amount: 200 }] }] }],
+    });
+    expect(d.expenses[0].planHistory).toEqual([{ from: '2026-12', amount: 500 }]);
+    expect(d.expenses[0].amounts).toEqual({ default: 170 });
+    expect(d.income[0].salaryHistory).toEqual([{ from: '2027-01', amount: 3300 }]);
+    expect(d.income[0].benefits[0].history).toEqual([{ from: '2026-12', amount: 200 }]);
+  });
+
   it('defaults construction transaction status and EMI paid flag', async () => {
     const d = await migrate({
       constructionTransactions: [{ type: 'x', amount: 1, date: '2025-01-01' }, { type: 'y', amount: 2, date: '2025-01-02', status: 'Paid' }],
@@ -314,5 +325,14 @@ describe('euro-only migration (GET and PUT /api/data)', () => {
     expect(onDisk.settings.schemaVersion).toBe(2);
     expect(onDisk.expenses.find((e: any) => e.name === 'Temple').amounts.default).toBe(5);
   });
-});
 
+  it('passes settings.modules through GET and PUT untouched', async () => {
+    const agent = await login();
+    const d = await migrate({ settings: { modules: { loans: true } } }, agent);
+    expect(d.settings.modules).toEqual({ loans: true });
+    const put = await agent.put('/api/data').send({ settings: { ...d.settings, modules: { loans: false } } });
+    expect(put.status).toBe(200);
+    const onDisk = JSON.parse(fs.readFileSync(dataFile('user'), 'utf-8'));
+    expect(onDisk.settings.modules).toEqual({ loans: false });
+  });
+});

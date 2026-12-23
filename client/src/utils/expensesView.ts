@@ -1,14 +1,18 @@
 import dayjs from 'dayjs';
 import type { ActualExpense, Expense } from '../types';
+import { baseExpenseAmount, expenseAmountForMonth, isoFromMonthKey } from './planHistory';
 
-/** Planned amount of an expense: 'default' period, else the first stored period. */
-export const getExpenseAmount = (e: Expense): number =>
-  (e.amounts || {})['default'] ?? Object.values(e.amounts || {})[0] ?? 0;
+/**
+ * Planned amount of an expense: 'default' period, else the first stored period. With `month` (`"YYYY-MM"`) the
+ * effective-dated `planHistory` is applied; without it this is the stored original amount.
+ */
+export const getExpenseAmount = (e: Expense, month?: string): number =>
+  month === undefined ? baseExpenseAmount(e) : expenseAmountForMonth(e, month);
 
-/** Planned amount per expense name. */
-export function buildPlannedMap(expenses: Expense[]): Record<string, number> {
+/** Planned amount per expense name; with `month` (`"YYYY-MM"`) each expense is resolved for that month. */
+export function buildPlannedMap(expenses: Expense[], month?: string): Record<string, number> {
   const map: Record<string, number> = {};
-  expenses.forEach((e) => { map[e.name] = (map[e.name] || 0) + getExpenseAmount(e); });
+  expenses.forEach((e) => { map[e.name] = (map[e.name] || 0) + getExpenseAmount(e, month); });
   return map;
 }
 
@@ -27,7 +31,7 @@ export function buildMonthRows(
   actuals: ActualExpense[],
   monthKey: string,
 ): MonthRow[] {
-  const planned = buildPlannedMap(expenses);
+  const planned = buildPlannedMap(expenses, isoFromMonthKey(monthKey));
   return Object.entries(planned).map(([name, p]) => {
     const plan = Math.round(p * 100) / 100;
     const entry = actuals.find((a) => a.name === name && a.month === monthKey);
@@ -122,11 +126,17 @@ export function setGroupCovered(actuals: ActualExpense[], rows: MonthRow[], mont
   return next;
 }
 
-/** After a plan change: every covered entry (any month) takes the new plan as its actual. Unchanged entries keep their identity. */
-export function syncCovered(actuals: ActualExpense[], plannedByName: Record<string, number>): ActualExpense[] {
+/** After a plan change: every covered entry takes the plan as its actual. Pass a function (month key to plan map) so each month uses its own plan and past months keep theirs. Unchanged entries keep their identity. */
+export function syncCovered(actuals: ActualExpense[], plannedByName: Record<string, number> | ((monthKey: string) => Record<string, number>)): ActualExpense[] {
+  const cache = new Map<string, Record<string, number>>();
+  const planFor = (monthKey: string): Record<string, number> => {
+    if (typeof plannedByName !== 'function') return plannedByName;
+    if (!cache.has(monthKey)) cache.set(monthKey, plannedByName(monthKey));
+    return cache.get(monthKey) as Record<string, number>;
+  };
   return actuals.map((a) => {
     if (!a.coveredAsPlanned) return a;
-    const plan = round2(plannedByName[a.name] ?? 0);
+    const plan = round2(planFor(a.month)[a.name] ?? 0);
     return a.actual === plan && a.planned === plan ? a : { ...a, planned: plan, actual: plan };
   });
 }

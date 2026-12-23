@@ -1,5 +1,6 @@
 import dayjs, { type Dayjs } from 'dayjs';
-import type { AppData, SavingsGoal } from '../types';
+import type { AppData, Expense, SavingsGoal } from '../types';
+import { incomeTotalForMonth, valueForMonth } from './planHistory';
 import { projectGoal } from './goalAchievement';
 
 /** One month of a goal: what was planned and what was actually saved. `month` is the stored ISO string. */
@@ -80,20 +81,20 @@ export function removeGoalMonth<T extends SavingsGoal>(goal: T, month: string): 
 
 type CapacityData = Pick<AppData, 'income' | 'expenses' | 'actualExpenses' | 'activePeriodId' | 'expensePeriods' | 'savingsGoals'>;
 
-const incomeTotal = (data: Partial<CapacityData>) =>
-  (data.income || []).reduce(
-    (s, i) => s + i.salary + (i.benefits?.length ? i.benefits.reduce((b, x) => b + x.amount, 0) : (i.foodCard || 0)),
-    0,
-  );
+/** Income of a plan month (`YYYY-MM`): effective-dated salary and benefits; without a month, the stored originals. */
+const incomeTotal = (data: Partial<CapacityData>, ym?: string) => incomeTotalForMonth(data.income || [], ym);
+
+/** Planned amount of one expense in the active period for a plan month (effective-dated); without a month, the stored original. */
+const plannedIn = (e: Expense, period: string, ym?: string) => valueForMonth((e.amounts || {})[period] || 0, e.planHistory, ym);
 
 const activePeriodOf = (data: Partial<CapacityData>) =>
   data.activePeriodId || (data.expensePeriods?.[data.expensePeriods.length - 1]?.id) || 'period2';
 
-/** Income minus planned expenses. Never negative. */
-export function monthlySavingsCapacity(data: Partial<CapacityData>): number {
+/** Income minus planned expenses of a plan month (`YYYY-MM`, optional). Never negative. */
+export function monthlySavingsCapacity(data: Partial<CapacityData>, ym?: string): number {
   const period = activePeriodOf(data);
-  const planned = (data.expenses || []).reduce((s, e) => s + ((e.amounts || {})[period] || 0), 0);
-  return Math.max(0, incomeTotal(data) - planned);
+  const planned = (data.expenses || []).reduce((s, e) => s + plannedIn(e, period, ym), 0);
+  return Math.max(0, incomeTotal(data, ym) - planned);
 }
 
 export interface MonthSavings {
@@ -118,7 +119,7 @@ export function monthSavings(data: Partial<CapacityData>, month: Dayjs): MonthSa
   const period = activePeriodOf(data);
   const monthKey = month.format('MMMM YYYY');
   const plannedByName: Record<string, number> = {};
-  (data.expenses || []).forEach((e) => { plannedByName[e.name] = (plannedByName[e.name] || 0) + ((e.amounts || {})[period] || 0); });
+  (data.expenses || []).forEach((e) => { plannedByName[e.name] = (plannedByName[e.name] || 0) + plannedIn(e, period, ym); });
 
   const rows = Object.entries(plannedByName).map(([name, p]) => ({
     planned: Math.round(p * 100) / 100,
@@ -126,7 +127,7 @@ export function monthSavings(data: Partial<CapacityData>, month: Dayjs): MonthSa
   }));
   const filled = rows.filter((r) => r.actual !== null);
   const effectiveSpent = filled.length > 0 ? filled.reduce((s, r) => s + (r.actual || 0), 0) : rows.reduce((s, r) => s + r.planned, 0);
-  const leftForSavings = Math.max(0, incomeTotal(data) - effectiveSpent);
+  const leftForSavings = Math.max(0, incomeTotal(data, ym) - effectiveSpent);
 
   return {
     planned,

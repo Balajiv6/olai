@@ -1,6 +1,8 @@
 import dayjs from 'dayjs';
 import type { AppData, AppSettings } from '../types';
 import { APP_CURRENCY, euroSettingsDefaults } from './euroMigration';
+import { addDays, dayKey, isoWeekday } from './fitnessHub';
+import { buildDietTemplate, buildWorkoutTemplate } from './diet/templates';
 
 const text = (v: unknown): string | undefined => (typeof v === 'string' && v.length <= 40 ? v : undefined);
 
@@ -16,6 +18,8 @@ function demoSettings(real: AppSettings | undefined): AppSettings {
   };
   out.userName = 'Sample User';
   out.setupCompleted = true;
+  // Demo shows every optional module.
+  out.modules = { loans: true };
   return out as unknown as AppSettings;
 }
 
@@ -34,7 +38,8 @@ export function buildDemoData(real: AppData | null, now: Date = new Date()): App
   const settings = demoSettings(real?.settings);
 
   const planMonths = Array.from({ length: 6 }, (_, i) => today.startOf('month').add(i, 'month').format('YYYY-MM'));
-  const groceries = { name: 'Groceries', amounts: { period1: 420 }, source: 'salary' as const };
+  // Groceries go up next month: earlier months keep the old plan (effective-dated planned amount).
+  const groceries = { name: 'Groceries', amounts: { period1: 420 }, planHistory: [{ from: today.startOf('month').add(1, 'month').format('YYYY-MM'), amount: 450 }], source: 'salary' as const };
   const rent = { name: 'Rent', amounts: { period1: 1100 }, source: 'salary' as const };
   const transport = { name: 'Transport', amounts: { period1: 90 }, source: 'salary' as const };
 
@@ -88,6 +93,19 @@ export function buildDemoData(real: AppData | null, now: Date = new Date()): App
     workoutPlans: [],
     walkSessions: [],
     fitnessLog: {},
+    fitnessPlan: demoFitnessPlan(today.toDate()),
     settings,
   } as AppData;
+}
+
+/** Small generic diet and training sample from the built-in templates; ids are stable, week 1 starts this Monday. */
+function demoFitnessPlan(now: Date): AppData['fitnessPlan'] {
+  let n = 0;
+  const makeId = () => `demo-${(n += 1)}`;
+  const labels = { breakfast: 'Breakfast', snack: 'Snack', lunch: 'Lunch', dinner: 'Dinner', day: (i: number) => `Day ${i}` };
+  const monday = dayKey(addDays(now, -(isoWeekday(now) - 1)));
+  return {
+    diet: { days: buildDietTemplate(makeId, labels).slice(0, 3), mapping: 'rotate', cycleStart: monday },
+    training: buildWorkoutTemplate('fullBody', makeId, 'Full body', monday),
+  };
 }

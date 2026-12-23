@@ -2,7 +2,7 @@ import { CheckOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { StatChip } from '../ui';
 import type { FitnessModel } from './useFitnessModel';
-import { parseDayKey } from '../../utils/fitnessHub';
+import { buildWeekSchedule, parseDayKey } from '../../utils/fitnessHub';
 import { formatInt } from '../../utils/format';
 
 interface Props { m: FitnessModel; locale: string; onOpenDate: (key: string) => void }
@@ -16,6 +16,8 @@ export default function WeekCard({ m, locale, onOpenDate }: Props) {
   const narrow = new Intl.DateTimeFormat(locale, { weekday: 'narrow' });
   const long = new Intl.DateTimeFormat(locale, { weekday: 'long' });
   const goalLine = Math.min(1, CAP) / CAP;
+  const schedule = buildWeekSchedule(m.plans);
+  const hasSplit = Object.values(schedule).some((x) => x.length > 0);
 
   return (
     <section className="ft-card ft-week" style={{ '--tone': 'var(--pp-ok)' } as React.CSSProperties} aria-labelledby="ft-week-h" data-testid="fitness-week">
@@ -49,6 +51,19 @@ export default function WeekCard({ m, locale, onOpenDate }: Props) {
         {m.waterTarget ? <li><StatChip label={t('fitnessHub.ringWater')} value={t('fitnessHub.wkWater', { n: wk.waterGoalDays })} /></li> : null}
         {wk.weightChangeKg !== null && <li><StatChip label={t('fitnessHub.quickWeight')} value={`${wk.weightChangeKg > 0 ? '+' : ''}${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(wk.weightChangeKg)} kg`} /></li>}
       </ul>
+      {hasSplit && (
+        <ul className="ft-week__split" aria-label={t('dietPlan.weekSplit')} data-testid="week-split">
+          {wk.days.map((d, i) => {
+            const names = schedule[(i + 1) as 1].map((w) => w.name);
+            return (
+              <li key={d.key} className={d.key === m.key ? 'is-today' : ''}>
+                <span className="ft-week__split-day">{new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(parseDayKey(d.key))}</span>
+                <span className="ft-week__split-name">{names.length ? names.join(', ') : t('fitnessHub.restDay')}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

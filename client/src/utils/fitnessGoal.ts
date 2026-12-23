@@ -10,12 +10,18 @@ import { BUILTIN_FOODS, foodIndex, mealTotals } from './diet/foods';
 import { withTargetChange } from './diet/plan';
 import { addDays, dayKey, parseDayKey } from './fitnessHub';
 
+/** Rough calories of one hour of strength or cardio training. */
+export const workoutKcal = (kg: number) => Math.round((STRENGTH_NET_MET * kg * SESSION_MINUTES) / 600) * 10;
+
 export const WALK_STEPS = { little: 4000, some: 7000, lot: 10000 } as const;
 const TARGET_STEPS = { little: 8000, some: 10000, lot: 12000 } as const;
 const LOSE_EXTRA_STEPS = 2000;
 const SESSION_MINUTES = 60;
 const STRENGTH_NET_MET = 4;
 const KCAL_PER_KG_BODY = 7700;
+/** A cheat dinner is allowed a quarter more than a normal one. */
+const CHEAT_FACTOR = 1.25;
+const CHEAT_KCAL_PER_100 = 250;
 
 export type GoalAnswers = FitnessGoal;
 
@@ -158,23 +164,35 @@ function optionsFor(slot: MealSlotName, a: GoalAnswers): Option[] {
   return liked.length > 0 ? liked : ok;
 }
 
-export type MealNames = Record<MealSlotName, string>;
+export type MealNames = Record<MealSlotName, string> & { cheat?: string };
 
-/** One day (same food daily) or seven, each meal scaled to its share of the target calories. */
+export const menuOf = (a: Pick<GoalAnswers, 'menu' | 'sameDaily'>) => a.menu ?? (a.sameDaily ? 'same' : 'varied');
+
+/** One day (same food daily, no cheat meal) or Monday to Sunday, each meal scaled to its share of the target calories. */
 export function buildMeals(a: GoalAnswers, targetKcal: number, names: MealNames, makeId: () => string): PlanDay[] {
   const index = foodIndex([] as CustomFood[]);
   // Animal protein first where allowed, so "I can eat chicken and fish" actually shows up.
   const rank = (o: Option) => (o.items.some(([id]) => (NEEDS[id] || []).some((n) => n !== 'dairy')) ? 0 : 1);
   const perSlot = SLOTS.map((s) => ({ ...s, options: optionsFor(s.slot, a).sort((x, y) => rank(x) - rank(y)) }));
-  return Array.from({ length: a.sameDaily ? 1 : 7 }, (_, d) => ({
-    id: makeId(),
-    meals: perSlot.filter((s) => s.options.length > 0).map((s) => {
-      const o = s.options[d % s.options.length];
-      const meal = { id: makeId(), name: names[s.slot], time: s.time, items: o.items.map(([foodId, grams]) => ({ foodId, grams })) };
-      const factor = Math.min(1.8, Math.max(0.6, (targetKcal * s.share) / (mealTotals(meal, index).kcal || 1)));
-      return { ...meal, items: meal.items.map((i) => ({ ...i, grams: Math.max(5, Math.round((i.grams * factor) / 5) * 5) })) };
-    }),
-  }));
+  const menu = menuOf(a);
+  const count = menu === 'same' && !a.cheatDay ? 1 : 7;
+  return Array.from({ length: count }, (_, d) => {
+    // Mix: Monday to Friday the same, Saturday and Sunday each different.
+    const pick = menu === 'same' ? 0 : menu === 'mix' ? Math.max(0, d - 4) : d;
+    return {
+      id: makeId(),
+      meals: perSlot.filter((s) => s.options.length > 0).map((s) => {
+        if (s.slot === 'dinner' && a.cheatDay === d + 1) {
+          const grams = (targetKcal * s.share * CHEAT_FACTOR * 100) / CHEAT_KCAL_PER_100;
+          return { id: makeId(), name: names.cheat || names.dinner, time: s.time, items: [{ foodId: 'cheat-meal', grams: Math.round(grams / 5) * 5 }] };
+        }
+        const o = s.options[pick % s.options.length];
+        const meal = { id: makeId(), name: names[s.slot], time: s.time, items: o.items.map(([foodId, grams]) => ({ foodId, grams })) };
+        const factor = Math.min(1.8, Math.max(0.6, (targetKcal * s.share) / (mealTotals(meal, index).kcal || 1)));
+        return { ...meal, items: meal.items.map((i) => ({ ...i, grams: Math.max(5, Math.round((i.grams * factor) / 5) * 5) })) };
+      }),
+    };
+  });
 }
 
 /* ------------------------------------------------------------------ workouts */

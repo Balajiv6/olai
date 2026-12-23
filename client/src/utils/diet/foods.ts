@@ -128,6 +128,7 @@ const ROWS: Row[] = [
   ['honey', 'Honey', 304, 0.3, 82.4, 0, 20],
   ['sugar', 'Sugar', 387, 0, 100, 0, 5],
   ['dark-chocolate', 'Dark chocolate', 546, 4.9, 61, 31, 20],
+  ['cheat-meal', 'Cheat meal, your choice', 250, 10, 28, 11],
   ['coffee-black', 'Coffee, black', 2, 0.3, 0, 0, 240],
   ['tea-milk', 'Tea with milk', 40, 1.5, 5, 1.5, 150],
 ];
